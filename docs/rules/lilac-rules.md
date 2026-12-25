@@ -15,12 +15,33 @@ After seeing the answer, you rate the card. The rating becomes the card's stage 
 
 This table is a summary of [normal reviews](#normal-reviews). Intervals are rounded to whole days and never go above 180 days. The review right after a Hard uses different numbers: see [The day after a Hard](#the-day-after-a-hard).
 
+## When a new day starts
+
+A new day starts at midnight (00:00) in the user's own time zone.
+
+- **What resets:** each deck's cards for the day, the daily goal and the daily flower start again.
+- **Reviews:** intervals count calendar days, so a card that is due comes from 00:00 on that day.
+- **Studying past midnight:** each rating counts for the day it's given on, for the goal and for the streak.
+
 ## A study session
 
 - **Order:** Hard cards come first, then Tricky, Good and Easy.
 - **Once per session:** each card appears once. Nothing repeats in the same session, not even a Hard card.
-- **Words a day:** each deck has its own number, from 1 to 200, set in Edit deck. Once you reach it, the other words that are ready wait until the next day. A deck you create starts at 25.
-- **New cards:** a new card starts as Hard, so you see it first. Its last interval counts as 0.
+- **Words a day:** each deck has its own number, from 1 to 200, set in Edit deck. A deck you create starts at 25.
+- **Reviews never wait:** every card that is due comes that day. If more are due than the deck's words a day, the number goes up for that day only.
+- **New cards fill the free places:** if fewer reviews are due than the deck's words a day, new cards make up the difference, in the order they were added. The other new cards wait until the next day.
+- **How new cards start:** a new card starts as Hard, so you see it early in the session. Its last interval counts as 0.
+
+### Cards for the day
+
+For a deck set to 25 words a day, with plenty of new cards waiting.
+
+| Reviews due | New cards | Cards for the day |
+|---:|---:|---:|
+| 0 | 25 | 25 |
+| 18 | 7 | 25 |
+| 25 | 0 | 25 |
+| 40 | 0 | 40 |
 
 ## Normal reviews
 
@@ -42,6 +63,8 @@ For Hard, this result is the card's shorter interval. The card itself always com
 
 ### Days until the next review
 
+When the card is reviewed on time.
+
 | Last interval (days) | Easy | Good | Tricky | Hard | Shorter interval after Hard |
 |---:|---:|---:|---:|---:|---:|
 | 0 (new word) | 5 | 2 | 1 | 1 | 1 |
@@ -62,6 +85,21 @@ Days until the next review, starting from a new word.
 | 3 | 45 | 8 |
 | 4 | 135 | 16 |
 | 5 | 180 | 32 |
+
+### Late reviews
+
+- **Easy or Good:** the extra days count. The last interval is the number of days since the card was last reviewed.
+- **Tricky or Hard:** the extra days don't count. The last interval stays as it was planned.
+- **The day after a Hard:** the extra days never count, whichever button you press. The shorter interval is used.
+
+Example: a card with a 10-day interval is reviewed 5 days late.
+
+| Rating | Last interval used (days) | Next review (days) |
+|---|---:|---:|
+| Easy | 15 | 45 |
+| Good | 15 | 30 |
+| Tricky | 10 | 5 |
+| Hard | 10 | 1 (shorter interval 2) |
 
 ## The day after a Hard
 
@@ -98,9 +136,29 @@ A card rated Hard comes back the next day. That one review uses its own numbers,
 ## Rewards
 
 - **XP:** every rating earns 5 XP, whichever button you press.
-- **Daily flower:** your goal is 10, 20 or 40 cards a day, chosen at sign-up. Each quarter of it opens one petal, and all four mean the goal is met. On a deck's page, the flower counts that deck's words a day instead.
+- **Daily goal:** 10, 20 or 40 cards a day, chosen at sign-up. Someone who signs up with Google gets 20. The goal is separate from the decks' words a day and counts cards from all decks.
+- **Fewer cards than the goal:** if all your decks together have fewer cards for the day than your goal, the goal is lowered to that number for the day. With a goal of 20 and 12 cards, it's 12.
+- **Daily flower:** each quarter of the daily goal opens one petal, and all four mean the goal is met. On a deck's page, the flower counts that deck's cards for the day instead.
+- **Streak:** rating at least one card adds the day to your streak. A day with cards where you rate none ends it. A day with no cards leaves it as it is.
 - **Lucky flower:** 8 cards in a row without a Hard, in one session, earns a five-petal flower.
 - **Finishing a deck for the day:** you see one of five messages, a different one each day, and then your results.
+
+### Levels
+
+Everyone starts at level 1. Going from level 1 to 2 takes 125 XP, and each level after that takes 75 XP more than the one before.
+
+XP needed to leave a level = 125 + 75 × (level − 1)
+
+| Level | XP needed | Cards | Total XP since the start |
+|---|---:|---:|---:|
+| 1 to 2 | 125 | 25 | 125 |
+| 2 to 3 | 200 | 40 | 325 |
+| 3 to 4 | 275 | 55 | 600 |
+| 4 to 5 | 350 | 70 | 950 |
+| 5 to 6 | 425 | 85 | 1,375 |
+| 6 to 7 | 500 | 100 | 1,875 |
+| 10 to 11 | 800 | 160 | 4,625 |
+| 20 to 21 | 1,550 | 310 | 16,750 |
 
 ## Decks and cards
 
@@ -124,12 +182,3 @@ A card rated Hard comes back the next day. That one review uses its own numbers,
 - Commas, semicolons and tabs all work as separators. Accepted files are .csv, .tsv and .txt.
 - A line is skipped if its front or back is empty, or if the front is already in the deck or earlier in the file. The other lines are still imported.
 - Imported cards start as Hard, like any new card.
-
-## Not decided yet
-
-- Does the daily goal stay separate from the decks' words a day, or is it their sum?
-- What daily goal does someone get who signs up with Google?
-- How much XP does each level need? The design only shows 500 XP from level 6 to 7.
-- What keeps a streak going: meeting the daily goal, or studying at least one card?
-- If a card is reviewed late, do the extra days count towards its last interval?
-- When more cards are ready than the deck's words a day, which ones wait?
