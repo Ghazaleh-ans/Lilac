@@ -1,0 +1,184 @@
+# Lilac rules
+
+How Lilac decides when a word comes back, what you earn, and how decks and cards behave.
+
+## The four ratings
+
+After seeing the answer, you rate the card. The rating becomes the card's stage and sets its next review.
+
+| Rating | Press it when | Next review |
+|---|---|---|
+| Easy | You knew it straight away. | Last interval × 3, at least 5 days |
+| Good | You remembered it after a moment. | Last interval × 2, at least 2 days |
+| Tricky | You only just remembered it. | Last interval × 0.5, at least 1 day |
+| Hard | You didn't remember it. | The next day, and the interval is cut to 20% |
+
+This table is a summary of [normal reviews](#normal-reviews). Intervals are rounded to whole days and never go above 180 days. The review right after a Hard uses different numbers: see [The day after a Hard](#the-day-after-a-hard).
+
+## When a new day starts
+
+A new day starts at midnight (00:00) in the user's own time zone.
+
+- **What resets:** each deck's cards for the day, the daily goal and the daily flower start again.
+- **Reviews:** intervals count calendar days, so a card that is due comes from 00:00 on that day.
+- **Studying past midnight:** each rating counts for the day it's given on, for the goal and for the streak.
+
+## A study session
+
+- **Order:** Hard cards come first, then Tricky, Good and Easy.
+- **Once per session:** each card appears once. Nothing repeats in the same session, not even a Hard card.
+- **Words a day:** each deck has its own number, from 1 to 200, set in Edit deck. A deck you create starts at 25.
+- **Reviews never wait:** every card that is due comes that day. If more are due than the deck's words a day, the number goes up for that day only.
+- **New cards fill the free places:** if fewer reviews are due than the deck's words a day, new cards make up the difference, in the order they were added. The other new cards wait until the next day.
+- **How new cards start:** a new card starts as Hard, so you see it early in the session. Its last interval counts as 0.
+
+### Cards for the day
+
+For a deck set to 25 words a day, with plenty of new cards waiting.
+
+| Reviews due | New cards | Cards for the day |
+|---:|---:|---:|
+| 0 | 25 | 25 |
+| 18 | 7 | 25 |
+| 25 | 0 | 25 |
+| 40 | 0 | 40 |
+
+## Normal reviews
+
+### Settings
+
+| Setting | Easy | Good | Tricky | Hard |
+|---|---:|---:|---:|---:|
+| Multiply last interval by | 3 | 2 | 0.5 | 0.2 |
+| Shortest interval (days) | 5 | 2 | 1 | 1 |
+| Longest interval (days) | 180 | 180 | 180 | 180 |
+
+To get the new interval:
+
+1. Multiply the last interval by the number for the rating.
+2. Round to whole days. A half day rounds up.
+3. If the result is below the shortest interval, use the shortest. If it's above the longest, use the longest.
+
+For Hard, this result is the card's shorter interval. The card itself always comes back the next day.
+
+### Days until the next review
+
+When the card is reviewed on time.
+
+| Last interval (days) | Easy | Good | Tricky | Hard | Shorter interval after Hard |
+|---:|---:|---:|---:|---:|---:|
+| 0 (new word) | 5 | 2 | 1 | 1 | 1 |
+| 5 | 15 | 10 | 3 | 1 | 1 |
+| 15 | 45 | 30 | 8 | 1 | 3 |
+| 30 | 90 | 60 | 15 | 1 | 6 |
+| 45 | 135 | 90 | 23 | 1 | 9 |
+| 90 | 180 | 180 | 45 | 1 | 18 |
+
+### Same rating every time
+
+Days until the next review, starting from a new word.
+
+| Times in a row | Easy | Good |
+|---:|---:|---:|
+| 1 | 5 | 2 |
+| 2 | 15 | 4 |
+| 3 | 45 | 8 |
+| 4 | 135 | 16 |
+| 5 | 180 | 32 |
+
+### Late reviews
+
+- **Easy or Good:** the extra days count. The last interval is the number of days since the card was last reviewed.
+- **Tricky or Hard:** the extra days don't count. The last interval stays as it was planned.
+- **The day after a Hard:** the extra days never count, whichever button you press. The shorter interval is used.
+
+Example: a card with a 10-day interval is reviewed 5 days late.
+
+| Rating | Last interval used (days) | Next review (days) |
+|---|---:|---:|
+| Easy | 15 | 45 |
+| Good | 15 | 30 |
+| Tricky | 10 | 5 |
+| Hard | 10 | 1 (shorter interval 2) |
+
+## The day after a Hard
+
+A card rated Hard comes back the next day. That one review uses its own numbers, and they apply to the shorter interval.
+
+### Settings
+
+| Setting | Easy | Good | Tricky | Hard again |
+|---|---:|---:|---:|---:|
+| Multiply shorter interval by | 1.5 | 1 | 0.5 | 0.2 |
+| Shortest interval (days) | 5 | 2 | 1 | 1 |
+| Longest interval (days) | 180 | 180 | 180 | 180 |
+
+- **Easy, Good or Tricky:** the card goes back to the normal schedule, starting from its new interval.
+- **Hard again:** the card comes back the next day again, and the shorter interval is cut to 20%. The numbers above then apply again.
+
+### Days until the next review
+
+| Interval before the Hard (days) | Shorter interval | Easy | Good | Tricky | Hard again | New shorter interval after Hard again |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0 (new word) | 1 | 5 | 2 | 1 | 1 | 1 |
+| 5 | 1 | 5 | 2 | 1 | 1 | 1 |
+| 15 | 3 | 5 | 3 | 2 | 1 | 1 |
+| 30 | 6 | 9 | 6 | 3 | 1 | 1 |
+| 45 | 9 | 14 | 9 | 5 | 1 | 2 |
+| 90 | 18 | 27 | 18 | 9 | 1 | 4 |
+
+### Example
+
+1. A word with a 30-day interval is rated Hard. It comes back tomorrow, and its interval is cut to 6 days.
+2. Tomorrow it's rated Good. It comes back in 6 days.
+3. Six days later it's rated Good again. It's on the normal schedule now, so it comes back in 12 days.
+
+## Rewards
+
+- **XP:** every rating earns 5 XP, whichever button you press.
+- **Daily goal:** 10, 20 or 40 cards a day, chosen at sign-up. Someone who signs up with Google gets 20. The goal is separate from the decks' words a day and counts cards from all decks.
+- **Fewer cards than the goal:** if all your decks together have fewer cards for the day than your goal, the goal is lowered to that number for the day. With a goal of 20 and 12 cards, it's 12.
+- **Daily flower:** each quarter of the daily goal opens one petal, and all four mean the goal is met. On a deck's page, the flower counts that deck's cards for the day instead.
+- **Streak:** rating at least one card adds the day to your streak. A day with cards where you rate none ends it. A day with no cards leaves it as it is.
+- **Lucky flower:** 8 cards in a row without a Hard, in one session, earns a five-petal flower.
+- **Finishing a deck for the day:** you see one of five messages, a different one each day, and then your results.
+
+### Levels
+
+Everyone starts at level 1. Going from level 1 to 2 takes 125 XP, and each level after that takes 75 XP more than the one before.
+
+XP needed to leave a level = 125 + 75 × (level − 1)
+
+| Level | XP needed | Cards | Total XP since the start |
+|---|---:|---:|---:|
+| 1 to 2 | 125 | 25 | 125 |
+| 2 to 3 | 200 | 40 | 325 |
+| 3 to 4 | 275 | 55 | 600 |
+| 4 to 5 | 350 | 70 | 950 |
+| 5 to 6 | 425 | 85 | 1,375 |
+| 6 to 7 | 500 | 100 | 1,875 |
+| 10 to 11 | 800 | 160 | 4,625 |
+| 20 to 21 | 1,550 | 310 | 16,750 |
+
+## Decks and cards
+
+### Decks
+
+- A new deck needs only a name and one of six colors: Purple, Berry, Plum, Indigo, Cherry or Violet. It starts empty.
+- A deck's page never shows what's on its cards. You see them only while studying and in Edit deck.
+- "Good or Easy" is how known words are counted, as in "105 of 148 words are Good or Easy".
+- Deleting a deck deletes its cards and progress. The app asks first, and it can't be undone.
+
+### Cards
+
+- A card needs a front and a back. The example is optional.
+- While studying, the front shows only the word. The example appears with the answer.
+- Editing a card keeps its stage.
+- Deleting a card happens at once and can be undone.
+
+### Importing a CSV
+
+- One card per line: front, back, example. You can match the columns yourself.
+- Commas, semicolons and tabs all work as separators. Accepted files are .csv, .tsv and .txt.
+- A line is skipped if its front or back is empty, or if the front is already in the deck or earlier in the file. The other lines are still imported.
+- Imported cards start as Hard, like any new card.
