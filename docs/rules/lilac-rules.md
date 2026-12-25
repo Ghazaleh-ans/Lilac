@@ -13,6 +13,8 @@ After seeing the answer, you rate the card. The rating becomes the card's stage 
 | Tricky | You only just remembered it. | Last interval × 0.5, at least 1 day |
 | Hard | You didn't remember it. | The next day, and the interval is cut to 20% |
 
+This table is a summary of [normal reviews](#normal-reviews). Intervals are rounded to whole days and never go above 180 days. The review right after a Hard uses different numbers: see [The day after a Hard](#the-day-after-a-hard).
+
 ## A study session
 
 - **Order:** Hard cards come first, then Tricky, Good and Easy.
