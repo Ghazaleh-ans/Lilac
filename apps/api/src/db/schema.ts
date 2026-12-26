@@ -104,8 +104,9 @@ export const cards = pgTable("cards", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [
   unique("cards_deck_id_front_unique").on(t.deckId, t.front),
-  // No spaces around it, so they can't hide a duplicate. The length keeps it within the unique index's limit.
-  check("cards_front_check", sql`front ~ '^\\S(.*\\S)?$' and length(front) <= 500`),
+  // No spaces around it and only composed letters (NFC), so they can't hide a duplicate.
+  // The length keeps it within the unique index's limit.
+  check("cards_front_check", sql`front ~ '^\\S(.*\\S)?$' and front is nfc normalized and length(front) <= 500`),
   check("cards_back_check", sql`back ~ '\\S'`),
   check("cards_schedule_check", sql`case when last_reviewed_on is null
     then stage = 'hard' and interval_days = 0

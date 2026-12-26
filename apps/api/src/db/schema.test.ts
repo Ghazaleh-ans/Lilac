@@ -35,6 +35,7 @@ test("due date follows the rating, and Hard sorts first", async () => {
 test("bad values are rejected", async () => {
   await breaks("cards_deck_id_front_unique", db.insert(cards).values({ deckId, front: "neu", back: "y" }));
   await breaks("cards_front_check", db.insert(cards).values({ deckId, front: "neu ", back: "y" }));
+  await breaks("cards_front_check", db.insert(cards).values({ deckId, front: "über".normalize("NFD"), back: "y" }));
   await breaks("cards_back_check", db.insert(cards).values({ deckId, front: "leer", back: " " }));
   await breaks("cards_schedule_check", db.update(cards).set({ stage: "easy" }).where(eq(cards.front, "neu")));
   await breaks("cards_schedule_check", db.update(cards).set({ intervalDays: 181 }).where(eq(cards.front, "gut")));
