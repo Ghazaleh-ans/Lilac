@@ -11,8 +11,9 @@ import {
   bigint, boolean, check, date, index, integer, pgEnum, pgTable, primaryKey, smallint, text, timestamp, unique, uuid,
 } from "drizzle-orm/pg-core";
 
-// Login tables, as Better Auth 1.7 generates them. Only daily_goal and time_zone
-// are Lilac's own: list them under user.additionalFields in the Better Auth config.
+// Login tables, as Better Auth 1.7 generates them. Only dailyGoal and timeZone
+// are Lilac's own: list them under user.additionalFields in the Better Auth config,
+// with these property names and not the column names.
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -68,6 +69,10 @@ export const verification = pgTable("verification", {
 
 // Lilac's own tables.
 
+// Any character that JavaScript's trim() keeps. What \S matches depends on the
+// database's locale, and it can match a no-break space.
+const visible = sql.raw("[^\\t-\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]");
+
 // In study order, so ordering by stage puts Hard first.
 export const stage = pgEnum("stage", ["hard", "tricky", "good", "easy"]);
 
@@ -80,7 +85,7 @@ export const decks = pgTable("decks", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [
   index("decks_user_id_idx").on(t.userId),
-  check("decks_name_check", sql`name ~ '\\S' and length(name) <= 60`),
+  check("decks_name_check", sql`name ~ '${visible}' and length(name) <= 60`),
   check("decks_color_check", sql`color in ('purple', 'berry', 'plum', 'indigo', 'cherry', 'violet')`),
   check("decks_words_a_day_check", sql`words_a_day between 1 and 200`),
 ]);
@@ -106,8 +111,8 @@ export const cards = pgTable("cards", {
   unique("cards_deck_id_front_unique").on(t.deckId, t.front),
   // No spaces around it and only composed letters (NFC), so they can't hide a duplicate.
   // The length keeps it within the unique index's limit.
-  check("cards_front_check", sql`front ~ '^\\S(.*\\S)?$' and front is nfc normalized and length(front) <= 500`),
-  check("cards_back_check", sql`back ~ '\\S'`),
+  check("cards_front_check", sql`front ~ '^${visible}(.*${visible})?$' and front is nfc normalized and length(front) <= 500`),
+  check("cards_back_check", sql`back ~ '${visible}'`),
   check("cards_schedule_check", sql`case when last_reviewed_on is null
     then stage = 'hard' and interval_days = 0
     else interval_days between 1 and 180 end`),

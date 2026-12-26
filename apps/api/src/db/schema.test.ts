@@ -37,6 +37,14 @@ test("bad values are rejected", async () => {
   await breaks("cards_front_check", db.insert(cards).values({ deckId, front: "neu ", back: "y" }));
   await breaks("cards_front_check", db.insert(cards).values({ deckId, front: "über".normalize("NFD"), back: "y" }));
   await breaks("cards_back_check", db.insert(cards).values({ deckId, front: "leer", back: " " }));
+  // Every character that trim() removes, such as a no-break space.
+  const blanks = Array.from({ length: 0x10000 }, (_, i) => String.fromCharCode(i)).filter((c) => !c.trim());
+  for (const blank of blanks) {
+    await breaks("cards_front_check", db.insert(cards).values({ deckId, front: `neu${blank}`, back: "y" }));
+    await breaks("cards_front_check", db.insert(cards).values({ deckId, front: `${blank}neu`, back: "y" }));
+    await breaks("cards_back_check", db.insert(cards).values({ deckId, front: "leer", back: blank }));
+    await breaks("decks_name_check", db.insert(decks).values({ userId: "lena", name: blank, color: "plum" }));
+  }
   await breaks("cards_schedule_check", db.update(cards).set({ stage: "easy" }).where(eq(cards.front, "neu")));
   await breaks("cards_schedule_check", db.update(cards).set({ intervalDays: 181 }).where(eq(cards.front, "gut")));
   await breaks("decks_name_check", db.insert(decks).values({ userId: "lena", name: " ", color: "plum" }));
