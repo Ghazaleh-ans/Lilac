@@ -1,0 +1,2 @@
+ALTER TABLE "user" DROP CONSTRAINT "user_time_zone_check";--> statement-breakpoint
+ALTER TABLE "user" ADD CONSTRAINT "user_time_zone_check" CHECK (time_zone ~ '^(UTC|[A-Z][A-Za-z_]*/[A-Za-z_/-]+|Etc/GMT([+-][1-9]|[+-]1[0-2]|-1[34]))$' and timezone(time_zone, timestamptz 'epoch') is not null);

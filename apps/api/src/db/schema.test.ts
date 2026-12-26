@@ -50,7 +50,17 @@ test("bad values are rejected", async () => {
   await breaks("decks_name_check", db.insert(decks).values({ userId: "lena", name: " ", color: "plum" }));
   await breaks("decks_words_a_day_check", db.update(decks).set({ wordsADay: 201 }));
   await breaks("user_daily_goal_check", db.update(user).set({ dailyGoal: 15 }));
+  // Postgres knows these, but JavaScript throws or reads them the other way round.
+  for (const timeZone of ["+05:30", "Mars5", "Mars/Base5", "UTC+2", "Etc/GMT+99"]) {
+    await breaks("user_time_zone_check", db.update(user).set({ timeZone }));
+  }
   await assert.rejects(async () => await db.update(user).set({ timeZone: "Mars/Base" }), (e: any) => e.cause?.code === "22023");
+});
+
+test("time zones that a browser reports are accepted", async () => {
+  for (const timeZone of ["Europe/Berlin", "America/Port-au-Prince", "America/Argentina/Buenos_Aires", "Etc/GMT+12", "Etc/GMT-14", "UTC"]) {
+    await db.update(user).set({ timeZone });
+  }
 });
 
 test("deleting a deck deletes its cards and keeps the rewards", async () => {
