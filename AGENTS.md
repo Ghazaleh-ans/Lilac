@@ -30,3 +30,14 @@ Take the first option that fully works:
 Never cut: validation at trust boundaries, error handling that prevents data loss, security, accessibility, the calibration real hardware needs, anything the user asked for.
 
 (Yes, this file also applies to agents working on the ponytail repo itself. Especially to them.)
+
+## Lilac
+
+One Next.js app in `apps/web` holds the pages, the server code and the database code. There is no separate API.
+
+When your change makes one of these wrong, update it in the same pull request:
+
+- How the app behaves: `docs/rules/lilac-rules.md`
+- Database tables: `docs/database/lilac-schema.md`
+- What works, how to run the app, or its settings: `README.md`. List something as working only when it's built, not when it's planned.
+- The main structure, or a project-wide decision: this section
