@@ -15,7 +15,7 @@ const deckId = deck.id;
 await db.insert(cards).values(["neu", "hart", "gut"].map((front) => ({ deckId, front, back: "x" })));
 
 const breaks = (constraint: string, query: PromiseLike<unknown>) =>
-  assert.rejects(async () => await query, (e: any) => e.cause?.constraint === constraint);
+  assert.rejects(async () => await query, (e: { cause?: { constraint?: string } }) => e.cause?.constraint === constraint);
 
 test("defaults follow the rules", async () => {
   const [lena] = await db.select().from(user);
@@ -54,7 +54,7 @@ test("bad values are rejected", async () => {
   for (const timeZone of ["+05:30", "Mars5", "Mars/Base5", "UTC+2", "Etc/GMT+99"]) {
     await breaks("user_time_zone_check", db.update(user).set({ timeZone }));
   }
-  await assert.rejects(async () => await db.update(user).set({ timeZone: "Mars/Base" }), (e: any) => e.cause?.code === "22023");
+  await assert.rejects(async () => await db.update(user).set({ timeZone: "Mars/Base" }), (e: { cause?: { code?: string } }) => e.cause?.code === "22023");
 });
 
 test("time zones that a browser reports are accepted", async () => {

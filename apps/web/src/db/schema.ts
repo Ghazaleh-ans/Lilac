@@ -1,6 +1,6 @@
 // Lilac's schema. The rules it follows are in docs/rules/lilac-rules.md.
 //
-// Worked out by the API, not stored:
+// Worked out by the server code, not stored:
 //   XP              5 * sum(study_days.cards_rated); the level follows from it
 //   new card        last_reviewed_on is null
 //   day after Hard  stage = 'hard' and last_reviewed_on is not null

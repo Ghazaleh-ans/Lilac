@@ -1,6 +1,6 @@
 # Lilac database
 
-The tables and how they connect. The source is [schema.ts](../../apps/api/src/db/schema.ts): update this diagram when it changes.
+The tables and how they connect. The source is [schema.ts](../../apps/web/src/db/schema.ts): update this diagram when it changes.
 
 ```mermaid
 erDiagram
