@@ -1,0 +1,6 @@
+# Keeps the organization's settings, such as automatic approval; without it this file replaces them.
+inheritance: true
+reviews:
+  path_filters:
+    # 15 MB in one file: too big to review, which blocks the approval.
+    - "!docs/design/Lilac-flashcards.html"

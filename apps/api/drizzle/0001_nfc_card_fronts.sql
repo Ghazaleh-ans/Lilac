@@ -1,0 +1,2 @@
+ALTER TABLE "cards" DROP CONSTRAINT "cards_front_check";--> statement-breakpoint
+ALTER TABLE "cards" ADD CONSTRAINT "cards_front_check" CHECK (front ~ '^\S(.*\S)?$' and front is nfc normalized and length(front) <= 500);
