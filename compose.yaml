@@ -31,14 +31,31 @@ services:
     environment:
       <<: *database
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Add it to .env first. The README has the command}
-      # Over http, Safari only keeps the login when the app knows its address.
-      BETTER_AUTH_URL: http://localhost:${APP_PORT:-3000}
+      # Over http, Safari only keeps the login when the app knows its address. With https, the login cookie is Secure.
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:${APP_PORT:-3000}}
+      # The proxy sets it, so each visitor gets their own login limit.
+      CLIENT_IP_HEADER: x-forwarded-for
     ports:
-      # Only this computer can open it: over plain http, others on the network could read the passwords.
+      # Only this computer can open it. Everyone else has to go through the proxy.
       - "127.0.0.1:${APP_PORT:-3000}:3000"
     depends_on:
       migrate:
         condition: service_completed_successfully
 
+  # Runs only with COMPOSE_PROFILES=online. It gets the https certificate itself, and replaces
+  # the x-forwarded-for that a visitor sends with their real address.
+  proxy:
+    image: caddy:2-alpine
+    profiles: [online]
+    command: caddy reverse-proxy --from ${BETTER_AUTH_URL:-https://localhost} --to app:3000
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - proxy-data:/data
+    depends_on:
+      - app
+
 volumes:
   postgres-data:
+  proxy-data:

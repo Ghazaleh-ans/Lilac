@@ -35,6 +35,8 @@ Never cut: validation at trust boundaries, error handling that prevents data los
 
 One Next.js app in `apps/web` holds the pages, the server code and the database code. There is no separate API.
 
+Online, visitors reach the app only through the `proxy` in `compose.yaml` (Caddy), which adds https and sets each visitor's address. `.github/check-proxy.sh` tests it.
+
 Build every page from the components in `apps/web/src/components`, and import them from there (`index.ts` lists them all). They follow `docs/design/Lilac-flashcards.html`, on phone and desktop.
 
 - Before you write a button, field, dialog, card, flower or header, look for it there. If something is missing, add it there, or give the existing one a new prop.

@@ -73,3 +73,12 @@ jobs:
           context: .
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Start Lilac with the proxy
+        run: |
+          cp .env.example .env
+          echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >> .env
+          echo "COMPOSE_PROFILES=online" >> .env
+          echo "BETTER_AUTH_URL=https://localhost" >> .env
+          docker compose up --build -d
+      - name: Check the login through the proxy
+        run: ./.github/check-proxy.sh

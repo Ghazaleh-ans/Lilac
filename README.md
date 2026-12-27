@@ -34,6 +34,25 @@ Then open <http://localhost:3000>. Your data is still there after `docker compos
 
 The settings are in `.env`. The second command adds `BETTER_AUTH_SECRET`, a random text that protects the logins. Keep it private, and don't change it later, because that logs everyone out. If port 3000 or 5432 is already in use, change `APP_PORT` or `POSTGRES_PORT` there. With another `APP_PORT`, open that port in the browser instead of 3000.
 
+### Put it online
+
+**Wait with this until [#32](https://github.com/Ghazaleh-ans/Lilac/issues/32) is done.** Until then, someone can sign up with another person's email address and keep them out.
+
+You need a Linux server with Docker 28 or newer, because older versions can let others on the same network reach the app without the proxy. You also need a domain name.
+
+1. Point the domain's `A` record to the server, and open ports 80 and 443. Don't add an `AAAA` record, because all IPv6 visitors would share one login limit.
+2. Create `.env` with the first two commands from [Run it yourself](#run-it-yourself). Before the first start, choose your own `POSTGRES_PASSWORD` there.
+3. In `.env`, remove the `#` before these two settings and use your own address, with `https://` and without a `/` at the end:
+
+   ```bash
+   COMPOSE_PROFILES=online
+   BETTER_AUTH_URL=https://lilac.example.com
+   ```
+
+4. Run `docker compose up --build -d`.
+
+This also starts [Caddy](https://caddyserver.com), a proxy that gets the https certificate and renews it. Visitors can reach Lilac only through it. It also gives each visitor their own login limit, so don't put another proxy or a CDN in front of it: everyone would share one limit again.
+
 ### Work on the code
 
 You need [Node.js](https://nodejs.org) 22.18 or newer. Docker runs only the database. If you changed the password or `POSTGRES_PORT` in `.env`, change `DATABASE_URL` there too. `apps/web/.env` is a link to that file, so the settings stay in one place.
@@ -57,7 +76,7 @@ npx playwright install chromium
 npm run test:e2e -w apps/web
 ```
 
-GitHub runs all of these checks on every pull request, and also builds the Docker image.
+GitHub runs all of these checks on every pull request. It also builds the Docker image and tests the login limit through the proxy.
 
 ### Shorter commands
 
