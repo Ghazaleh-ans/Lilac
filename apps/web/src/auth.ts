@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { createAuthMiddleware } from "better-auth/api";
 import * as z from "zod";
 import { db } from "./db/index.ts";
 import * as schema from "./db/schema.ts";
@@ -25,6 +26,14 @@ export const createAuth = (database: Parameters<typeof drizzleAdapter>[0]) =>
     emailAndPassword: { enabled: true, minPasswordLength: 8 },
     // A year with "Keep me logged in", counted again from each day they open the app.
     session: { expiresIn: 60 * 60 * 24 * 365 },
+    hooks: {
+      // Better Auth reports a logout as done even if the database kept the login. Deleting it here first shows the error.
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/sign-out") return;
+        const token = await ctx.getSignedCookie(ctx.context.authCookies.sessionToken.name, ctx.context.secret);
+        if (token) await ctx.context.internalAdapter.deleteSession(token);
+      }),
+    },
     user: {
       additionalFields: {
         dailyGoal: { type: "number", defaultValue: 20, validator: { input: z.literal([10, 20, 40]) } },
