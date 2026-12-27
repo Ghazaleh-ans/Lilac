@@ -35,7 +35,11 @@ Never cut: validation at trust boundaries, error handling that prevents data los
 
 One Next.js app in `apps/web` holds the pages, the server code and the database code. There is no separate API.
 
-The design's colors and fonts are CSS variables, set in `apps/web/src/app/globals.css` and `layout.tsx`. Use those, and the flowers in `src/components/flowers.tsx`, instead of copying values from the design file.
+Build every page from the components in `apps/web/src/components`, and import them from there (`index.ts` lists them all). They follow `docs/design/Lilac-flashcards.html`, on phone and desktop.
+
+- Before you write a button, field, dialog, card, flower or header, look for it there. If something is missing, add it there, or give the existing one a new prop.
+- Style with Tailwind and the names in `apps/web/src/app/globals.css`, such as `bg-action`, `text-title-page` and `wide:` for desktop. Don't write color codes in a page.
+- For dialogs, menus and other controls that need keyboard support, use `radix-ui`.
 
 When your change makes one of these wrong, update it in the same pull request:
 

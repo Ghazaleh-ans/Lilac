@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 // Without the opsz axis, large headings look wider than in the design.
-const heading = Bricolage_Grotesque({ subsets: ["latin"], axes: ["opsz"], variable: "--font-heading" });
-const text = Figtree({ subsets: ["latin"], variable: "--font-text" });
+const bricolage = Bricolage_Grotesque({ subsets: ["latin"], axes: ["opsz"], variable: "--font-bricolage" });
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree" });
 
 export const metadata: Metadata = {
   title: "Lilac",
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${heading.variable} ${text.variable}`}>
+    <html lang="en" className={`${bricolage.variable} ${figtree.variable}`}>
       <body>{children}</body>
     </html>
   );
