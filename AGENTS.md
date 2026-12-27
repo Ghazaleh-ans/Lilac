@@ -35,6 +35,8 @@ Never cut: validation at trust boundaries, error handling that prevents data los
 
 One Next.js app in `apps/web` holds the pages, the server code and the database code. There is no separate API.
 
+The design's colors and fonts are CSS variables, set in `apps/web/src/app/globals.css` and `layout.tsx`. Use those, and the flowers in `src/components/flowers.tsx`, instead of copying values from the design file.
+
 When your change makes one of these wrong, update it in the same pull request:
 
 - How the app behaves: `docs/rules/lilac-rules.md`

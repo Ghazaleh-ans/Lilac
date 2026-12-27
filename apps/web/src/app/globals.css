@@ -1,0 +1,67 @@
+/* The colors of docs/design/Lilac-flashcards.html. */
+:root {
+  --ink: #402060;
+  --ink-muted: #65636d;
+  --ink-field: #211f26;
+  --page: #fef7fb;
+  --pink: #c2298a;
+  --pink-dark: #a01c70;
+  --pink-soft: #fbdcef;
+  --purple: #8e4ec6;
+  --purple-dark: #8145b5;
+  --purple-soft: #ead5f9;
+  --purple-pale: #f2e2fc;
+  --border: #d0cdd7;
+  --border-field: #8e8c99;
+  --danger: #ce2c31;
+
+  --flower-center: #ffc53d;
+  --flower-closed: #e7acd0;
+
+  /* Named like the stages and deck colors in src/db/schema.ts. */
+  --stage-hard: #d6409f;
+  --stage-tricky: #dd93c2;
+  --stage-good: #be93e4;
+  --stage-easy: #f7edfe;
+
+  --deck-purple: #402060;
+  --deck-berry: #651249;
+  --deck-plum: #53195d;
+  --deck-indigo: #2f265f;
+  --deck-cherry: #8a1c63;
+  --deck-violet: #5f3391;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-text), sans-serif;
+  line-height: 1.5;
+}
+
+h1,
+h2 {
+  font-family: var(--font-heading), sans-serif;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+a {
+  color: var(--purple-dark);
+}
+
+/* Almost no time instead of none, so animations still reach their last frame. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
