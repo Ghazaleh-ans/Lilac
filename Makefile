@@ -7,7 +7,7 @@ down:
 	docker compose down
 
 dev: apps/web/.env
-	@cmp -s .env apps/web/.env || echo "Warning: apps/web/.env is different from .env. To use .env for both, run: ln -sf ../../.env apps/web/.env"
+	@cmp -s .env apps/web/.env || echo "Warning: apps/web/.env is different from .env. To use .env for both, first move any changes you want to keep into .env, because this command replaces the file: ln -sf ../../.env apps/web/.env"
 	docker compose up -d --wait postgres
 	npm install
 	npm run db:migrate -w apps/web
