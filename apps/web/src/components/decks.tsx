@@ -48,14 +48,23 @@ export type CardListProps = CardTableProps;
 
 function useRowEdit(onSave: CardTableProps["onSave"]) {
   const [id, setId] = useState<string | null>(null);
+  // The card edited last. Its Edit button gets the focus back.
+  const [last, setLast] = useState<string | null>(null);
+  const [tried, setTried] = useState(false);
   const [draft, setDraft] = useState<Words>({ front: "", back: "" });
   const stop = () => setId(null);
-  const save = () => { if (id && draft.front.trim() && draft.back.trim()) { onSave(id, draft); stop(); } };
+  const save = () => {
+    if (!id) return;
+    if (!draft.front.trim() || !draft.back.trim()) return setTried(true);
+    onSave(id, draft);
+    stop();
+  };
   return {
-    id, stop, save,
-    start: (c: Card) => { setId(c.id); setDraft({ front: c.front, back: c.back, example: c.example }); },
+    id, last, stop, save,
+    start: (c: Card) => { setId(c.id); setLast(c.id); setTried(false); setDraft({ front: c.front, back: c.back, example: c.example }); },
     field: (key: keyof Words) => ({
       value: draft[key] ?? "",
+      error: tried && key !== "example" && !draft[key].trim() ? "Fill this in first." : undefined,
       onChange: (e: { target: { value: string } }) => setDraft({ ...draft, [key]: e.target.value }),
       onKeyDown: (e: KeyboardEvent) => { if (e.key === "Enter") save(); if (e.key === "Escape") stop(); },
     }),
@@ -63,22 +72,23 @@ function useRowEdit(onSave: CardTableProps["onSave"]) {
 }
 
 function RowButtons({ card, edit, onDelete }: { card: Card; edit: ReturnType<typeof useRowEdit>; onDelete: (id: string) => void }) {
+  // The keys make React add a new Edit button after an edit, so autoFocus works.
   return edit.id === card.id ? (
-    <div className="flex flex-wrap gap-1">
+    <div key="editing" className="flex flex-wrap gap-1">
       <Button size="sm" onClick={edit.save}>Save</Button>
       <Button kind="text" onClick={edit.stop}>Cancel</Button>
     </div>
   ) : (
-    <div className="-ml-2.5 flex">
-      <Button kind="text" aria-label={`Edit ${card.front}`} onClick={() => edit.start(card)}>Edit</Button>
+    <div key="reading" className="-ml-2.5 flex">
+      <Button kind="text" autoFocus={edit.last === card.id} aria-label={`Edit ${card.front}`} onClick={() => edit.start(card)}>Edit</Button>
       <Button kind="text-danger" aria-label={`Delete ${card.front}`} onClick={() => onDelete(card.id)}>Delete</Button>
     </div>
   );
 }
 
 const table = "w-full table-fixed border-separate border-spacing-0 overflow-clip rounded-xl border border-lavender bg-surface text-left text-ink";
-const head = "px-4 py-3 text-label text-muted";
-const cell = "border-t border-haze px-4 py-2.5 wrap-anywhere";
+const head = "px-3 wide:px-4 py-3 text-label text-muted";
+const cell = "border-t border-haze px-3 wide:px-4 py-2.5 wrap-anywhere";
 
 export function CardTable({ cards, lang, onSave, onDelete }: CardTableProps) {
   const edit = useRowEdit(onSave);
@@ -129,7 +139,7 @@ export function CardList({ cards, lang, onSave, onDelete }: CardListProps) {
             </div>
           ) : (
             <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0 leading-[1.35]"><span lang={lang} className="block text-row-word">{c.front}</span>{c.back}</div>
+              <div className="min-w-0 leading-[1.35] wrap-anywhere"><span lang={lang} className="block text-row-word">{c.front}</span>{c.back}</div>
               <StagePill stage={c.stage} />
             </div>
           )}
@@ -147,7 +157,7 @@ export type ImportTableProps = {
 };
 
 const results = { ready: "Ready", "in-deck": "Already in deck", "no-front": "Front is empty", "no-back": "Back is empty" };
-const words = (n: number) => `${n} ${n === 1 ? "word" : "words"}`;
+const cardCount = (n: number) => `${n} ${n === 1 ? "card" : "cards"}`;
 
 export function ImportTable({ rows, onImport, loading }: ImportTableProps) {
   const ready = rows.filter((r) => r.result === "ready").length;
@@ -178,8 +188,8 @@ export function ImportTable({ rows, onImport, loading }: ImportTableProps) {
         </tbody>
       </table>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <Button className="max-wide:w-full" loading={loading} disabled={ready === 0} onClick={onImport}>Import {words(ready)}</Button>
-        <p role="status">{skipped ? `${words(skipped)} will be skipped.` : "Every line is ready."}</p>
+        <Button className="max-wide:w-full" loading={loading} disabled={ready === 0} onClick={onImport}>Import {cardCount(ready)}</Button>
+        <p role="status">{skipped ? `${cardCount(skipped)} will be skipped.` : "Every line is ready."}</p>
       </div>
     </div>
   );

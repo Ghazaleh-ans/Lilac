@@ -47,10 +47,10 @@ export function StagePill({ stage, count }: StagePillProps) {
   );
 }
 
-function OpenFlower({ open, size, label }: { open: number; size: number; label: string }) {
+function OpenFlower({ open, size, label, className = "" }: { open: number; size: number; label: string; className?: string }) {
   return (
     <AccessibleIcon.Root label={label}>
-      <svg width={size} height={size} viewBox="-19 -19 38 38" className="block shrink-0">
+      <svg width={size} height={size} viewBox="-19 -19 38 38" className={`block shrink-0 ${className}`}>
         <path d={flower} className="fill-petal-closed" />
         <path d={petals.slice(0, open).join("")} className="fill-action" />
         <circle r="2.6" className="fill-eye" />
@@ -64,17 +64,19 @@ const inWords = ["none", "one", "two", "three", "all"];
 export type DailyFlowerProps = {
   done: number;
   goal: number;
-  /** 168 on home, 120 on phones, 104 on a deck's page. */
+  /** 104 on a deck's page. */
   size?: number;
+  /** The flower's size when it changes with the screen: "size-30 wide:size-42" on Home. */
+  className?: string;
   /** The line under the numbers. */
   children?: React.ReactNode;
 };
 
-export function DailyFlower({ done, goal, size = 120, children }: DailyFlowerProps) {
+export function DailyFlower({ done, goal, size = 120, className, children }: DailyFlowerProps) {
   const open = goal > 0 ? Math.min(4, Math.floor((done / goal) * 4)) : 0;
   return (
     <div className="flex items-center gap-6 text-ink">
-      <OpenFlower open={open} size={size} label={`Today's flower with ${inWords[open]} of four petals open`} />
+      <OpenFlower open={open} size={size} className={className} label={`Today's flower with ${inWords[open]} of four petals open`} />
       <div>
         <p className="font-display text-title-dialog">{done} of {goal}</p>
         <p className="max-w-[150px] leading-[1.35]">{children ?? `cards today. Each ${Math.ceil(goal / 4)} opens a petal.`}</p>
@@ -87,14 +89,16 @@ export type LuckyFlowerProps = {
   size?: number;
   /** "found" is the pale one on the Results page. */
   look?: "solid" | "found";
+  /** Its size when it changes with the screen: "size-45 wide:size-115" on Results. */
+  className?: string;
 };
 
 const pale = ["fill-surface", "fill-stage-easy", "fill-surface", "fill-stage-easy", "fill-blush"];
 
-export function LuckyFlower({ size = 32, look = "solid" }: LuckyFlowerProps) {
+export function LuckyFlower({ size = 32, look = "solid", className = "" }: LuckyFlowerProps) {
   return (
     <AccessibleIcon.Root label="Lucky five petal flower">
-      <svg width={size} height={size} viewBox="-20 -20 40 40" className="block shrink-0">
+      <svg width={size} height={size} viewBox={look === "found" ? "-19 -19 38 38" : "-20 -20 40 40"} className={`block shrink-0 ${className}`}>
         {fifths.map((turn, i) => (
           <path key={turn} d={petals[0]} transform={`rotate(${turn})`} className={look === "found" ? pale[i] : "fill-accent"} />
         ))}

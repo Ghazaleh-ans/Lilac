@@ -34,6 +34,8 @@ export type ProfileCardProps = { name: string; email: string; onSave: (name: str
 export function ProfileCard({ name, email, onSave }: ProfileCardProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  // After an edit, "Edit name" gets the focus back.
+  const [edited, setEdited] = useState(false);
   const stop = () => { setDraft(null); setNote(""); };
   function save(event: FormEvent) {
     event.preventDefault();
@@ -56,7 +58,7 @@ export function ProfileCard({ name, email, onSave }: ProfileCardProps) {
             <h1 className="font-display text-title-name text-balance wrap-anywhere">{name}</h1>
             <p className="wrap-anywhere text-on-deep-muted">{email}</p>
           </div>
-          <Button kind="outline-on-dark" onClick={() => { setDraft(name); setNote(""); }}>Edit name</Button>
+          <Button kind="outline-on-dark" autoFocus={edited} onClick={() => { setDraft(name); setNote(""); setEdited(true); }}>Edit name</Button>
         </>
       ) : (
         <form onSubmit={save} onKeyDown={(e) => e.key === "Escape" && stop()} className="flex w-full max-w-80 flex-col gap-3.5 text-left">

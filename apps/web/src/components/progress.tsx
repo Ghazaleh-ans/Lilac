@@ -132,13 +132,13 @@ export type SessionResultProps = {
 export function SessionResult({ counts, asTitle = false }: SessionResultProps) {
   const text = `How your ${counts.reduce((a, b) => a + b, 0)} cards ended up`;
   return (
-    <div className="flex flex-col gap-4 rounded-2xl bg-deep p-6 text-on-deep">
+    <div className={`flex flex-col rounded-2xl bg-deep text-on-deep ${asTitle ? "gap-5 px-5 py-7 wide:gap-7 wide:p-10" : "gap-3.5 px-6 py-5"}`}>
       {asTitle ? <h1 className="text-center font-display text-title-panel text-balance max-wide:text-[28px]">{text}</h1> : <p className="font-semibold">{text}</p>}
       <div className="grid grid-cols-4 gap-2">
         {stages.map((stage, i) => (
-          <div key={stage} className="flex flex-col items-center leading-[1.2]">
-            <StageFlower stage={stage} size={56} />
-            <strong className="font-display text-number">{counts[i]}</strong>
+          <div key={stage} className={`flex flex-col items-center leading-[1.2] ${asTitle ? "wide:[&>svg]:size-22" : ""}`}>
+            <StageFlower stage={stage} size={asTitle ? 56 : 40} />
+            <strong className={`font-display font-extrabold ${asTitle ? "text-[36px] wide:text-[48px]" : "text-[28px]"}`}>{counts[i]}</strong>
             <span className="text-[15px]">{stageName[stage]}</span>
           </div>
         ))}
