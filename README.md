@@ -48,6 +48,15 @@ npm run dev -w apps/web
 
 To run the tests, use `npm test -w apps/web`. They don't need the database.
 
+The browser tests build the app and open it at phone and desktop size. With the database running, use:
+
+```bash
+npx playwright install chromium
+npm run test:e2e -w apps/web
+```
+
+GitHub runs all of these checks on every pull request, and also builds the Docker image.
+
 ### Shorter commands
 
 If you have `make`, these do the same:
