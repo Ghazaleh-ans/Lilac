@@ -19,7 +19,9 @@ export const createAuth = (database: Parameters<typeof drizzleAdapter>[0]) =>
   betterAuth({
     // One transaction, so a failed sign-up doesn't leave an account without a password that blocks the email.
     database: drizzleAdapter(database, { provider: "pg", schema, transaction: true }),
-    // shortcut: the limit of 3 logins in 10 seconds trusts the x-forwarded-for header, so before Lilac goes online, put it behind a proxy that sets that header.
+    // Anyone can send an address header, so it counts only when CLIENT_IP_HEADER names one that a proxy sets.
+    // shortcut: without it, everyone shares the limit of 3 logins in 10 seconds, so set it when Lilac goes online.
+    advanced: { ipAddress: { ipAddressHeaders: process.env.CLIENT_IP_HEADER ? [process.env.CLIENT_IP_HEADER] : [] } },
     emailAndPassword: { enabled: true, minPasswordLength: 8 },
     // A year with "Keep me logged in", counted again from each day they open the app.
     session: { expiresIn: 60 * 60 * 24 * 365 },

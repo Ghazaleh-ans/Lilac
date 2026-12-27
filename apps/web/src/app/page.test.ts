@@ -8,7 +8,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import next from "next";
 
-test("the app starts without DATABASE_URL and opens Log in", async (t) => {
+test("the app starts without DATABASE_URL, opens Log in and limits logins", async (t) => {
   const dir = fileURLToPath(new URL("../..", import.meta.url));
   process.env.DATABASE_URL = ""; // Empty and not deleted, or Next.js reads it from .env.
   execFileSync("npm", ["run", "build"], { cwd: dir });
@@ -18,8 +18,18 @@ test("the app starts without DATABASE_URL and opens Log in", async (t) => {
   await app.prepare();
   const server = createServer(app.getRequestHandler()).listen(0);
   t.after(() => server.close());
-  const response = await fetch(`http://localhost:${(server.address() as AddressInfo).port}/`);
+  const url = `http://localhost:${(server.address() as AddressInfo).port}`;
+  process.env.BETTER_AUTH_URL = url; // Logins from another address are refused.
+  const response = await fetch(url);
   assert.equal(response.status, 200);
   assert.equal(new URL(response.url).pathname, "/login");
   assert.match(await response.text(), /<h1[^>]*>Welcome back<\/h1>/);
+
+  // The login limit holds when each try claims another address. The wrong email is refused before the database is needed.
+  const statuses = [];
+  for (const n of [1, 2, 3, 4]) {
+    const headers = { "content-type": "application/json", origin: url, "x-forwarded-for": `10.0.0.${n}` };
+    statuses.push((await fetch(`${url}/api/auth/sign-in/email`, { method: "POST", headers, body: JSON.stringify({ email: "x", password: "x" }) })).status);
+  }
+  assert.deepEqual(statuses, [400, 400, 400, 429]);
 });

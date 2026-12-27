@@ -14,6 +14,7 @@ export default defineConfig({
     command: "npm run build && npm start -- -H localhost -p 3100",
     url: baseURL,
     timeout: 180_000,
-    env: { BETTER_AUTH_URL: baseURL, BETTER_AUTH_SECRET: "only-for-browser-tests-0123456789abcdef" },
+    // The tests play the proxy, so each one can have its own address.
+    env: { BETTER_AUTH_URL: baseURL, BETTER_AUTH_SECRET: "only-for-browser-tests-0123456789abcdef", CLIENT_IP_HEADER: "x-forwarded-for" },
   },
 });
