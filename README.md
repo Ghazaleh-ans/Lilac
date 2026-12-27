@@ -15,17 +15,35 @@ Lilac is still being built, so most of the design isn't in the app yet.
 **What works now**
 
 - The app starts and shows a simple home page.
+- One command starts the app and its database with Docker.
 - The [database](docs/database/lilac-schema.md) is designed and tested, but no page uses it yet.
 
 **What comes next** is in the [milestones](https://github.com/Ghazaleh-ans/Lilac/milestones).
 
 ## Run it yourself
 
-You need [Node.js](https://nodejs.org) 22.18 or newer. You don't need a database yet.
+You need [Docker](https://docs.docker.com/get-docker/). In the project folder:
 
 ```bash
+cp -n .env.example .env
+docker compose up
+```
+
+Then open <http://localhost:3000>. Your data is still there after `docker compose down`. After you get new code, run `docker compose up --build`.
+
+The settings are in `.env`. If port 3000 or 5432 is already in use, change `APP_PORT` or `POSTGRES_PORT` there. With another `APP_PORT`, open that port in the browser instead of 3000.
+
+### Work on the code
+
+You need [Node.js](https://nodejs.org) 22.18 or newer. Docker runs only the database. If you changed the password or `POSTGRES_PORT` in `.env`, change `DATABASE_URL` there too before you copy it to `apps/web`.
+
+```bash
+cp -n .env.example .env
+cp .env apps/web/.env
+docker compose up -d --wait postgres
 npm install
+npm run db:migrate -w apps/web
 npm run dev -w apps/web
 ```
 
-Then open <http://localhost:3000>. To run the tests, use `npm test -w apps/web`.
+To run the tests, use `npm test -w apps/web`. They don't need the database.
