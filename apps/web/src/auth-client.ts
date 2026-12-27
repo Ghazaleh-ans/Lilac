@@ -4,6 +4,6 @@ import type { auth } from "./auth";
 
 export const authClient = createAuthClient({
   plugins: [inferAdditionalFields<typeof auth>()],
-  // Without a connection, requests return an error like any other instead of throwing.
-  fetchOptions: { customFetchImpl: (url, options) => fetch(url, options).catch(() => Response.error()) },
+  // A lost connection returns an error like any other instead of throwing. Better Auth's type leaves the option out.
+  fetchOptions: { catchAllError: true } as object,
 });

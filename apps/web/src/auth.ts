@@ -17,7 +17,9 @@ const isTimeZone = (name: string) => {
 /** The tests use it with their own database. The app uses `auth`. */
 export const createAuth = (database: Parameters<typeof drizzleAdapter>[0]) =>
   betterAuth({
-    database: drizzleAdapter(database, { provider: "pg", schema }),
+    // One transaction, so a failed sign-up doesn't leave an account without a password that blocks the email.
+    database: drizzleAdapter(database, { provider: "pg", schema, transaction: true }),
+    // shortcut: the limit of 3 logins in 10 seconds trusts the x-forwarded-for header, so before Lilac goes online, put it behind a proxy that sets that header.
     emailAndPassword: { enabled: true, minPasswordLength: 8 },
     // A year with "Keep me logged in", counted again from each day they open the app.
     session: { expiresIn: 60 * 60 * 24 * 365 },

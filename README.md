@@ -26,7 +26,7 @@ You need [Docker](https://docs.docker.com/get-docker/). In the project folder:
 
 ```bash
 cp -n .env.example .env
-grep -q '^BETTER_AUTH_SECRET=.' .env || { secret=$(openssl rand -hex 32) && echo "BETTER_AUTH_SECRET=$secret" >> .env; }
+grep -q '^BETTER_AUTH_SECRET=.' .env || { secret=$(openssl rand -hex 32) && printf '\nBETTER_AUTH_SECRET=%s\n' "$secret" >> .env; }
 docker compose up
 ```
 
@@ -40,7 +40,7 @@ You need [Node.js](https://nodejs.org) 22.18 or newer. Docker runs only the data
 
 ```bash
 cp -n .env.example .env
-grep -q '^BETTER_AUTH_SECRET=.' .env || { secret=$(openssl rand -hex 32) && echo "BETTER_AUTH_SECRET=$secret" >> .env; }
+grep -q '^BETTER_AUTH_SECRET=.' .env || { secret=$(openssl rand -hex 32) && printf '\nBETTER_AUTH_SECRET=%s\n' "$secret" >> .env; }
 ln -sf ../../.env apps/web/.env
 docker compose up -d --wait postgres
 npm install

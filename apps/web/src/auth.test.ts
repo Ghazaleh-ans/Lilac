@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { createAuth } from "./auth.ts";
@@ -40,6 +41,13 @@ test("a daily goal other than 10, 20 or 40 is rejected", async () => {
   await assert.rejects(signUp("max@example.com", { dailyGoal: 30 }), { statusCode: 400 });
   await assert.rejects(auth.api.updateUser({ body: { dailyGoal: 0 }, headers: lena }), { statusCode: 400 });
   assert.deepEqual(await saved(), [["lena@example.com", 40, "Asia/Tokyo"]]);
+});
+
+test("a sign-up that fails halfway leaves the email free", async () => {
+  await db.execute(sql`alter table account add constraint broken check (false) not valid`);
+  await assert.rejects(signUp("max@example.com"));
+  await db.execute(sql`alter table account drop constraint broken`);
+  await signUp("max@example.com");
 });
 
 test('the login lasts a year with "Keep me logged in", and until the browser closes without it', async () => {
