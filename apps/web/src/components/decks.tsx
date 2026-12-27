@@ -6,8 +6,8 @@ import { VisuallyHidden } from "radix-ui";
 import { Button } from "./button";
 import { focusRing } from "./focus";
 import { TextField, deckColor, type DeckColor } from "./forms";
-import type { Stage, StageCounts } from "./florets";
-import { LilacCluster, StagePill } from "./flowers";
+import { stages, type Stage, type StageCounts } from "./florets";
+import { LilacCluster, StagePill, stageName } from "./flowers";
 
 export type DeckCardProps = {
   name: string;
@@ -27,7 +27,10 @@ export function DeckCard({ name, color, href, counts, ready, seed }: DeckCardPro
       <LilacCluster counts={counts} seed={seed} className="h-[109px] w-[104px] wide:h-[210px] wide:w-full" />
       <div className="min-w-0">
         <h3 className="mb-1.5 font-display text-title-card text-balance">{name}</h3>
-        <p className="text-small text-on-deep-muted">{all} {all === 1 ? "card" : "cards"}, <strong className="text-on-deep">{all ? `${ready} ready` : "add some"}</strong></p>
+        <p className="text-small text-on-deep-muted">
+          {all} {all === 1 ? "card" : "cards"}, <strong className="text-on-deep">{all ? `${ready} ready` : "add some"}</strong>
+          {all > 0 && <VisuallyHidden.Root>: {stages.map((stage, i) => `${counts[i]} ${stageName[stage]}`).join(", ")}</VisuallyHidden.Root>}
+        </p>
       </div>
     </Link>
   );
@@ -66,7 +69,12 @@ function useRowEdit(onSave: CardTableProps["onSave"]) {
       value: draft[key] ?? "",
       error: tried && key !== "example" && !draft[key].trim() ? "Fill this in first." : undefined,
       onChange: (e: { target: { value: string } }) => setDraft({ ...draft, [key]: e.target.value }),
-      onKeyDown: (e: KeyboardEvent) => { if (e.key === "Enter") save(); if (e.key === "Escape") stop(); },
+      onKeyDown: (e: KeyboardEvent) => {
+        // These keys belong to the keyboard while it still composes a word, as in Japanese.
+        if (e.nativeEvent.isComposing) return;
+        if (e.key === "Enter") save();
+        if (e.key === "Escape") stop();
+      },
     }),
   };
 }

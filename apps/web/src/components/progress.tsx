@@ -130,7 +130,8 @@ export type SessionResultProps = {
 };
 
 export function SessionResult({ counts, asTitle = false }: SessionResultProps) {
-  const text = `How your ${counts.reduce((a, b) => a + b, 0)} cards ended up`;
+  const all = counts.reduce((a, b) => a + b, 0);
+  const text = `How your ${all} ${all === 1 ? "card" : "cards"} ended up`;
   return (
     <div className={`flex flex-col rounded-2xl bg-deep text-on-deep ${asTitle ? "gap-5 px-5 py-7 wide:gap-7 wide:p-10" : "gap-3.5 px-6 py-5"}`}>
       {asTitle ? <h1 className="text-center font-display text-title-panel text-balance max-wide:text-[28px]">{text}</h1> : <p className="font-semibold">{text}</p>}

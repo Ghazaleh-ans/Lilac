@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { bloom } from "./bloom";
 import { Button } from "./button";
 import { focusRing } from "./focus";
 import { TextField } from "./forms";
@@ -61,7 +62,7 @@ export function ProfileCard({ name, email, onSave }: ProfileCardProps) {
           <Button kind="outline-on-dark" autoFocus={edited} onClick={() => { setDraft(name); setNote(""); setEdited(true); }}>Edit name</Button>
         </>
       ) : (
-        <form onSubmit={save} onKeyDown={(e) => e.key === "Escape" && stop()} className="flex w-full max-w-80 flex-col gap-3.5 text-left">
+        <form onSubmit={save} onKeyDown={(e) => e.key === "Escape" && !e.nativeEvent.isComposing && stop()} className="flex w-full max-w-80 flex-col gap-3.5 text-left">
           <TextField label="Name" large autoFocus autoComplete="name" maxLength={40} value={draft} onChange={(e) => { setDraft(e.target.value); setNote(""); }} />
           <div className="grid grid-cols-2 gap-2.5">
             <Button type="submit" size="md">Save</Button>
@@ -73,10 +74,6 @@ export function ProfileCard({ name, email, onSave }: ProfileCardProps) {
     </section>
   );
 }
-
-const outer = ["fill-accent", "fill-action", "fill-deck-berry", "fill-accent", "fill-stage-hard"];
-const middle = ["fill-stage-good", "fill-stage-hard", "fill-accent", "fill-surface", "fill-action"];
-const inner = ["fill-surface", "fill-stage-good", "fill-stage-tricky", "fill-stage-easy"];
 
 export type BloomProps = {
   deck: string;
@@ -103,37 +100,7 @@ export function Bloom({ deck, title, children, resultsHref, className = "min-h-d
     return () => watch.disconnect();
   }, []);
 
-  const florets = useMemo(() => {
-    const { w, h, t } = box;
-    if (!w) return [];
-    const random = (n: number) => { const v = Math.sin((n + 1) * 91.7) * 43758.5; return v - Math.floor(v); };
-    const phone = w < 760;
-    const step = phone ? 34 : 42;
-    const clearX = phone ? w / 2 + 70 : 410;
-    const clearY = (t / 2) * 1.12 + 40;
-    const out: { move: string; color: string; wait: number }[] = [];
-    let k = 0;
-    for (let y = -10, r = 0; y <= h + 20; y += step * 0.88, r++) {
-      for (let x = r % 2 ? 0 : -step / 2; x <= w + step; x += step) {
-        k++;
-        const px = x + (random(k) - 0.5) * step * 0.5;
-        const py = y + (random(k + 400) - 0.5) * step * 0.5;
-        // How far outside the words this one is: 1 is their edge.
-        const far = (Math.abs((px - w / 2) / clearX) ** 4 + Math.abs((py - h / 2) / clearY) ** 4) ** 0.25;
-        if (far < 1) continue;
-        const edge = Math.min(1, (far - 1) / 0.45);
-        if (random(k + 800) > 0.3 + edge * 0.8) continue;
-        const set = edge > 0.75 ? outer : edge > 0.3 ? middle : inner;
-        const size = (0.5 + edge * 0.65 + random(k + 1200) * 0.3) * (phone ? 0.85 : 1);
-        out.push({
-          color: set[Math.floor(random(k + 1600) * set.length)],
-          wait: Math.round((1 - edge) * 700 + random(k + 2000) * 250),
-          move: `translate(${px.toFixed(1)} ${py.toFixed(1)}) rotate(${Math.round(random(k + 2400) * 90)}) scale(${size.toFixed(2)})`,
-        });
-      }
-    }
-    return out;
-  }, [box]);
+  const florets = useMemo(() => bloom(box), [box]);
 
   return (
     <section ref={page} className={`relative flex items-center justify-center overflow-hidden bg-blush px-6 py-8 text-center text-ink wide:p-12 ${className}`}>

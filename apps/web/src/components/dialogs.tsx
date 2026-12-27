@@ -51,7 +51,9 @@ export function ConfirmDialog({ trigger, title, children, keep, confirm, onConfi
   );
 }
 
-function Created({ name, color, href, focusLink = false }: { name: string; color: DeckColor; href: string; focusLink?: boolean }) {
+type CreatedDeck = { name: string; color: DeckColor; href: string };
+
+function Created({ name, color, href, focusLink = false }: CreatedDeck & { focusLink?: boolean }) {
   const link = useRef<HTMLAnchorElement>(null);
   useEffect(() => { if (focusLink) link.current?.focus(); }, [focusLink]);
   return (
@@ -69,7 +71,7 @@ function Created({ name, color, href, focusLink = false }: { name: string; color
   );
 }
 
-export type DeckCreatedProps = OpenProps & { name: string; color: DeckColor; href: string };
+export type DeckCreatedProps = OpenProps & CreatedDeck;
 
 export function DeckCreated({ trigger, name, color, href, onOpenAutoFocus, ...props }: DeckCreatedProps) {
   return (
@@ -94,23 +96,29 @@ export function NewDeckDialog({ trigger, onCreate, onOpenChange, onOpenAutoFocus
   const [color, setColor] = useState<DeckColor>("purple");
   const [error, setError] = useState("");
   const [creating, setCreating] = useState(false);
-  const [href, setHref] = useState("");
+  const [made, setMade] = useState<CreatedDeck | null>(null);
+  // Changes when the dialog opens or closes, so a slow answer can't change a later form.
+  const opening = useRef(0);
 
   async function create(event: FormEvent) {
     event.preventDefault();
     if (!name.trim()) return setError("Give your deck a name first.");
+    const mine = opening.current;
+    const deck = { name: name.trim(), color };
     setCreating(true);
     try {
-      setHref(await onCreate(name.trim(), color));
+      const href = await onCreate(deck.name, deck.color);
+      if (mine === opening.current) setMade({ ...deck, href });
     } catch {
-      setError("Your deck wasn't created. Try again.");
+      if (mine === opening.current) setError("Your deck wasn't created. Try again.");
     } finally {
-      setCreating(false);
+      if (mine === opening.current) setCreating(false);
     }
   }
 
   function change(open: boolean) {
-    if (open) { setName(""); setColor("purple"); setError(""); setHref(""); }
+    opening.current++;
+    setName(""); setColor("purple"); setError(""); setCreating(false); setMade(null);
     onOpenChange?.(open);
   }
 
@@ -119,9 +127,9 @@ export function NewDeckDialog({ trigger, onCreate, onOpenChange, onOpenAutoFocus
       {trigger && <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>}
       <Dialog.Portal>
         <Dialog.Overlay className={scrim}>
-          <Dialog.Content onOpenAutoFocus={onOpenAutoFocus} {...(href ? {} : { "aria-describedby": undefined })} className={`${sheet} max-w-dialog p-6 wide:p-8`}>
-            {href ? (
-              <Created name={name.trim()} color={color} href={href} focusLink />
+          <Dialog.Content onOpenAutoFocus={onOpenAutoFocus} {...(made ? {} : { "aria-describedby": undefined })} className={`${sheet} max-w-dialog p-6 wide:p-8`}>
+            {made ? (
+              <Created {...made} focusLink />
             ) : (
               <form onSubmit={create} noValidate className="flex flex-col gap-5">
                 <Dialog.Title className="font-display text-title-dialog">New deck</Dialog.Title>

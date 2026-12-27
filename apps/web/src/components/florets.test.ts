@@ -1,11 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { deckSeed, florets, openPetals, stages, type StageCounts } from "./florets.ts";
+import { dailyPetals, deckSeed, florets, openPetals, stages, type StageCounts } from "./florets.ts";
 
 const drawn = (counts: StageCounts) => florets(1, counts, "page").map((f) => f.stage);
 
 test("each stage opens one petal more", () => {
   assert.deepEqual(openPetals, { hard: 1, tricky: 2, good: 3, easy: 4 });
+});
+
+test("each quarter of the daily goal opens a petal", () => {
+  assert.deepEqual([0, 2, 3, 5, 7, 8, 9, 10, 30].map((done) => dailyPetals(done, 10)), [0, 0, 1, 2, 2, 3, 3, 4, 4]);
+  assert.equal(dailyPetals(0, 0), 0);
 });
 
 test("an empty deck has a closed lilac", () => {

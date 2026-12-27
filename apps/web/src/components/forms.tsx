@@ -2,6 +2,7 @@
 
 import { useId, useState, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { Checkbox as RadixCheckbox, Label, RadioGroup, Select, Tabs, ToggleGroup } from "radix-ui";
+import { fewerWords, moreWords, readWords } from "./daily-words";
 import { focusRing } from "./focus";
 import { CheckIcon, ChevronDownIcon, UploadIcon } from "./icons";
 import { stages, type Stage, type StageCounts } from "./florets";
@@ -163,25 +164,25 @@ const stepButton = `h-14 cursor-pointer rounded-lg bg-lavender text-[26px] leadi
 export function DailyWordsStepper({ value, onValueChange, children }: DailyWordsStepperProps) {
   const id = useId();
   const [typed, setTyped] = useState<string | null>(null);
-  const set = (n: number) => { setTyped(null); onValueChange(Math.min(200, Math.max(1, n))); };
+  const set = (words: number) => { setTyped(null); onValueChange(words); };
   return (
     <div role="group" aria-labelledby={id} className="flex flex-col gap-1.5">
       <Label.Root id={id} htmlFor={`${id}-field`} className="text-label">Words to practice each day</Label.Root>
       <div className="grid grid-cols-[56px_minmax(0,1fr)_56px] gap-2">
-        <button type="button" aria-label="Fewer words" className={stepButton} onClick={() => set(value % 5 ? value - (value % 5) : value - 5)}>−</button>
+        <button type="button" aria-label="Fewer words" className={stepButton} onClick={() => set(fewerWords(value))}>−</button>
         <input
           id={`${id}-field`}
           inputMode="numeric"
           value={typed ?? value}
           onChange={(e) => {
-            const digits = e.target.value.replace(/\D/g, "").slice(0, 3);
+            const { digits, words } = readWords(e.target.value);
             setTyped(digits);
-            if (Number(digits) >= 1 && Number(digits) <= 200) onValueChange(Number(digits));
+            if (words) onValueChange(words);
           }}
           onBlur={() => setTyped(null)}
           className={`h-14 w-full rounded-lg border border-field-line bg-surface text-center font-display text-[28px] font-extrabold text-ink ${focusRing}`}
         />
-        <button type="button" aria-label="More words" className={stepButton} onClick={() => set(value - (value % 5) + 5)}>+</button>
+        <button type="button" aria-label="More words" className={stepButton} onClick={() => set(moreWords(value))}>+</button>
       </div>
       {children && <p role="status" className="text-small text-pretty text-muted">{children}</p>}
     </div>

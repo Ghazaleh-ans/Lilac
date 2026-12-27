@@ -1,5 +1,5 @@
 import { AccessibleIcon } from "radix-ui";
-import { florets, openPetals, shapes, type Stage, type StageCounts } from "./florets";
+import { dailyPetals, florets, openPetals, shapes, type Stage, type StageCounts } from "./florets";
 
 export const stageName: Record<Stage, string> = { hard: "Hard", tricky: "Tricky", good: "Good", easy: "Easy" };
 const fill: Record<Stage, string> = { hard: "fill-stage-hard", tricky: "fill-stage-tricky", good: "fill-stage-good", easy: "fill-stage-easy" };
@@ -73,13 +73,13 @@ export type DailyFlowerProps = {
 };
 
 export function DailyFlower({ done, goal, size = 120, className, children }: DailyFlowerProps) {
-  const open = goal > 0 ? Math.min(4, Math.floor((done / goal) * 4)) : 0;
+  const open = dailyPetals(done, goal);
   return (
     <div className="flex items-center gap-6 text-ink">
       <OpenFlower open={open} size={size} className={className} label={`Today's flower with ${inWords[open]} of four petals open`} />
       <div>
         <p className="font-display text-title-dialog">{done} of {goal}</p>
-        <p className="max-w-[150px] leading-[1.35]">{children ?? `cards today. Each ${Math.ceil(goal / 4)} opens a petal.`}</p>
+        <p className="max-w-[150px] leading-[1.35]">{children ?? `cards today. Each ${goal % 4 ? "quarter of the goal" : goal / 4} opens a petal.`}</p>
       </div>
     </div>
   );

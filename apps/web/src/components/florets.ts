@@ -8,6 +8,9 @@ export type Stage = (typeof stage.enumValues)[number];
 export const openPetals = { hard: 1, tricky: 2, good: 3, easy: 4 } as const satisfies Record<Stage, number>;
 export const stages = Object.keys(openPetals) as Stage[];
 
+/** Each quarter of the daily goal opens a petal. */
+export const dailyPetals = (done: number, goal: number) => (goal > 0 ? Math.min(4, Math.floor((done / goal) * 4)) : 0);
+
 export const shapes = {
   card: { width: 200, height: 210, rows: [1, 2, 3, 4, 5, 6, 5, 4, 2], gap: 30, top: 20, rowHeight: 21, mix: 7, scale: 0.88, grow: 0.22 },
   page: { width: 240, height: 290, rows: [1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 2], gap: 32, top: 22, rowHeight: 24.5, mix: 8, scale: 0.92, grow: 0.24 },

@@ -36,11 +36,20 @@ export type ButtonProps = ComponentPropsWithoutRef<"button"> & {
   kind?: "main" | "second" | "outline" | "outline-on-dark" | "danger" | "danger-outline" | "on-action" | "text" | "text-danger";
   /** Each kind has its usual size, so set this only for the exceptions. */
   size?: "sm" | "md" | "lg" | "xl" | "dialog" | "text";
-  /** Shows a spinner and turns the button off. */
-  loading?: boolean;
-  /** Puts the look on the child instead, for links: <Button asChild><a href="…">…</a></Button> */
-  asChild?: boolean;
-};
+} & (
+  | {
+      /** Shows a spinner and turns the button off. */
+      loading?: boolean;
+      asChild?: false;
+    }
+  | {
+      /** Puts the look on the child instead, for links: <Button asChild><a href="…">…</a></Button> */
+      asChild: true;
+      // A link can't be turned off.
+      loading?: never;
+      disabled?: never;
+    }
+);
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   { kind = "main", size = usualSize[kind], loading = false, asChild = false, disabled, className = "", children, type = "button", ...props },
