@@ -35,11 +35,11 @@ The settings are in `.env`. If port 3000 or 5432 is already in use, change `APP_
 
 ### Work on the code
 
-You need [Node.js](https://nodejs.org) 22.18 or newer. Docker runs only the database. If you changed the password or `POSTGRES_PORT` in `.env`, change `DATABASE_URL` there too before you copy it to `apps/web`.
+You need [Node.js](https://nodejs.org) 22.18 or newer. Docker runs only the database. If you changed the password or `POSTGRES_PORT` in `.env`, change `DATABASE_URL` there too. `apps/web/.env` is a link to that file, so the settings stay in one place.
 
 ```bash
 cp -n .env.example .env
-cp .env apps/web/.env
+ln -sf ../../.env apps/web/.env
 docker compose up -d --wait postgres
 npm install
 npm run db:migrate -w apps/web
