@@ -35,11 +35,11 @@ The settings are in `.env`. If port 3000 or 5432 is already in use, change `APP_
 
 ### Work on the code
 
-You need [Node.js](https://nodejs.org) 22.18 or newer. Docker runs only the database. If you changed the password or `POSTGRES_PORT` in `.env`, change `DATABASE_URL` there too before you copy it to `apps/web`.
+You need [Node.js](https://nodejs.org) 22.18 or newer. Docker runs only the database. If you changed the password or `POSTGRES_PORT` in `.env`, change `DATABASE_URL` there too. `apps/web/.env` is a link to that file, so the settings stay in one place.
 
 ```bash
 cp -n .env.example .env
-cp .env apps/web/.env
+ln -sf ../../.env apps/web/.env
 docker compose up -d --wait postgres
 npm install
 npm run db:migrate -w apps/web
@@ -47,3 +47,14 @@ npm run dev -w apps/web
 ```
 
 To run the tests, use `npm test -w apps/web`. They don't need the database.
+
+### Shorter commands
+
+If you have `make`, these do the same:
+
+| Command | What it does |
+|---|---|
+| `make up` | Creates `.env` if it's missing, then builds and starts everything with Docker |
+| `make down` | Stops everything and keeps your data |
+| `make dev` | Creates the settings files if they're missing, then starts the database, the migrations and the app for working on the code |
+| `make check` | Runs lint, the type check and the tests. Run `npm install` first |
