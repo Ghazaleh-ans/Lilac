@@ -39,6 +39,7 @@ Build every page from the components in `apps/web/src/components`, and import th
 
 - Before you write a button, field, dialog, card, flower or header, look for it there. If something is missing, add it there, or give the existing one a new prop.
 - Style with Tailwind and the names in `apps/web/src/app/globals.css`, such as `bg-action`, `text-title-page` and `wide:` for desktop. Don't write color codes in a page.
+- Every page except Log in and Sign up needs a login: put it in `apps/web/src/app/(private)`. Pages, server actions and routes each get the person from `requireUser()` or `getUser()` in `apps/web/src/current-user.ts`, because the layout's check doesn't protect their data.
 - For dialogs, menus and other controls that need keyboard support, use `radix-ui`.
 
 Every pull request runs `.github/workflows/ci.yml`. Browser tests are in `apps/web/e2e`: when you build a page, add its test there.

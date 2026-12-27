@@ -21,6 +21,7 @@ A new day starts at midnight (00:00) in the user's own time zone.
 
 - **What resets:** each deck's cards for the day, the daily goal and the daily flower start again.
 - **Reviews:** intervals count calendar days, so a card that is due comes from 00:00 on that day.
+- **Time zone:** it follows the device. When you open the app on a device with another time zone, Lilac saves the new one.
 - **Studying past midnight:** each rating counts for the day it's given on, for the goal and for the streak.
 
 ## A study session

@@ -14,9 +14,9 @@ Lilac is still being built, so most of the design isn't in the app yet.
 
 **What works now**
 
-- The app starts and shows a simple home page.
+- You can sign up, log in and log out with an email and a password. Home only shows your name for now.
 - One command starts the app and its database with Docker.
-- The [database](docs/database/lilac-schema.md) is designed and tested, but no page uses it yet.
+- The [database](docs/database/lilac-schema.md) is designed and tested. The app uses only its login tables so far.
 
 **What comes next** is in the [milestones](https://github.com/Ghazaleh-ans/Lilac/milestones).
 
@@ -26,12 +26,13 @@ You need [Docker](https://docs.docker.com/get-docker/). In the project folder:
 
 ```bash
 cp -n .env.example .env
+grep -q '^BETTER_AUTH_SECRET=' .env || echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >> .env
 docker compose up
 ```
 
 Then open <http://localhost:3000>. Your data is still there after `docker compose down`. After you get new code, run `docker compose up --build`.
 
-The settings are in `.env`. If port 3000 or 5432 is already in use, change `APP_PORT` or `POSTGRES_PORT` there. With another `APP_PORT`, open that port in the browser instead of 3000.
+The settings are in `.env`. The second command adds `BETTER_AUTH_SECRET`, a random text that protects the logins. Keep it private, and don't change it later, because that logs everyone out. If port 3000 or 5432 is already in use, change `APP_PORT` or `POSTGRES_PORT` there. With another `APP_PORT`, open that port in the browser instead of 3000.
 
 ### Work on the code
 
@@ -39,6 +40,7 @@ You need [Node.js](https://nodejs.org) 22.18 or newer. Docker runs only the data
 
 ```bash
 cp -n .env.example .env
+grep -q '^BETTER_AUTH_SECRET=' .env || echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >> .env
 ln -sf ../../.env apps/web/.env
 docker compose up -d --wait postgres
 npm install
@@ -48,7 +50,7 @@ npm run dev -w apps/web
 
 To run the tests, use `npm test -w apps/web`. They don't need the database.
 
-The browser tests build the app and open it at phone and desktop size. With the database running, use:
+The browser tests build the app and open it at phone and desktop size. They add test accounts to your database. With the database running, use:
 
 ```bash
 npx playwright install chromium

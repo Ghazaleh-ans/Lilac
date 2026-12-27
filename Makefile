@@ -21,6 +21,7 @@ check:
 # These two run only when the file is missing, so they never replace your settings.
 .env:
 	cp .env.example .env
+	echo "BETTER_AUTH_SECRET=$$(openssl rand -hex 32)" >> .env
 
 # A link, so the settings stay in one file. After the "|": a newer .env does not run this again.
 apps/web/.env: | .env

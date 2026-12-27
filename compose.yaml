@@ -28,7 +28,11 @@ services:
 
   app:
     build: .
-    environment: *database
+    environment:
+      <<: *database
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Add it to .env first. The README has the command}
+      # Over http, Safari only keeps the login when the app knows its address.
+      BETTER_AUTH_URL: http://localhost:${APP_PORT:-3000}
     ports:
       - "${APP_PORT:-3000}:3000"
     depends_on:
