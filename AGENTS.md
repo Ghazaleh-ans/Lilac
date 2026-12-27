@@ -41,6 +41,8 @@ Build every page from the components in `apps/web/src/components`, and import th
 - Style with Tailwind and the names in `apps/web/src/app/globals.css`, such as `bg-action`, `text-title-page` and `wide:` for desktop. Don't write color codes in a page.
 - For dialogs, menus and other controls that need keyboard support, use `radix-ui`.
 
+Every pull request runs `.github/workflows/ci.yml`. Browser tests are in `apps/web/e2e`: when you build a page, add its test there.
+
 When your change makes one of these wrong, update it in the same pull request:
 
 - How the app behaves: `docs/rules/lilac-rules.md`
