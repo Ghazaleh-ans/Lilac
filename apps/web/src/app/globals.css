@@ -1,0 +1,182 @@
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-page: #fef7fb;
+  --color-surface: #ffffff;
+  --color-blush: #fbdcef;
+  --color-mist: #f7edfe;
+  --color-haze: #f2e2fc;
+  --color-lavender: #ead5f9;
+  --color-skipped: #f2eff3;
+  --color-overlay: rgba(64, 32, 96, 0.72);
+  --color-deep: #402060;
+  --color-deep-raised: #54307c;
+  --color-deep-current: #7a45ab;
+  --color-ink: #402060;
+  --color-muted: #65636d;
+  --color-field-text: #211f26;
+  --color-link: #8145b5;
+  --color-on-deep: #ffffff;
+  --color-on-deep-muted: #f2e2fc;
+  --color-action: #c2298a;
+  --color-accent: #8e4ec6;
+  --color-focus-ring: #c2298a;
+  --color-error: #a01c70;
+  --color-error-soft: #fee9f5;
+  --color-danger: #ce2c31;
+  --color-field-line: #8e8c99;
+  --color-choice-line: #bcbac7;
+  --color-divider: #d0cdd7;
+  --color-outline-on-deep: #be93e4;
+  --color-stage-hard: #d6409f;
+  --color-stage-tricky: #dd93c2;
+  --color-stage-good: #be93e4;
+  --color-stage-easy: #f7edfe;
+  --color-eye: #ffc53d;
+  --color-petal-closed: #e7acd0;
+  --color-deck-purple: #402060;
+  --color-deck-berry: #651249;
+  --color-deck-plum: #53195d;
+  --color-deck-indigo: #2f265f;
+  --color-deck-cherry: #8a1c63;
+  --color-deck-violet: #5f3391;
+  --color-google-line: #747775;
+  --color-google-text: #1f1f1f;
+
+  --font-display: var(--font-bricolage), "Trebuchet MS", sans-serif;
+  --font-body: var(--font-figtree), "Segoe UI", sans-serif;
+  --font-google: "Google Sans", Roboto, Arial, sans-serif;
+
+  --text-display-bloom: 5rem;
+  --text-display-bloom--line-height: 1;
+  --text-display-bloom--font-weight: 800;
+  --text-display-bloom--letter-spacing: -0.03em;
+  --text-display-hero: 4.25rem;
+  --text-display-hero--line-height: 1;
+  --text-display-hero--font-weight: 800;
+  --text-display-hero--letter-spacing: -0.03em;
+  --text-display-word: 4.25rem;
+  --text-display-word--line-height: 1.08;
+  --text-display-word--font-weight: 800;
+  --text-display-word--letter-spacing: -0.02em;
+  --text-display-lucky: 4rem;
+  --text-display-lucky--line-height: 1.02;
+  --text-display-lucky--font-weight: 800;
+  --text-display-lucky--letter-spacing: -0.03em;
+  --text-display-art: 3.5rem;
+  --text-display-art--line-height: 1.04;
+  --text-display-art--font-weight: 800;
+  --text-display-art--letter-spacing: -0.02em;
+  --text-title-page: 3.5rem;
+  --text-title-page--line-height: 1.05;
+  --text-title-page--font-weight: 800;
+  --text-title-page--letter-spacing: -0.03em;
+  --text-title-name: 2.75rem;
+  --text-title-name--line-height: 1.08;
+  --text-title-name--font-weight: 800;
+  --text-title-name--letter-spacing: -0.02em;
+  --text-title-panel: 2.25rem;
+  --text-title-panel--line-height: 1.1;
+  --text-title-panel--font-weight: 800;
+  --text-title-panel--letter-spacing: -0.02em;
+  --text-title-dialog: 2rem;
+  --text-title-dialog--line-height: 1.1;
+  --text-title-dialog--font-weight: 800;
+  --text-title-dialog--letter-spacing: -0.02em;
+  --text-title-section: 1.75rem;
+  --text-title-section--line-height: 1.2;
+  --text-title-section--font-weight: 800;
+  --text-title-section--letter-spacing: -0.02em;
+  --text-number: 1.625rem;
+  --text-number--line-height: 1.2;
+  --text-number--font-weight: 800;
+  --text-logo: 1.5rem;
+  --text-logo--line-height: 1.5;
+  --text-logo--font-weight: 800;
+  --text-logo--letter-spacing: -0.02em;
+  --text-title-card: 1.25rem;
+  --text-title-card--line-height: 1.2;
+  --text-title-card--font-weight: 800;
+  --text-title-card--letter-spacing: -0.01em;
+  --text-answer: 2.125rem;
+  --text-answer--line-height: 1.2;
+  --text-answer--font-weight: 700;
+  --text-lead: 1.125rem;
+  --text-lead--line-height: 1.5;
+  --text-lead--font-weight: 400;
+  --text-row-word: 1.0625rem;
+  --text-row-word--line-height: 1.35;
+  --text-row-word--font-weight: 700;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5;
+  --text-body--font-weight: 400;
+  --text-small: 0.9375rem;
+  --text-small--line-height: 1.5;
+  --text-small--font-weight: 400;
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.5;
+  --text-label--font-weight: 600;
+  --text-button-xl: 1.1875rem;
+  --text-button-xl--line-height: 1.5;
+  --text-button-xl--font-weight: 700;
+  --text-button-lg: 1.0625rem;
+  --text-button-lg--line-height: 1.5;
+  --text-button-lg--font-weight: 700;
+  --text-button-md: 1rem;
+  --text-button-md--line-height: 1.5;
+  --text-button-md--font-weight: 700;
+  --text-button-sm: 0.9375rem;
+  --text-button-sm--line-height: 1.5;
+  --text-button-sm--font-weight: 700;
+  --text-google-button: 1.0625rem;
+  --text-google-button--line-height: 24px;
+  --text-google-button--font-weight: 500;
+
+  --radius-*: initial;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-swatch: 14px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --radius-3xl: 28px;
+
+  --container-form: 400px;
+  --container-dialog: 480px;
+  --container-study: 760px;
+  --container-page: 1080px;
+  --container-app: 1200px;
+
+  --breakpoint-wide: 47.5rem;
+}
+
+@theme {
+  --animate-open: open 700ms ease-out backwards;
+  @keyframes open {
+    from { transform: scale(0) rotate(-90deg); }
+    70% { transform: scale(1.15) rotate(8deg); }
+  }
+}
+
+:root {
+  --petal-unopened: 0.3;
+  --card-waiting: 0.6;
+}
+
+/* Almost no time instead of none, so animations still reach their last frame. */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@layer base {
+  body { @apply bg-page font-body text-ink; }
+}

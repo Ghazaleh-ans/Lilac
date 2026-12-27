@@ -19,5 +19,5 @@ test("the app starts without DATABASE_URL and shows the home page", async (t) =>
   t.after(() => server.close());
   const response = await fetch(`http://localhost:${(server.address() as AddressInfo).port}/`);
   assert.equal(response.status, 200);
-  assert.match(await response.text(), /<h1>Lilac<\/h1>/);
+  assert.match(await response.text(), /<h1[^>]*>Lilac<\/h1>/);
 });
