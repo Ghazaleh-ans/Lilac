@@ -25,20 +25,20 @@ Lilac is still being built, so most of the design isn't in the app yet.
 You need [Docker](https://docs.docker.com/get-docker/). In the project folder:
 
 ```bash
-cp .env.example .env
+cp -n .env.example .env
 docker compose up
 ```
 
 Then open <http://localhost:3000>. Your data is still there after `docker compose down`. After you get new code, run `docker compose up --build`.
 
-The settings are in `.env`. If port 3000 or 5432 is already in use, change it there.
+The settings are in `.env`. If port 3000 or 5432 is already in use, change `APP_PORT` or `POSTGRES_PORT` there. With another `APP_PORT`, open that port in the browser instead of 3000.
 
 ### Work on the code
 
-You need [Node.js](https://nodejs.org) 22.18 or newer. Docker runs only the database:
+You need [Node.js](https://nodejs.org) 22.18 or newer. Docker runs only the database. If you changed the password or `POSTGRES_PORT` in `.env`, change `DATABASE_URL` there too before you copy it to `apps/web`.
 
 ```bash
-cp .env.example .env
+cp -n .env.example .env
 cp .env apps/web/.env
 docker compose up -d --wait postgres
 npm install
