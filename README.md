@@ -26,11 +26,11 @@ You need [Docker](https://docs.docker.com/get-docker/). In the project folder:
 
 ```bash
 cp -n .env.example .env
-grep -q '^BETTER_AUTH_SECRET=' .env || echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >> .env
+grep -q '^BETTER_AUTH_SECRET=.' .env || echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >> .env
 docker compose up
 ```
 
-Then open <http://localhost:3000>. Your data is still there after `docker compose down`. After you get new code, run `docker compose up --build`.
+Then open <http://localhost:3000>. Your data is still there after `docker compose down`. After you get new code, run `docker compose up --build`. If it says that `BETTER_AUTH_SECRET` is missing, run the second command above first.
 
 The settings are in `.env`. The second command adds `BETTER_AUTH_SECRET`, a random text that protects the logins. Keep it private, and don't change it later, because that logs everyone out. If port 3000 or 5432 is already in use, change `APP_PORT` or `POSTGRES_PORT` there. With another `APP_PORT`, open that port in the browser instead of 3000.
 
@@ -40,7 +40,7 @@ You need [Node.js](https://nodejs.org) 22.18 or newer. Docker runs only the data
 
 ```bash
 cp -n .env.example .env
-grep -q '^BETTER_AUTH_SECRET=' .env || echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >> .env
+grep -q '^BETTER_AUTH_SECRET=.' .env || echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >> .env
 ln -sf ../../.env apps/web/.env
 docker compose up -d --wait postgres
 npm install
@@ -65,7 +65,7 @@ If you have `make`, these do the same:
 
 | Command | What it does |
 |---|---|
-| `make up` | Creates `.env` if it's missing, then builds and starts everything with Docker |
+| `make up` | Creates `.env` and its secret if they're missing, then builds and starts everything with Docker |
 | `make down` | Stops everything and keeps your data |
 | `make dev` | Creates the settings files if they're missing, then starts the database, the migrations and the app for working on the code |
 | `make check` | Runs lint, the type check and the tests. Run `npm install` first |

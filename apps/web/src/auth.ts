@@ -4,11 +4,11 @@ import * as z from "zod";
 import { db } from "./db/index.ts";
 import * as schema from "./db/schema.ts";
 
-// Intl also takes offsets like +05:30 and names like EST, which the database refuses.
+// Intl knows which names exist, but also takes some that the database refuses, such as +05:30 and europe/paris.
 const isTimeZone = (name: string) => {
   try {
     new Intl.DateTimeFormat("en", { timeZone: name });
-    return name === "UTC" || name.includes("/");
+    return new RegExp(schema.timeZoneName).test(name);
   } catch {
     return false;
   }

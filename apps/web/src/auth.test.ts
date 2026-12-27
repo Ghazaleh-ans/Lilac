@@ -29,7 +29,8 @@ test("sign-up saves the daily goal", async () => {
 
 test("a changed time zone is saved, and a wrong one is rejected", async () => {
   await auth.api.updateUser({ body: { timeZone: "Asia/Tokyo" }, headers: lena });
-  for (const timeZone of ["Mars/Olympus", "+05:30", "EST", ""]) {
+  for (const timeZone of ["Mars/Olympus", "+05:30", "EST", "Etc/GMT+0", "europe/paris", ""]) {
+    await assert.rejects(signUp("max@example.com", { timeZone }), { statusCode: 400 });
     await assert.rejects(auth.api.updateUser({ body: { timeZone }, headers: lena }), { statusCode: 400 });
   }
   assert.deepEqual(await saved(), [["lena@example.com", 40, "Asia/Tokyo"]]);

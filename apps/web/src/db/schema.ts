@@ -15,6 +15,9 @@ import {
 // are Lilac's own: list them under user.additionalFields in the Better Auth config,
 // with these property names and not the column names.
 
+/** How a time zone's name looks. auth.ts checks it too, so a wrong one is refused before it gets here. */
+export const timeZoneName = "^(UTC|[A-Z][A-Za-z_]*/[A-Za-z_/-]+|Etc/GMT([+-][1-9]|[+-]1[0-2]|-1[34]))$";
+
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
@@ -28,7 +31,7 @@ export const user = pgTable("user", {
 }, () => [
   check("user_daily_goal_check", sql`daily_goal in (10, 20, 40)`),
   // timezone() raises an error for unknown names, but takes offsets like +05:30, which JavaScript reads the other way round.
-  check("user_time_zone_check", sql`time_zone ~ '^(UTC|[A-Z][A-Za-z_]*/[A-Za-z_/-]+|Etc/GMT([+-][1-9]|[+-]1[0-2]|-1[34]))$' and timezone(time_zone, timestamptz 'epoch') is not null`),
+  check("user_time_zone_check", sql`time_zone ~ '${sql.raw(timeZoneName)}' and timezone(time_zone, timestamptz 'epoch') is not null`),
 ]);
 
 export const session = pgTable("session", {

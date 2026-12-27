@@ -1,12 +1,12 @@
-.PHONY: up down dev check
+.PHONY: up down dev check secret
 
-up: .env
+up: secret
 	docker compose up --build
 
 down:
 	docker compose down
 
-dev: apps/web/.env
+dev: secret apps/web/.env
 	@cmp -s .env apps/web/.env || echo "Warning: apps/web/.env is different from .env. To use .env for both, first move any changes you want to keep into .env, because this command replaces the file: ln -sf ../../.env apps/web/.env"
 	docker compose up -d --wait postgres
 	npm install
@@ -21,8 +21,11 @@ check:
 # These two run only when the file is missing, so they never replace your settings.
 .env:
 	cp .env.example .env
-	echo "BETTER_AUTH_SECRET=$$(openssl rand -hex 32)" >> .env
 
 # A link, so the settings stay in one file. After the "|": a newer .env does not run this again.
 apps/web/.env: | .env
 	ln -s ../../.env apps/web/.env
+
+# Adds the secret only when it's missing, also to a .env from before the app had logins.
+secret: .env
+	@grep -q '^BETTER_AUTH_SECRET=.' .env || { secret=$$(openssl rand -hex 32) && printf '\nBETTER_AUTH_SECRET=%s\n' "$$secret" >> .env; }
