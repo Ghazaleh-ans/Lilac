@@ -91,59 +91,56 @@ export type NewDeckDialogProps = OpenProps & {
   onCreate: (name: string, color: DeckColor) => Promise<string>;
 };
 
-export function NewDeckDialog({ trigger, onCreate, onOpenChange, onOpenAutoFocus, ...props }: NewDeckDialogProps) {
+export function NewDeckDialog({ trigger, onCreate, onOpenAutoFocus, ...props }: NewDeckDialogProps) {
+  return (
+    <Dialog.Root {...props}>
+      {trigger && <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>}
+      <Dialog.Portal>
+        <Dialog.Overlay className={scrim}>
+          <NewDeckContent onCreate={onCreate} onOpenAutoFocus={onOpenAutoFocus} />
+        </Dialog.Overlay>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+// Its own component, so each opening starts empty and a slow answer can't change a later one.
+function NewDeckContent({ onCreate, onOpenAutoFocus }: Pick<NewDeckDialogProps, "onCreate" | "onOpenAutoFocus">) {
   const [name, setName] = useState("");
   const [color, setColor] = useState<DeckColor>("purple");
   const [error, setError] = useState("");
   const [creating, setCreating] = useState(false);
   const [made, setMade] = useState<CreatedDeck | null>(null);
-  // Changes when the dialog opens or closes, so a slow answer can't change a later form.
-  const opening = useRef(0);
 
   async function create(event: FormEvent) {
     event.preventDefault();
     if (!name.trim()) return setError("Give your deck a name first.");
-    const mine = opening.current;
     const deck = { name: name.trim(), color };
     setCreating(true);
     try {
-      const href = await onCreate(deck.name, deck.color);
-      if (mine === opening.current) setMade({ ...deck, href });
+      setMade({ ...deck, href: await onCreate(deck.name, deck.color) });
     } catch {
-      if (mine === opening.current) setError("Your deck wasn't created. Try again.");
+      setError("Your deck wasn't created. Try again.");
     } finally {
-      if (mine === opening.current) setCreating(false);
+      setCreating(false);
     }
   }
 
-  function change(open: boolean) {
-    opening.current++;
-    setName(""); setColor("purple"); setError(""); setCreating(false); setMade(null);
-    onOpenChange?.(open);
-  }
-
   return (
-    <Dialog.Root {...props} onOpenChange={change}>
-      {trigger && <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>}
-      <Dialog.Portal>
-        <Dialog.Overlay className={scrim}>
-          <Dialog.Content onOpenAutoFocus={onOpenAutoFocus} {...(made ? {} : { "aria-describedby": undefined })} className={`${sheet} max-w-dialog p-6 wide:p-8`}>
-            {made ? (
-              <Created {...made} focusLink />
-            ) : (
-              <form onSubmit={create} noValidate className="flex flex-col gap-5">
-                <Dialog.Title className="font-display text-title-dialog">New deck</Dialog.Title>
-                <TextField label="Deck name" large maxLength={60} placeholder="French verbs" value={name} error={error} onChange={(e) => { setName(e.target.value); setError(""); }} />
-                <DeckColorPicker value={color} onValueChange={setColor} />
-                <div className="mt-1 flex flex-wrap gap-2.5">
-                  <Dialog.Close asChild><Button kind="outline" size="dialog" className="flex-[1_1_130px]">Cancel</Button></Dialog.Close>
-                  <Button type="submit" size="dialog" className="flex-[1_1_130px]" loading={creating}>Create deck</Button>
-                </div>
-              </form>
-            )}
-          </Dialog.Content>
-        </Dialog.Overlay>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <Dialog.Content onOpenAutoFocus={onOpenAutoFocus} {...(made ? {} : { "aria-describedby": undefined })} className={`${sheet} max-w-dialog p-6 wide:p-8`}>
+      {made ? (
+        <Created {...made} focusLink />
+      ) : (
+        <form onSubmit={create} noValidate className="flex flex-col gap-5">
+          <Dialog.Title className="font-display text-title-dialog">New deck</Dialog.Title>
+          <TextField label="Deck name" large maxLength={60} placeholder="French verbs" value={name} error={error} onChange={(e) => { setName(e.target.value); setError(""); }} />
+          <DeckColorPicker value={color} onValueChange={setColor} />
+          <div className="mt-1 flex flex-wrap gap-2.5">
+            <Dialog.Close asChild><Button kind="outline" size="dialog" className="flex-[1_1_130px]">Cancel</Button></Dialog.Close>
+            <Button type="submit" size="dialog" className="flex-[1_1_130px]" loading={creating}>Create deck</Button>
+          </div>
+        </form>
+      )}
+    </Dialog.Content>
   );
 }
