@@ -1,0 +1,26 @@
+.PHONY: up down dev check
+
+up: .env
+	docker compose up --build
+
+down:
+	docker compose down
+
+dev: apps/web/.env
+	docker compose up -d --wait postgres
+	npm install
+	npm run db:migrate -w apps/web
+	npm run dev -w apps/web
+
+check:
+	npm run lint -w apps/web
+	npm run typecheck -w apps/web
+	npm test -w apps/web
+
+# These two run only when the file is missing, so they never replace your settings.
+.env:
+	cp .env.example .env
+
+# A link, so the settings stay in one file. After the "|": a newer .env does not run this again.
+apps/web/.env: | .env
+	ln -s ../../.env apps/web/.env

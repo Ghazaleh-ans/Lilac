@@ -47,3 +47,14 @@ npm run dev -w apps/web
 ```
 
 To run the tests, use `npm test -w apps/web`. They don't need the database.
+
+### Shorter commands
+
+If you have `make`, these do the same:
+
+| Command | What it does |
+|---|---|
+| `make up` | Creates `.env` if it's missing, then builds and starts everything with Docker |
+| `make down` | Stops everything and keeps your data |
+| `make dev` | Creates the settings files if they're missing, then starts the database, the migrations and the app for working on the code |
+| `make check` | Runs lint, the type check and the tests. Run `npm install` first |
