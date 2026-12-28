@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware } from "better-auth/api";
+import { eq } from "drizzle-orm";
 import * as z from "zod";
 import { db } from "./db/index.ts";
 import * as schema from "./db/schema.ts";
@@ -37,6 +38,10 @@ export const createAuth = (database: Parameters<typeof drizzleAdapter>[0], send 
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url }) => {
         await send(user.email, "Set a new password for Lilac", `Open this link to set a new password for Lilac:\n\n${url}\n\nIt works once, for one hour. If you didn't ask for it, ignore this email. Your password stays the same.\n`);
+      },
+      // Only the owner of the mailbox gets the link. The decks stay, because this can also be the person who signed up.
+      onPasswordReset: async ({ user }) => {
+        await database.update(schema.user).set({ emailVerified: true }).where(eq(schema.user.id, user.id));
       },
     },
     emailVerification: {
