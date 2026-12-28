@@ -11,6 +11,7 @@ import next from "next";
 test("the app starts without DATABASE_URL, opens Log in and limits logins", async (t) => {
   const dir = fileURLToPath(new URL("../..", import.meta.url));
   process.env.DATABASE_URL = ""; // Empty and not deleted, or Next.js reads it from .env.
+  process.env.CLIENT_IP_HEADER = "";
   execFileSync("npm", ["run", "build"], { cwd: dir });
   process.env.BETTER_AUTH_SECRET = "only-for-this-test-0123456789abcdef"; // After the build, because Docker builds without it.
   const app = next({ dir });
@@ -32,4 +33,8 @@ test("the app starts without DATABASE_URL, opens Log in and limits logins", asyn
     statuses.push((await fetch(`${url}/api/auth/sign-in/email`, { method: "POST", headers, body: JSON.stringify({ email: "x", password: "x" }) })).status);
   }
   assert.deepEqual(statuses, [400, 400, 400, 429]);
+
+  // Better Auth stops other requests after 100 in 10 seconds, but never a logout.
+  const logOut = async () => (await fetch(`${url}/api/auth/sign-out`, { method: "POST", headers: { origin: url } })).status;
+  assert.deepEqual(new Set(await Promise.all(Array.from({ length: 101 }, logOut))), new Set([200]));
 });

@@ -54,3 +54,14 @@ test('the login lasts a year with "Keep me logged in", and until the browser clo
   assert.match(await logIn(true), /Max-Age=31536000/);
   assert.doesNotMatch(await logIn(false), /Max-Age|Expires/i);
 });
+
+test("a logout fails if the database can't delete the login, and works on the next try", async () => {
+  const { headers } = await signUp("noa@example.com");
+  const noa = cookie(headers);
+  await db.execute(sql`alter table session rename to broken`);
+  await assert.rejects(auth.api.signOut({ headers: noa }));
+  await db.execute(sql`alter table broken rename to session`);
+  assert.ok(await auth.api.getSession({ headers: noa }));
+  await auth.api.signOut({ headers: noa });
+  assert.equal(await auth.api.getSession({ headers: noa }), null);
+});
