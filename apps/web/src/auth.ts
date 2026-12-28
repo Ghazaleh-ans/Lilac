@@ -17,8 +17,9 @@ const isTimeZone = (name: string) => {
 };
 
 /** The tests use it with their own database and mailbox. The app uses `auth`. */
-export const createAuth = (database: Parameters<typeof drizzleAdapter>[0], send = sendEmail) =>
-  betterAuth({
+export const createAuth = (database: Parameters<typeof drizzleAdapter>[0], send = sendEmail) => {
+  const { GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: clientSecret } = process.env;
+  return betterAuth({
     // One transaction, so a failed sign-up doesn't leave an account without a password that blocks the email.
     database: drizzleAdapter(database, { provider: "pg", schema, transaction: true }),
     // Anyone can send an address header, so it counts only when CLIENT_IP_HEADER names one that a proxy sets.
@@ -45,6 +46,12 @@ export const createAuth = (database: Parameters<typeof drizzleAdapter>[0], send 
         await send(user.email, "Confirm your email for Lilac", `Open this link to confirm that this is your email address:\n\n${url}\n\nIt works for one hour. If you didn't sign up for Lilac, don't open it.\n`);
       },
     },
+    // Without the keys, the pages hide their Google buttons.
+    // Better Auth adds Google to an existing account only if that account's email is confirmed. Keep it that way:
+    // otherwise someone could prepare an account with another person's address and wait for them to use Google.
+    socialProviders: clientId && clientSecret ? { google: { clientId, clientSecret } } : {},
+    // Log in says what went wrong at Google.
+    onAPIError: { errorURL: "/login" },
     // A year with "Keep me logged in", counted again from each day they open the app.
     session: { expiresIn: 60 * 60 * 24 * 365 },
     hooks: {
@@ -62,5 +69,6 @@ export const createAuth = (database: Parameters<typeof drizzleAdapter>[0], send 
       },
     },
   });
+};
 
 export const auth = createAuth(db);

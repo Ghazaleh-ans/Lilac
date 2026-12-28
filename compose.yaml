@@ -43,6 +43,8 @@ services:
       BETTER_AUTH_URL: http://localhost:${APP_PORT:-3000}
       SMTP_URL: ${SMTP_URL:-smtp://mailpit:1025}
       EMAIL_FROM: ${EMAIL_FROM:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     ports:
       # Only this computer can open it: over plain http, others on the network could read the passwords.
       - "127.0.0.1:${APP_PORT:-3000}:3000"
