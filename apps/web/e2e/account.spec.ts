@@ -95,6 +95,12 @@ test("without a connection, the form says so and can be sent again", async ({ pa
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.getByText("Check your connection and try again.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Log in" })).toBeEnabled();
+
+  // The old login error doesn't hide what's wrong with the reset link.
+  await context.setOffline(false);
+  await page.getByLabel("Email").fill("lena");
+  await page.getByRole("button", { name: "Forgot your password?" }).click();
+  await expect(page.getByText("This isn't an email address.")).toBeVisible();
 });
 
 test("an email can have only one account", async ({ page }) => {
@@ -125,6 +131,10 @@ test("confirm an email with the link, and the reminder goes away", async ({ page
   await page.getByRole("link", { name: "Open Lilac" }).click();
   await expect(page.getByRole("heading", { name: "Hi, Lena" })).toBeVisible();
   await expect(reminder).toBeHidden();
+
+  // A broken link can belong to another account, so it's never shown as confirmed.
+  await page.goto("/api/auth/verify-email?token=broken&callbackURL=/confirm-email");
+  await expect(page.getByRole("heading", { name: "This link doesn't work anymore" })).toBeVisible();
 });
 
 test("set a new password with the link, which logs out the other devices", async ({ page, browser }) => {
@@ -136,7 +146,7 @@ test("set a new password with the link, which logs out the other devices", async
   await expect(phone.getByText("Type your email above")).toBeVisible();
   await phone.getByLabel("Email").fill(`nobody-${email}`);
   await forgot.click();
-  const sent = phone.getByText("If this email has an account, we sent it a link");
+  const sent = phone.getByText("If this email has an account, a link");
   await expect(sent).toBeVisible();
   await phone.getByLabel("Email").fill(email);
   await forgot.click();
@@ -161,6 +171,12 @@ test("set a new password with the link, which logs out the other devices", async
   await expect(page.getByRole("heading", { name: "This link doesn't work anymore" })).toBeVisible();
   await page.getByRole("link", { name: "Go to Log in" }).click();
   await expect(page.getByRole("button", { name: "Forgot your password?" })).toBeVisible();
+
+  // Someone who is logged in can't open Log in, so the page sends them to Log out.
+  await phone.goto(link);
+  await expect(phone.getByText("log out first")).toBeVisible();
+  await phone.getByRole("link", { name: "Open Lilac" }).click();
+  await expect(phone.getByRole("button", { name: "Log out" })).toBeVisible();
 });
 
 test.describe("on a device in Tokyo", () => {

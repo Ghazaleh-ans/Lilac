@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AccountPage, Button, LoginArt } from "../../components";
+import { getUser } from "../../current-user";
 import { ResetPasswordForm } from "./reset-password-form";
 
 export const metadata: Metadata = { title: "Set a new password for Lilac" };
@@ -9,13 +10,14 @@ export const metadata: Metadata = { title: "Set a new password for Lilac" };
 export default async function ResetPasswordPage({ searchParams }: PageProps<"/reset-password">) {
   const { token } = await searchParams;
   if (typeof token !== "string") {
+    const loggedIn = await getUser(); // They can't open Log in.
     return (
       <AccountPage
         art={<LoginArt />}
         title="This link doesn't work anymore"
-        intro="It works only once, and only for one hour. To get a new link, type your email on the Log in page and choose “Forgot your password?”"
+        intro={`It works only once, and only for one hour. To get a new link, ${loggedIn ? "log out first. Then " : ""}type your email on the Log in page and choose “Forgot your password?”`}
       >
-        <Button asChild><Link href="/login">Go to Log in</Link></Button>
+        <Button asChild>{loggedIn ? <Link href="/">Open Lilac</Link> : <Link href="/login">Go to Log in</Link>}</Button>
       </AccountPage>
     );
   }

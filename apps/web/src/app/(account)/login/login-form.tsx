@@ -20,7 +20,7 @@ export function LoginForm() {
     if (!email) return setReset({ note: "Type your email above and we'll send you a link to set a new password." });
     setReset({ sending: true });
     const { error } = await authClient.requestPasswordReset({ email, redirectTo: "/reset-password" });
-    if (!error) return setReset({ note: "If this email has an account, we sent it a link to set a new password. The link works for one hour." });
+    if (!error) return setReset({ note: "We got your request. If this email has an account, a link to set a new password should arrive soon. If nothing comes, check your spam folder or try again." });
     setReset({
       error: error.status === 400 ? "This isn't an email address. Check it for typos."
         : error.status === 429 ? "That was too many tries. Wait a minute and try again."
@@ -36,7 +36,8 @@ export function LoginForm() {
         <Button kind="text" className="-mx-2.5" loading={reset.sending} onClick={sendResetLink}>Forgot your password?</Button>
       </div>
       {reset.note && <Notice>{reset.note}</Notice>}
-      <FormError>{errors.form ?? reset.error}</FormError>
+      <FormError>{reset.error}</FormError>
+      <FormError>{errors.form}</FormError>
       <Button type="submit" loading={sending}>Log in</Button>
     </form>
   );
