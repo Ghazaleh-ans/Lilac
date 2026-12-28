@@ -20,7 +20,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       {error && (
         <FormError>
           {error === "access_denied" ? "You cancelled the login with Google. Try again, or use your email."
-            : error === "account_not_linked" ? "This email already has an account, but the email isn't confirmed yet, so you can't use Google. Log in with your password or reset it first. Then open the link we emailed you to confirm your email."
+            : error === "account_not_linked" ? "This email already has an account, but the email isn't confirmed yet, so you can't use Google. Log in with your password or reset it first. A new password also confirms your email."
             : "The login with Google didn't work. Try again, or use your email."}
         </FormError>
       )}
