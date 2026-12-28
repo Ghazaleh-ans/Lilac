@@ -62,3 +62,18 @@ test("the New deck window works with only the keyboard, and says what to fix", a
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Spanish" })).toBeVisible();
 });
+
+test("a deck that was saved without an answer is there after a reload", async ({ page }) => {
+  await openHome(page);
+  await page.getByRole("button", { name: "New deck" }).click();
+  await page.getByLabel("Deck name").fill("French verbs");
+  await page.route("/", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await route.fetch();
+    await route.abort();
+  });
+  await page.getByRole("button", { name: "Create deck" }).click();
+  await expect(page.getByText("Reload the page to check")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("link", { name: /French verbs/ })).toHaveCount(1);
+});

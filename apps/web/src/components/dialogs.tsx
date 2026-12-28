@@ -122,7 +122,8 @@ function NewDeckContent({ onCreate, onOpenAutoFocus }: Pick<NewDeckDialogProps, 
     try {
       setMade({ ...deck, href: await onCreate(deck.name, deck.color) });
     } catch {
-      setError("Your deck wasn't created. Try again.");
+      // The deck can be saved even when the answer gets lost, and trying again would make a second one.
+      setError("We can't tell if your deck was created. Reload the page to check before you try again.");
     } finally {
       setCreating(false);
     }
