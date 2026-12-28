@@ -23,6 +23,8 @@ export const createAuth = (database: Parameters<typeof drizzleAdapter>[0]) =>
     // Anyone can send an address header, so it counts only when CLIENT_IP_HEADER names one that a proxy sets.
     // shortcut: without it, everyone shares the limit of 3 logins in 10 seconds, so set it when Lilac goes online.
     advanced: { ipAddress: { ipAddressHeaders: process.env.CLIENT_IP_HEADER ? [process.env.CLIENT_IP_HEADER] : [] } },
+    // Other people's requests must never keep someone from logging out.
+    rateLimit: { customRules: { "/sign-out": false } },
     emailAndPassword: { enabled: true, minPasswordLength: 8 },
     // A year with "Keep me logged in", counted again from each day they open the app.
     session: { expiresIn: 60 * 60 * 24 * 365 },

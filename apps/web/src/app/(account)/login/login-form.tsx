@@ -15,8 +15,8 @@ export function LoginForm() {
   );
   return (
     <form {...form}>
-      <TextField label="Email" name="email" type="email" autoComplete="email" placeholder="you@example.com" error={errors.email} />
-      <TextField label="Password" name="password" type="password" autoComplete="current-password" placeholder="Your password" error={errors.password} />
+      <TextField label="Email" name="email" required type="email" autoComplete="email" placeholder="you@example.com" error={errors.email} />
+      <TextField label="Password" name="password" required type="password" autoComplete="current-password" placeholder="Your password" error={errors.password} />
       <Checkbox name="remember">Keep me logged in</Checkbox>
       <FormError>{errors.form}</FormError>
       <Button type="submit" loading={sending}>Log in</Button>

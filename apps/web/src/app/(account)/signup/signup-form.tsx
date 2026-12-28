@@ -18,9 +18,9 @@ export function SignupForm() {
   );
   return (
     <form {...form}>
-      <TextField label="Name" name="name" autoComplete="name" maxLength={40} placeholder="What should we call you?" error={errors.name} />
-      <TextField label="Email" name="email" type="email" autoComplete="email" placeholder="you@example.com" error={errors.email} />
-      <TextField label="Password" name="password" type="password" autoComplete="new-password" placeholder="At least 8 characters" error={errors.password} />
+      <TextField label="Name" name="name" required autoComplete="name" maxLength={40} placeholder="What should we call you?" error={errors.name} />
+      <TextField label="Email" name="email" required type="email" autoComplete="email" placeholder="you@example.com" error={errors.email} />
+      <TextField label="Password" name="password" required type="password" autoComplete="new-password" placeholder="At least 8 characters" error={errors.password} />
       <GoalPicker />
       <FormError>{errors.form}</FormError>
       <Button type="submit" loading={sending}>Create account</Button>
