@@ -5,7 +5,7 @@ type Errors = Partial<Record<"name" | "email" | "password" | "form", string>>;
 const messages: Record<string, Errors> = {
   INVALID_EMAIL: { email: "This isn't an email address. Check it for typos." },
   INVALID_EMAIL_OR_PASSWORD: { password: "The email or password is wrong. Check both and try again." },
-  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: { email: "This email already has an account. Log in instead." },
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: { email: "This email already has an account. Log in instead. If you don't know the password, choose “Forgot your password?” on the Log in page." },
   PASSWORD_TOO_SHORT: { password: "Use at least 8 characters." },
   INVALID_TOKEN: { form: "This link doesn't work anymore. To get a new one, log out if you're logged in, and choose “Forgot your password?” on the Log in page." },
   PASSWORD_TOO_LONG: { password: "Use at most 128 characters." },

@@ -126,7 +126,7 @@ test("an email can have only one account", async ({ page }) => {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByText("This email already has an account.")).toBeVisible();
+  await expect(page.getByText("This email already has an account.")).toContainText("Forgot your password?");
 });
 
 test("confirm an email with the link, and the reminder goes away", async ({ page }) => {
@@ -152,7 +152,7 @@ test("confirm an email with the link, and the reminder goes away", async ({ page
   await expect(page.getByRole("heading", { name: "This link doesn't work anymore" })).toBeVisible();
 });
 
-test("set a new password with the link, which logs out the other devices", async ({ page, browser }) => {
+test("set a new password with the link, which logs out the other devices and confirms the email", async ({ page, browser }) => {
   const email = await signUp(page);
   const phone = await (await browser.newContext({ extraHTTPHeaders: ownAddress() })).newPage();
   await phone.goto("/login");
@@ -181,6 +181,7 @@ test("set a new password with the link, which logs out the other devices", async
   await expect(phone.getByText("The email or password is wrong.")).toBeVisible();
   await logIn(phone, email, "new-petal");
   await expect(phone.getByRole("heading", { name: "Hi, Lena" })).toBeVisible();
+  await expect(phone.getByRole("complementary", { name: "Confirm your email" })).toBeHidden();
 
   await page.goto(link);
   await expect(page.getByRole("heading", { name: "This link doesn't work anymore" })).toBeVisible();
