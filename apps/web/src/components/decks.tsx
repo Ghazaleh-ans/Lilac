@@ -39,12 +39,13 @@ export function DeckCard({ name, color, href, counts, ready, seed }: DeckCardPro
 export type DeckPanelProps = Pick<DeckCardProps, "name" | "color" | "counts" | "seed"> & {
   /** The line under the name, such as "No cards yet". */
   children: ReactNode;
+  editHref: string;
   /** Shows "Add cards". An empty deck has that button in EmptyDeck. */
   addHref?: string;
 };
 
 /** The deck's large blossom and its name, for the deck's own page. */
-export function DeckPanel({ name, color, counts, seed, children, addHref }: DeckPanelProps) {
+export function DeckPanel({ name, color, counts, seed, children, editHref, addHref }: DeckPanelProps) {
   return (
     <section data-ground="dark" className={`flex flex-col gap-5 rounded-3xl p-5 text-on-deep wide:w-80 wide:shrink-0 wide:p-7 ${deckColor[color]}`}>
       <LilacCluster counts={counts} seed={seed} shape="page" className="h-[190px] w-full wide:h-[310px]" />
@@ -52,7 +53,10 @@ export function DeckPanel({ name, color, counts, seed, children, addHref }: Deck
         <h1 className="font-display text-title-dialog text-balance wrap-anywhere">{name}</h1>
         <p className="text-on-deep-muted">{children}</p>
       </div>
-      {addHref && <Button asChild kind="outline-on-dark"><Link href={addHref}>Add cards</Link></Button>}
+      <div className="grid auto-cols-fr grid-flow-col gap-2.5">
+        <Button asChild kind="outline-on-dark" size="dialog"><Link href={editHref}>Edit deck</Link></Button>
+        {addHref && <Button asChild kind="outline-on-dark" size="dialog"><Link href={addHref}>Add cards</Link></Button>}
+      </div>
     </section>
   );
 }

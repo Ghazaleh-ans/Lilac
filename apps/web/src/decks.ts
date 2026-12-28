@@ -1,4 +1,4 @@
-import { and, desc, eq, getTableColumns, sql } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as z from "zod";
 import type { StageCounts } from "./components/florets.ts";
@@ -8,8 +8,12 @@ import { cards, decks, stage } from "./db/schema.ts";
 // The tests use these functions with their own database.
 export type Database = PgDatabase<PgQueryResultHKT>;
 
-// The table itself refuses an empty name and one over 60 characters.
-const newDeck = z.object({ name: z.string().trim(), color: z.enum(decks.color.enumValues) });
+// The table itself refuses an empty name, one over 60 characters, and words a day outside 1 to 200.
+const name = z.string().trim();
+const newDeck = z.object({ name, color: z.enum(decks.color.enumValues) });
+const deckSettings = z.object({ name, wordsADay: z.number() });
+
+const ownDeck = (userId: string, id: string) => and(eq(decks.id, id), eq(decks.userId, userId));
 
 export async function addDeck(userId: string, deck: z.input<typeof newDeck>, database: Database = db) {
   const [{ id }] = await database.insert(decks).values({ ...newDeck.parse(deck), userId }).returning({ id: decks.id });
@@ -31,14 +35,24 @@ export function listDecks(userId: string, database: Database = db) {
     .orderBy(desc(decks.createdAt));
 }
 
-/** The deck with its counts, or undefined when it doesn't exist or belongs to someone else. */
+/** The deck with its number of cards, in all and in each stage, or undefined when it doesn't exist or belongs to someone else. */
 export async function getDeck(userId: string, id: string, database: Database = db) {
   if (!z.uuid().safeParse(id).success) return; // Postgres raises an error for anything else.
   const [deck] = await database
-    .select({ ...getTableColumns(decks), counts })
+    .select({ ...getTableColumns(decks), cards: count(cards.id), counts })
     .from(decks)
     .leftJoin(cards, eq(cards.deckId, decks.id))
-    .where(and(eq(decks.id, id), eq(decks.userId, userId)))
+    .where(ownDeck(userId, id))
     .groupBy(decks.id);
   return deck;
+}
+
+/** Changes nothing when the deck doesn't exist or belongs to someone else. */
+export async function updateDeck(userId: string, id: string, settings: z.input<typeof deckSettings>, database: Database = db) {
+  await database.update(decks).set(deckSettings.parse(settings)).where(ownDeck(userId, id));
+}
+
+/** Its cards go with it. Deletes nothing when the deck doesn't exist or belongs to someone else. */
+export async function deleteDeck(userId: string, id: string, database: Database = db) {
+  await database.delete(decks).where(ownDeck(userId, id));
 }

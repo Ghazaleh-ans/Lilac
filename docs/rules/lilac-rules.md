@@ -170,7 +170,8 @@ XP needed to leave a level = 125 + 75 × (level − 1)
 - Home shows your newest deck first.
 - A deck's page never shows what's on its cards. You see them only while studying and in Edit deck.
 - "Good or Easy" is how known words are counted, as in "105 of 148 words are Good or Easy".
-- Deleting a deck deletes its cards and progress. The app asks first, and it can't be undone.
+- In Edit deck you can change the name and the words a day. Done saves them. If you leave the page another way, nothing changes.
+- Deleting a deck deletes its cards and progress. Your XP, streak and lucky flowers stay. The app asks first, and it can't be undone.
 
 ### Cards
 
@@ -193,5 +194,6 @@ XP needed to leave a level = 125 + 75 × (level − 1)
 - **Confirming your email:** after you sign up, Lilac emails you a link. You can study straight away. A reminder stays at the top of the pages until you confirm, and it can send the link again.
 - **Google:** you can sign up and log in with Google instead of a password. If your email already has an account, Google is added to it, but only after that email is confirmed. Until then, Lilac asks you to log in or reset your password first. Lilac keeps you logged in, as with "Keep me logged in".
 - **A forgotten password:** Log in can email you a link to set a new one. The message is the same whether or not the email has an account.
-- **After a new password:** the old one stops working, and you're logged out on all your devices.
+- **After a new password:** the old one stops working, and you're logged out on all your devices. Your email also counts as confirmed, because the link came to your mailbox.
+- **If someone else signed up with your email:** choose "Forgot your password?" on Log in and set a new password. The account is then yours, and the other person can't get in anymore. Decks they made stay in it.
 - **How long links work:** both links work for one hour. The link for a new password also works only once.

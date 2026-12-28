@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import type { DeckColor } from "../../components";
 import { addCard, deleteCard, type NewCard } from "../../cards";
 import { requireUser } from "../../current-user";
-import { addDeck } from "../../decks";
+import { addDeck, deleteDeck, updateDeck } from "../../decks";
 
 /** Gives back the new deck's address. */
 export async function createDeck(name: string, color: DeckColor) {
@@ -25,4 +25,16 @@ export async function removeCard(cardId: string) {
   const { id } = await requireUser();
   await deleteCard(id, cardId);
   refresh();
+}
+
+export async function saveDeck(deckId: string, name: string, wordsADay: number) {
+  const { id } = await requireUser();
+  await updateDeck(id, deckId, { name, wordsADay });
+  refresh(); // So going back doesn't show the old settings.
+}
+
+/** Doesn't refresh, because the open page would become "Deck not found" instead of "Deck deleted". */
+export async function removeDeck(deckId: string) {
+  const { id } = await requireUser();
+  await deleteDeck(id, deckId);
 }

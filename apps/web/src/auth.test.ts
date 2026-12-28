@@ -90,7 +90,7 @@ test("the links that confirm an address work, until they expire", async () => {
   assert.equal(await isConfirmed(email), true);
 });
 
-test("a reset link sets the password once, until it expires, and ends every login", async () => {
+test("a reset link sets the password once, until it expires, confirms the address and ends every login", async () => {
   const email = "ida@example.com";
   const ida = cookie((await signUp(email)).headers);
   const ask = () => auth.api.requestPasswordReset({ body: { email, redirectTo: "/reset-password" } });
@@ -101,15 +101,33 @@ test("a reset link sets the password once, until it expires, and ends every logi
   await assert.rejects(save(new URL(newestLink(email)).pathname.split("/").at(-1)!), { statusCode: 400 });
   assert.equal(await open(newestLink(email)), expired);
   assert.ok(await auth.api.getSession({ headers: ida }));
+  assert.equal(await isConfirmed(email), false);
 
   await ask();
   const token = new URL(await open(newestLink(email))).searchParams.get("token")!;
   await save(token);
+  assert.equal(await isConfirmed(email), true);
   assert.equal(await auth.api.getSession({ headers: ida }), null);
   await assert.rejects(auth.api.signInEmail({ body: { email, password: "lilac-petal" } }), { statusCode: 401 });
   await auth.api.signInEmail({ body: { email, password: "new-petal" } });
   await assert.rejects(save(token), { statusCode: 400 });
   assert.equal(await open(newestLink(email)), expired);
+});
+
+test("a new password counts even if the address can't be confirmed, and a new link confirms it", async () => {
+  const email = "eli@example.com";
+  await signUp(email);
+  await auth.api.requestPasswordReset({ body: { email, redirectTo: "/reset-password" } });
+  const token = new URL(await open(newestLink(email))).searchParams.get("token")!;
+  await db.execute(sql`alter table "user" add constraint broken check (not email_verified) not valid`);
+  await auth.api.resetPassword({ body: { newPassword: "new-petal", token } });
+  await db.execute(sql`alter table "user" drop constraint broken`);
+  assert.equal(await isConfirmed(email), false);
+
+  const eli = cookie((await auth.api.signInEmail({ body: { email, password: "new-petal" }, returnHeaders: true })).headers);
+  await auth.api.sendVerificationEmail({ body: { email, callbackURL: "/confirm-email" }, headers: eli });
+  await open(newestLink(email));
+  assert.equal(await isConfirmed(email), true);
 });
 
 test("asking for a reset link gets the same answer with and without an account, also when the email is slow or fails", async () => {
