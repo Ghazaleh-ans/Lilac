@@ -47,7 +47,7 @@ export function AddCards({ openedFrom, decks }: AddCardsProps) {
       const result = await createCard(isNew ? { name: deckName } : { id: deck }, card);
       if ("errors" in result) return say(result);
       if (isNew) {
-        setDeck(result.deckId);
+        setDeck((now) => (now === "new" ? result.deckId : now)); // Keeps a deck picked in the meantime.
         setDeckName("");
       }
       setAdded((cards) => [{ id: result.id, front: card.front.trim(), back: card.back.trim() }, ...cards]);
@@ -87,7 +87,7 @@ export function AddCards({ openedFrom, decks }: AddCardsProps) {
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] items-start gap-3 wide:w-[560px]">
           <SelectField label="Deck" options={[...decks, { value: "new", label: "New deck" }]} value={deck} onValueChange={(value) => { setDeck(value); say({}); }} />
           {isNew && (
-            <TextField label="Name of the new deck" form="add-card" placeholder="French verbs" value={deckName} error={errors.deckName} onChange={(e) => { setDeckName(e.target.value); say({}); }} />
+            <TextField label="Name of the new deck" form="add-card" placeholder="French verbs" value={deckName} readOnly={adding} error={errors.deckName} onChange={(e) => { setDeckName(e.target.value); say({}); }} />
           )}
         </div>
       </div>

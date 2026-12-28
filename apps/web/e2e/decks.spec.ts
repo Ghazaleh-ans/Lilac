@@ -133,6 +133,39 @@ test("add cards, undo one, and start a new deck from the list", async ({ page, b
   await expect(max.getByRole("heading", { name: "Deck not found" })).toBeVisible();
 });
 
+test("a deck picked while the first card of a new deck is saved stays picked", async ({ page }) => {
+  await openHome(page);
+  await page.getByRole("button", { name: "New deck" }).click();
+  await page.getByLabel("Deck name").fill("German");
+  await page.keyboard.press("Enter");
+  await page.getByRole("link", { name: "Open deck" }).click();
+  await page.getByRole("link", { name: "Add cards" }).click();
+  const deck = page.getByRole("combobox", { name: "Deck" });
+  const front = page.getByLabel("Front");
+  const back = page.getByLabel("Back", { exact: true });
+  await deck.click();
+  await page.getByRole("option", { name: "New deck" }).click();
+  await page.getByLabel("Name of the new deck").fill("French");
+  await front.fill("la porte");
+  await back.fill("the door");
+
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+  await page.route("**/add", async (route) => {
+    if (route.request().method() === "POST") await held;
+    await route.continue();
+  });
+  await back.press("Enter");
+  await expect(page.getByLabel("Name of the new deck")).not.toBeEditable();
+  await deck.click();
+  await page.getByRole("option", { name: "German" }).click();
+  await front.fill("das Tor");
+  answer();
+  await expect(page.getByRole("button", { name: "Undo la porte" })).toBeVisible();
+  await expect(deck).toHaveText("German");
+  await expect(front).toHaveValue("das Tor");
+});
+
 test("a deck that was saved without an answer is there after a reload", async ({ page }) => {
   await openHome(page);
   await page.getByRole("button", { name: "New deck" }).click();
