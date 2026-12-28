@@ -22,7 +22,7 @@ export function ConfirmBanner({ email }: { email: string }) {
     setMessage(error ? "failed" : "sent");
   }
   return (
-    <aside aria-label="Confirm your email" className="mx-auto max-w-app px-6 pt-6 wide:px-12">
+    <aside aria-label="Confirm your email" className="mx-auto max-w-app px-4 pt-6 wide:px-10">
       <Notice action={<Button kind="text" className="-mx-2.5" loading={sending} onClick={send}>Send the link again</Button>}>
         {messages[message]} <strong>{email}</strong>.
       </Notice>

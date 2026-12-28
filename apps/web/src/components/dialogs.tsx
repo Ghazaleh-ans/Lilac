@@ -115,6 +115,8 @@ function NewDeckContent({ onCreate, onOpenAutoFocus }: Pick<NewDeckDialogProps, 
   async function create(event: FormEvent) {
     event.preventDefault();
     if (!name.trim()) return setError("Give your deck a name first.");
+    // Whole characters, as the database counts them. An emoji has a .length of 2 or more.
+    if ([...name.trim()].length > 60) return setError("Use at most 60 characters.");
     const deck = { name: name.trim(), color };
     setCreating(true);
     try {
@@ -133,7 +135,7 @@ function NewDeckContent({ onCreate, onOpenAutoFocus }: Pick<NewDeckDialogProps, 
       ) : (
         <form onSubmit={create} noValidate className="flex flex-col gap-5">
           <Dialog.Title className="font-display text-title-dialog">New deck</Dialog.Title>
-          <TextField label="Deck name" large maxLength={60} placeholder="French verbs" value={name} error={error} onChange={(e) => { setName(e.target.value); setError(""); }} />
+          <TextField label="Deck name" large placeholder="French verbs" value={name} error={error} onChange={(e) => { setName(e.target.value); setError(""); }} />
           <DeckColorPicker value={color} onValueChange={setColor} />
           <div className="mt-1 flex flex-wrap gap-2.5">
             <Dialog.Close asChild><Button kind="outline" size="dialog" className="flex-[1_1_130px]">Cancel</Button></Dialog.Close>

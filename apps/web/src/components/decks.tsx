@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type KeyboardEvent } from "react";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { VisuallyHidden } from "radix-ui";
 import { Button } from "./button";
 import { focusRing } from "./focus";
@@ -15,8 +15,8 @@ export type DeckCardProps = {
   href: string;
   /** How many cards are Hard, Tricky, Good and Easy. */
   counts: StageCounts;
-  /** Cards ready today. */
-  ready: number;
+  /** Cards ready today. Without it, the card shows only how many there are. */
+  ready?: number;
   seed?: number;
 };
 
@@ -26,13 +26,31 @@ export function DeckCard({ name, color, href, counts, ready, seed }: DeckCardPro
     <Link href={href} className={`flex min-w-0 items-center gap-4 rounded-2xl p-4 text-on-deep wide:flex-col wide:items-stretch wide:px-6 wide:pt-5 wide:pb-6 ${deckColor[color]} ${focusRing}`}>
       <LilacCluster counts={counts} seed={seed} className="h-[109px] w-[104px] wide:h-[210px] wide:w-full" />
       <div className="min-w-0">
-        <h3 className="mb-1.5 font-display text-title-card text-balance">{name}</h3>
+        <h3 className="mb-1.5 font-display text-title-card text-balance wrap-anywhere">{name}</h3>
         <p className="text-small text-on-deep-muted">
-          {all} {all === 1 ? "card" : "cards"}, <strong className="text-on-deep">{all ? `${ready} ready` : "add some"}</strong>
+          {all} {all === 1 ? "card" : "cards"}{(!all || ready !== undefined) && <>, <strong className="text-on-deep">{all ? `${ready} ready` : "add some"}</strong></>}
           {all > 0 && <VisuallyHidden.Root>: {stages.map((stage, i) => `${counts[i]} ${stageName[stage]}`).join(", ")}</VisuallyHidden.Root>}
         </p>
       </div>
     </Link>
+  );
+}
+
+export type DeckPanelProps = Pick<DeckCardProps, "name" | "color" | "counts" | "seed"> & {
+  /** The line under the name, such as "No cards yet". */
+  children: ReactNode;
+};
+
+/** The deck's large blossom and its name, for the deck's own page. */
+export function DeckPanel({ name, color, counts, seed, children }: DeckPanelProps) {
+  return (
+    <section className={`flex flex-col gap-5 rounded-3xl p-5 text-on-deep wide:w-80 wide:shrink-0 wide:p-7 ${deckColor[color]}`}>
+      <LilacCluster counts={counts} seed={seed} shape="page" className="h-[190px] w-full wide:h-[310px]" />
+      <div className="flex flex-col gap-1.5">
+        <h1 className="font-display text-title-dialog text-balance wrap-anywhere">{name}</h1>
+        <p className="text-on-deep-muted">{children}</p>
+      </div>
+    </section>
   );
 }
 
@@ -203,17 +221,20 @@ export function ImportTable({ rows, onImport, loading }: ImportTableProps) {
   );
 }
 
-export type EmptyDeckProps = { addHref: string; importHref: string };
+/** Each button shows only when it has a page to open. */
+export type EmptyDeckProps = { addHref?: string; importHref?: string };
 
 export function EmptyDeck({ addHref, importHref }: EmptyDeckProps) {
   return (
     <section className="rounded-3xl bg-blush px-5 py-7 text-ink wide:px-12 wide:py-11">
       <h2 className="font-display text-title-panel max-wide:text-[28px]">This deck is empty</h2>
-      <p className="mt-3 mb-6 max-w-[420px] text-lead text-pretty">Add your first cards, and your status will show up here.</p>
-      <div className="flex flex-wrap gap-2.5">
-        <Button asChild className="max-wide:w-full"><Link href={addHref}>Add cards</Link></Button>
-        <Button asChild kind="outline" size="lg" className="max-wide:w-full"><Link href={importHref}>Import a CSV file</Link></Button>
-      </div>
+      <p className="mt-3 max-w-[420px] text-lead text-pretty">Add your first cards, and your status will show up here.</p>
+      {(addHref || importHref) && (
+        <div className="mt-6 flex flex-wrap gap-2.5">
+          {addHref && <Button asChild className="max-wide:w-full"><Link href={addHref}>Add cards</Link></Button>}
+          {importHref && <Button asChild kind="outline" size="lg" className="max-wide:w-full"><Link href={importHref}>Import a CSV file</Link></Button>}
+        </div>
+      )}
     </section>
   );
 }
