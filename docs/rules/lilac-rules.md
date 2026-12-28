@@ -187,6 +187,7 @@ XP needed to leave a level = 125 + 75 × (level − 1)
 ## Your account
 
 - **Confirming your email:** after you sign up, Lilac emails you a link. You can study straight away. A reminder stays at the top of the pages until you confirm, and it can send the link again.
+- **Google:** you can sign up and log in with Google instead of a password. If your email already has an account, Google is added to it, but only after that email is confirmed. Until then, Lilac asks you to log in or reset your password first. Lilac keeps you logged in, as with "Keep me logged in".
 - **A forgotten password:** Log in can email you a link to set a new one. The message is the same whether or not the email has an account.
 - **After a new password:** the old one stops working, and you're logged out on all your devices. Your email also counts as confirmed, because the link came to your mailbox.
 - **If someone else signed up with your email:** choose "Forgot your password?" on Log in and set a new password. The account is then yours, and the other person can't get in anymore. Decks they made stay in it.

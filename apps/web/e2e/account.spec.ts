@@ -103,6 +103,21 @@ test("without a connection, the form says so and can be sent again", async ({ pa
   await expect(page.getByText("This isn't an email address.")).toBeVisible();
 });
 
+test("without the Google keys there are no Google buttons, and Log in explains what went wrong at Google", async ({ page }) => {
+  await page.goto("/signup");
+  await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Google" })).toBeHidden();
+  for (const [error, message] of [
+    ["access_denied", "You cancelled the login with Google."],
+    ["account_not_linked", "Log in with your password or reset it first."],
+    ["state_mismatch", "The login with Google didn't work."],
+  ]) {
+    await page.goto(`/login?error=${error}`);
+    await expect(page.getByText(message)).toBeVisible();
+  }
+  await expect(page.getByRole("button", { name: "Google" })).toBeHidden();
+});
+
 test("an email can have only one account", async ({ page }) => {
   const email = await signUp(page);
   await logOut(page);

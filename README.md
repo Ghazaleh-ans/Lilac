@@ -14,7 +14,7 @@ Lilac is still being built, so most of the design isn't in the app yet.
 
 **What works now**
 
-- You can sign up, log in and log out with an email and a password. Lilac sends you links to confirm your email and to set a new password. Home only shows your name for now.
+- You can sign up, log in and log out with an email and a password, or with Google if you add your own keys. Lilac sends you links to confirm your email and to set a new password. Home only shows your name for now.
 - One command starts the app and its database with Docker.
 - The [database](docs/database/lilac-schema.md) is designed and tested. The app uses only its login tables so far.
 
@@ -35,6 +35,25 @@ Then open <http://localhost:3000>. Your data is still there after `docker compos
 The settings are in `.env`. The second command adds `BETTER_AUTH_SECRET`, a random text that protects the logins. Keep it private, and don't change it later, because that logs everyone out. If port 3000 or 5432 is already in use, change `APP_PORT` or `POSTGRES_PORT` there. With another `APP_PORT`, open that port in the browser instead of 3000.
 
 Lilac doesn't send real emails until you tell it how. [Mailpit](https://mailpit.axllent.org) catches them, and you can read them at <http://localhost:8025>. To send real ones, set `SMTP_URL` and `EMAIL_FROM` in `.env` with the details from your email provider.
+
+### Log in with Google
+
+Without Google keys, Lilac hides the Google buttons. To get keys:
+
+1. Open the [Google Cloud console](https://console.cloud.google.com) and create a project.
+2. Open [Google Auth Platform](https://console.cloud.google.com/auth/overview) and choose **Get started**. Enter a name for the app and your email, and choose **External** as the audience.
+3. Under **Audience**, add your own Google address as a test user. While the app is in testing, only test users can log in.
+4. Under **Clients**, create a client of the type **Web application**. Under **Authorized redirect URIs**, add `http://localhost:3000/api/auth/callback/google`. With another `APP_PORT`, use that port.
+5. Copy the client ID and the client secret into `.env` straight away, because Google shows the secret only once:
+
+```bash
+GOOGLE_CLIENT_ID=your-client-id
+GOOGLE_CLIENT_SECRET=your-client-secret
+```
+
+Then start Lilac again. Keep the secret private.
+
+If you remove the keys later, people who only used Google can still get in. On Log in, "Forgot your password?" sends them a link to set a password for the same account.
 
 ### Work on the code
 
