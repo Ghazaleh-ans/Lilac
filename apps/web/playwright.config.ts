@@ -15,6 +15,11 @@ export default defineConfig({
     url: baseURL,
     timeout: 180_000,
     // The tests play the proxy, so each one can have its own address.
-    env: { BETTER_AUTH_URL: baseURL, BETTER_AUTH_SECRET: "only-for-browser-tests-0123456789abcdef", CLIENT_IP_HEADER: "x-forwarded-for" },
+    env: {
+      BETTER_AUTH_URL: baseURL,
+      BETTER_AUTH_SECRET: "only-for-browser-tests-0123456789abcdef",
+      CLIENT_IP_HEADER: "x-forwarded-for",
+      SMTP_URL: "smtp://localhost:1025", // Always Mailpit, also when .env has a real email provider.
+    },
   },
 });

@@ -10,12 +10,12 @@ export type AccountPageProps = {
   title: string;
   /** The line under the title. */
   intro?: string;
-  /** The form. */
+  /** The form, or a button. */
   children: ReactNode;
-  /** The way to the other page: "New here?" and "Create an account". */
-  question: string;
-  link: string;
-  href: string;
+  /** The way to the other page: "New here?" and "Create an account". Give all three or none. */
+  question?: string;
+  link?: string;
+  href?: string;
 };
 
 export function AccountPage({ art, title, intro, children, question, link, href }: AccountPageProps) {
@@ -33,7 +33,7 @@ export function AccountPage({ art, title, intro, children, question, link, href 
             {intro && <p className="text-muted">{intro}</p>}
           </div>
           {children}
-          <p className="text-muted">{question} <Link href={href} className={`rounded-sm font-bold text-link underline ${focusRing}`}>{link}</Link></p>
+          {href && <p className="text-muted">{question} <Link href={href} className={`rounded-sm font-bold text-link underline ${focusRing}`}>{link}</Link></p>}
         </div>
       </main>
     </div>

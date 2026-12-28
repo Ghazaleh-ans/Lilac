@@ -183,3 +183,10 @@ XP needed to leave a level = 125 + 75 × (level − 1)
 - Commas, semicolons and tabs all work as separators. Accepted files are .csv, .tsv and .txt.
 - A line is skipped if its front or back is empty, or if the front is already in the deck or earlier in the file. The other lines are still imported.
 - Imported cards start as Hard, like any new card.
+
+## Your account
+
+- **Confirming your email:** after you sign up, Lilac emails you a link. You can study straight away. A reminder stays at the top of the pages until you confirm, and it can send the link again.
+- **A forgotten password:** Log in can email you a link to set a new one. The message is the same whether or not the email has an account.
+- **After a new password:** the old one stops working, and you're logged out on all your devices.
+- **How long links work:** both links work for one hour. The link for a new password also works only once.

@@ -41,6 +41,22 @@ export function FormError({ children }: { children?: ReactNode }) {
   return children && <p role="alert" className="text-small font-semibold text-error">{children}</p>;
 }
 
+export type NoticeProps = {
+  children: ReactNode;
+  /** A button for it, such as "Send the link again". */
+  action?: ReactNode;
+};
+
+/** News that isn't an error, such as "We sent a new link". */
+export function Notice({ children, action }: NoticeProps) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 rounded-md bg-haze px-4 py-3 text-small">
+      <p role="status" className="wrap-anywhere">{children}</p>
+      {action}
+    </div>
+  );
+}
+
 export type SelectFieldProps = {
   label: string;
   options: { value: string; label: string }[];

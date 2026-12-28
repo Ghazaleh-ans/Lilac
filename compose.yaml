@@ -26,6 +26,14 @@ services:
       postgres:
         condition: service_healthy
 
+  # Catches the emails, so nothing reaches a real mailbox. Read them at http://localhost:8025.
+  mailpit:
+    image: axllent/mailpit:v1.31
+    ports:
+      - "127.0.0.1:8025:8025"
+      # For npm run dev and the browser tests, which run outside Docker.
+      - "127.0.0.1:1025:1025"
+
   app:
     build: .
     environment:
@@ -33,12 +41,16 @@ services:
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Add it to .env first. The README has the command}
       # Over http, Safari only keeps the login when the app knows its address.
       BETTER_AUTH_URL: http://localhost:${APP_PORT:-3000}
+      SMTP_URL: ${SMTP_URL:-smtp://mailpit:1025}
+      EMAIL_FROM: ${EMAIL_FROM:-}
     ports:
       # Only this computer can open it: over plain http, others on the network could read the passwords.
       - "127.0.0.1:${APP_PORT:-3000}:3000"
     depends_on:
       migrate:
         condition: service_completed_successfully
+      mailpit:
+        condition: service_started
 
 volumes:
   postgres-data:

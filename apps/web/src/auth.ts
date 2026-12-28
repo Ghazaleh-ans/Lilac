@@ -4,6 +4,7 @@ import { createAuthMiddleware } from "better-auth/api";
 import * as z from "zod";
 import { db } from "./db/index.ts";
 import * as schema from "./db/schema.ts";
+import { sendEmail } from "./email.ts";
 
 // Intl knows which names exist, but also takes some that the database refuses, such as +05:30 and europe/paris.
 const isTimeZone = (name: string) => {
@@ -15,17 +16,35 @@ const isTimeZone = (name: string) => {
   }
 };
 
-/** The tests use it with their own database. The app uses `auth`. */
-export const createAuth = (database: Parameters<typeof drizzleAdapter>[0]) =>
+/** The tests use it with their own database and mailbox. The app uses `auth`. */
+export const createAuth = (database: Parameters<typeof drizzleAdapter>[0], send = sendEmail) =>
   betterAuth({
     // One transaction, so a failed sign-up doesn't leave an account without a password that blocks the email.
     database: drizzleAdapter(database, { provider: "pg", schema, transaction: true }),
     // Anyone can send an address header, so it counts only when CLIENT_IP_HEADER names one that a proxy sets.
     // shortcut: without it, everyone shares the limit of 3 logins in 10 seconds, so set it when Lilac goes online.
-    advanced: { ipAddress: { ipAddressHeaders: process.env.CLIENT_IP_HEADER ? [process.env.CLIENT_IP_HEADER] : [] } },
+    advanced: {
+      ipAddress: { ipAddressHeaders: process.env.CLIENT_IP_HEADER ? [process.env.CLIENT_IP_HEADER] : [] },
+      // Answers without waiting for the email. Waiting would show which addresses have an account.
+      backgroundTasks: { handler: () => {} },
+    },
     // Other people's requests must never keep someone from logging out.
     rateLimit: { customRules: { "/sign-out": false } },
-    emailAndPassword: { enabled: true, minPasswordLength: 8 },
+    // The emails leave out the name: anyone can sign up with someone else's address and write anything there.
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: 8,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, url }) => {
+        await send(user.email, "Set a new password for Lilac", `Open this link to set a new password for Lilac:\n\n${url}\n\nIt works once, for one hour. If you didn't ask for it, ignore this email. Your password stays the same.\n`);
+      },
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      sendVerificationEmail: async ({ user, url }) => {
+        await send(user.email, "Confirm your email for Lilac", `Open this link to confirm that this is your email address:\n\n${url}\n\nIt works for one hour. If you didn't sign up for Lilac, don't open it.\n`);
+      },
+    },
     // A year with "Keep me logged in", counted again from each day they open the app.
     session: { expiresIn: 60 * 60 * 24 * 365 },
     hooks: {
