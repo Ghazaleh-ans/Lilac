@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ComponentPropsWithoutRef, type ReactNode } from "react";
+import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { Checkbox as RadixCheckbox, Label, RadioGroup, Select, Tabs, ToggleGroup } from "radix-ui";
 import { fewerWords, moreWords, readWords } from "./daily-words";
 import { focusRing } from "./focus";
@@ -10,7 +10,7 @@ import { stageName } from "./flowers";
 
 const box = `w-full rounded-md border border-field-line bg-surface px-4 text-field-text ${focusRing}`;
 
-export type TextFieldProps = Omit<ComponentPropsWithoutRef<"input">, "size"> & {
+export type TextFieldProps = Omit<ComponentProps<"input">, "size"> & {
   label: string;
   /** What to do about it, such as "Give your deck a name first." */
   error?: string;
@@ -34,6 +34,13 @@ export function TextField({ label, error, large = false, id, className = "", ...
       {error && <p id={`${field}-error`} role="alert" className="text-small font-semibold text-error">{error}</p>}
     </div>
   );
+}
+
+/** What to fix in a deck's name, or undefined when it's fine. */
+export function deckNameError(name: string) {
+  if (!name.trim()) return "Give your deck a name first.";
+  // Whole characters, as the database counts them. An emoji has a .length of 2 or more.
+  if ([...name.trim()].length > 60) return "Use at most 60 characters.";
 }
 
 /** What went wrong with the whole form. A problem with one field goes in that field's error. */

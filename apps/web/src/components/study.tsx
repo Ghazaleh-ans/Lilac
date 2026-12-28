@@ -37,6 +37,21 @@ export function Flashcard({ front, back, example, translation, stage, cardsLeft,
   );
 }
 
+export type CardPreviewProps = Pick<FlashcardProps, "front" | "back" | "example">;
+
+/** Both sides of a card while it's being written. */
+export function CardPreview({ front, back, example }: CardPreviewProps) {
+  return (
+    <section aria-label="Preview" className="flex min-h-[280px] flex-col rounded-3xl bg-deep p-6">
+      <div className="flex flex-1 flex-col justify-center gap-2 rounded-xl bg-surface px-5 py-6 text-center text-ink wrap-anywhere">
+        <p className="font-display text-[40px] leading-[1.1] font-extrabold tracking-[-0.02em] text-balance">{front}</p>
+        <p className="mt-3 border-t-2 border-haze pt-4 text-[22px] font-bold text-action">{back}</p>
+        {example && <p className="text-muted">{example}</p>}
+      </div>
+    </section>
+  );
+}
+
 const edge: Record<Stage, string> = { hard: "border-stage-hard", tricky: "border-stage-tricky", good: "border-stage-good", easy: "border-stage-easy" };
 
 export type RatingButtonsProps = {
