@@ -46,13 +46,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps --only-shell chromium
-      - name: Start Postgres and Mailpit, and run the migrations
+      - name: Start Postgres and Mailpit
         run: |
           cp .env.example .env
           echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >> .env
-          ln -s ../../.env apps/web/.env
           docker compose up -d --wait postgres mailpit
-          npm run db:migrate -w apps/web
       - run: npm run test:e2e -w apps/web
       - uses: actions/upload-artifact@v7
         if: failure()
