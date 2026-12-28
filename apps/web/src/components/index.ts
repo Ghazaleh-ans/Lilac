@@ -2,6 +2,7 @@ export * from "./button";
 export * from "./florets";
 export * from "./flowers";
 export * from "./forms";
+export { dailyWordsError } from "./daily-words";
 export * from "./study";
 export * from "./progress";
 export * from "./decks";

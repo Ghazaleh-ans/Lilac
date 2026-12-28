@@ -97,6 +97,12 @@ test("rename a deck, change its words a day, and delete it", async ({ page }) =>
   await page.getByRole("button", { name: "More words" }).click();
   await expect(words).toHaveValue("30");
   await page.getByRole("button", { name: "Fewer words" }).click();
+  for (const wrong of ["201", ""]) {
+    await words.fill(wrong);
+    await done.click();
+    await expect(page.getByText("Use a number from 1 to 200.")).toBeVisible();
+    await expect(words).toHaveValue(wrong);
+  }
   await words.fill("42");
   await done.click();
   await expect(page.getByRole("heading", { name: "Italian verbs" })).toBeVisible();

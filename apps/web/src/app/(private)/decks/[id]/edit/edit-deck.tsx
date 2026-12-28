@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Button, ConfirmDialog, DailyWordsStepper, FormError, TextField, deckNameError } from "../../../../../components";
+import { Button, ConfirmDialog, DailyWordsStepper, FormError, TextField, dailyWordsError, deckNameError } from "../../../../../components";
 import { removeDeck, saveDeck } from "../../../actions";
 
 type Deck = { id: string; name: string; wordsADay: number; /** How many it has. */ cards: number };
@@ -11,7 +11,7 @@ type Deck = { id: string; name: string; wordsADay: number; /** How many it has. 
 export function EditDeck({ id, name, wordsADay, cards }: Deck) {
   const router = useRouter();
   const [draft, setDraft] = useState({ name, wordsADay });
-  const [errors, setErrors] = useState<{ name?: string; save?: string; delete?: string }>({});
+  const [errors, setErrors] = useState<{ name?: string; words?: string; save?: string; delete?: string }>({});
   const [saving, setSaving] = useState(false);
   const [asking, setAsking] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -19,9 +19,9 @@ export function EditDeck({ id, name, wordsADay, cards }: Deck) {
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    const wrong = deckNameError(draft.name);
-    setErrors({ name: wrong });
-    if (wrong) return;
+    const wrong = { name: deckNameError(draft.name), words: dailyWordsError(draft.wordsADay) };
+    setErrors(wrong);
+    if (wrong.name || wrong.words) return;
     setSaving(true);
     try {
       await saveDeck(id, draft.name, draft.wordsADay);
@@ -56,12 +56,12 @@ export function EditDeck({ id, name, wordsADay, cards }: Deck) {
         <div className="flex flex-col gap-7 wide:w-80">
           <FormError>{errors.save}</FormError>
           <TextField label="Deck name" value={draft.name} error={errors.name} onChange={(e) => { setDraft({ ...draft, name: e.target.value }); setErrors({}); }} />
-          <DailyWordsStepper value={draft.wordsADay} onValueChange={(words) => setDraft({ ...draft, wordsADay: words })}>
+          <DailyWordsStepper value={draft.wordsADay} error={errors.words} onValueChange={(words) => { setDraft({ ...draft, wordsADay: words }); setErrors({}); }}>
             {!cards && "This starts once the deck has cards."}
           </DailyWordsStepper>
           <div className="flex flex-col gap-2.5 border-t border-lavender pt-6">
             <ConfirmDialog
-              trigger={<Button kind="danger-outline">Delete this deck</Button>}
+              trigger={<Button kind="danger-outline" disabled={saving}>Delete this deck</Button>}
               open={asking}
               onOpenChange={setAsking}
               title={`Delete “${name}”?`}
