@@ -165,7 +165,9 @@ XP needed to leave a level = 125 + 75 × (level − 1)
 
 ### Decks
 
-- A new deck needs only a name and one of six colors: Purple, Berry, Plum, Indigo, Cherry or Violet. It starts empty.
+- A new deck needs only a name and one of six colors: Purple, Berry, Plum, Indigo, Cherry or Violet. The name can have up to 60 characters. The deck starts empty.
+- Only you can open your decks. For anyone else, the page says that the deck isn't found.
+- Home shows your newest deck first.
 - A deck's page never shows what's on its cards. You see them only while studying and in Edit deck.
 - "Good or Easy" is how known words are counted, as in "105 of 148 words are Good or Easy".
 - Deleting a deck deletes its cards and progress. The app asks first, and it can't be undone.
