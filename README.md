@@ -52,7 +52,7 @@ npm run dev -w apps/web
 
 To run the tests, use `npm test -w apps/web`. They don't need the database.
 
-The browser tests build the app and open it at phone and desktop size. They add test accounts to your database. With the database and Mailpit running, use:
+The browser tests build the app and open it at phone and desktop size. They use a database of their own, `lilac_e2e`, and create it if it's missing. With the database and Mailpit running, use:
 
 ```bash
 npx playwright install chromium

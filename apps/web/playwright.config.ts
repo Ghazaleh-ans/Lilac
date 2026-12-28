@@ -1,4 +1,9 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
+
+// The file that Docker Compose reads, so the password and the port are the ones Postgres has.
+process.loadEnvFile(fileURLToPath(new URL("../../.env", import.meta.url)));
+const { POSTGRES_PASSWORD, POSTGRES_PORT } = process.env;
 
 const baseURL = "http://localhost:3100"; // Not 3000, so the tests never open a running dev server.
 
@@ -11,11 +16,13 @@ export default defineConfig({
     { name: "desktop", use: devices["Desktop Chrome"] },
   ],
   webServer: {
-    command: "npm run build && npm start -- -H localhost -p 3100",
+    command: "node e2e/create-database.ts && npm run db:migrate && npm run build && npm start -- -H localhost -p 3100",
     url: baseURL,
     timeout: 180_000,
     // The tests play the proxy, so each one can have its own address.
     env: {
+      // Always a database of their own, also when DATABASE_URL in .env points to another one.
+      DATABASE_URL: `postgres://lilac:${POSTGRES_PASSWORD}@localhost:${POSTGRES_PORT || 5432}/lilac_e2e`,
       BETTER_AUTH_URL: baseURL,
       BETTER_AUTH_SECRET: "only-for-browser-tests-0123456789abcdef",
       CLIENT_IP_HEADER: "x-forwarded-for",
