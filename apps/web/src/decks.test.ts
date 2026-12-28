@@ -4,8 +4,8 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
-import { cards, user } from "./db/schema.ts";
-import { addDeck, getDeck, listDecks } from "./decks.ts";
+import { cards, studyDays, user } from "./db/schema.ts";
+import { addDeck, deleteDeck, getDeck, listDecks, updateDeck } from "./decks.ts";
 
 const db = drizzle();
 await migrate(db, { migrationsFolder: fileURLToPath(new URL("../drizzle", import.meta.url)) });
@@ -46,4 +46,38 @@ test("a wrong name or color is refused", async () => {
   await assert.rejects(addDeck("lena", { name: "Dutch", color: "green" as "plum" }, db));
   assert.deepEqual(await listDecks("lena", db), before);
   await addDeck("lena", { name: "🌸".repeat(60), color: "plum" }, db);
+});
+
+test("a deck's name and words a day can change, from 1 to 200", async () => {
+  const settings = async () => {
+    const deck = await getDeck("lena", german, db);
+    return [deck?.name, deck?.wordsADay];
+  };
+  await updateDeck("lena", german, { name: " Deutsch ", wordsADay: 200 }, db);
+  assert.deepEqual(await settings(), ["Deutsch", 200]);
+  await updateDeck("lena", german, { name: "Deutsch", wordsADay: 1 }, db);
+  for (const wordsADay of [0, 201, -5, 2.5, NaN, "30" as unknown as number]) {
+    await assert.rejects(updateDeck("lena", german, { name: "Wrong", wordsADay }, db));
+  }
+  for (const name of ["", " ", "a".repeat(61)]) await assert.rejects(updateDeck("lena", german, { name, wordsADay: 30 }, db));
+  assert.deepEqual(await settings(), ["Deutsch", 1]);
+});
+
+test("nobody can change or delete another person's deck", async () => {
+  const before = await getDeck("lena", german, db);
+  await updateDeck("max", german, { name: "Mine", wordsADay: 5 }, db);
+  await deleteDeck("max", german, db);
+  assert.deepEqual(await getDeck("lena", german, db), before);
+});
+
+test("deleting a deck deletes only its own cards, and the rewards stay", async () => {
+  const other = await addDeck("lena", { name: "Italian", color: "plum" }, db);
+  await db.insert(cards).values({ deckId: other, front: "ciao", back: "x" });
+  await db.insert(studyDays).values({ userId: "lena", day: "2027-01-31", cardsRated: 8, goal: 20, luckyFlowers: 1, streak: 3 });
+  const rewards = await db.select().from(studyDays);
+  assert.equal((await getDeck("lena", german, db))?.cards, 4);
+  await deleteDeck("lena", german, db);
+  assert.equal(await getDeck("lena", german, db), undefined);
+  assert.deepEqual((await db.select().from(cards)).map((card) => card.front), ["ciao"]);
+  assert.deepEqual(await db.select().from(studyDays), rewards);
 });

@@ -39,17 +39,19 @@ export function DeckCard({ name, color, href, counts, ready, seed }: DeckCardPro
 export type DeckPanelProps = Pick<DeckCardProps, "name" | "color" | "counts" | "seed"> & {
   /** The line under the name, such as "No cards yet". */
   children: ReactNode;
+  editHref: string;
 };
 
 /** The deck's large blossom and its name, for the deck's own page. */
-export function DeckPanel({ name, color, counts, seed, children }: DeckPanelProps) {
+export function DeckPanel({ name, color, counts, seed, children, editHref }: DeckPanelProps) {
   return (
-    <section className={`flex flex-col gap-5 rounded-3xl p-5 text-on-deep wide:w-80 wide:shrink-0 wide:p-7 ${deckColor[color]}`}>
+    <section data-ground="dark" className={`flex flex-col gap-5 rounded-3xl p-5 text-on-deep wide:w-80 wide:shrink-0 wide:p-7 ${deckColor[color]}`}>
       <LilacCluster counts={counts} seed={seed} shape="page" className="h-[190px] w-full wide:h-[310px]" />
       <div className="flex flex-col gap-1.5">
         <h1 className="font-display text-title-dialog text-balance wrap-anywhere">{name}</h1>
         <p className="text-on-deep-muted">{children}</p>
       </div>
+      <Button asChild kind="outline-on-dark"><Link href={editHref}>Edit deck</Link></Button>
     </section>
   );
 }

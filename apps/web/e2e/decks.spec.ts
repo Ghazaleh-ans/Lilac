@@ -77,3 +77,55 @@ test("a deck that was saved without an answer is there after a reload", async ({
   await page.reload();
   await expect(page.getByRole("link", { name: /French verbs/ })).toHaveCount(1);
 });
+
+test("rename a deck, change its words a day, and delete it", async ({ page }) => {
+  await openHome(page);
+  await page.getByRole("button", { name: "New deck" }).click();
+  await page.getByLabel("Deck name").fill("French verbs");
+  await page.keyboard.press("Enter");
+  await page.getByRole("link", { name: "Open deck" }).click();
+  await page.getByRole("link", { name: "Edit deck" }).click();
+  const name = page.getByLabel("Deck name");
+  const words = page.getByRole("textbox", { name: "Words to practice each day" });
+  const done = page.getByRole("button", { name: "Done" });
+  await expect(words).toHaveValue("25");
+
+  await name.fill(" ");
+  await done.click();
+  await expect(page.getByText("Give your deck a name first.")).toBeVisible();
+  await name.fill("Italian verbs");
+  await page.getByRole("button", { name: "More words" }).click();
+  await expect(words).toHaveValue("30");
+  await page.getByRole("button", { name: "Fewer words" }).click();
+  for (const wrong of ["201", ""]) {
+    await words.fill(wrong);
+    await done.click();
+    await expect(page.getByText("Use a number from 1 to 200.")).toBeVisible();
+    await expect(words).toHaveValue(wrong);
+  }
+  await words.fill("42");
+  await done.click();
+  await expect(page.getByRole("heading", { name: "Italian verbs" })).toBeVisible();
+  await page.goBack();
+  await expect(name).toHaveValue("Italian verbs");
+  await expect(words).toHaveValue("42");
+  await page.reload();
+  await expect(words).toHaveValue("42");
+
+  const ask = page.getByRole("button", { name: "Delete this deck" });
+  const question = page.getByRole("alertdialog", { name: "Delete “Italian verbs”?" });
+  await ask.click();
+  await expect(question).toContainText("It has no cards yet. You can't undo this.");
+  await expect(page.getByRole("button", { name: "Keep deck" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(question).toBeHidden();
+  await expect(ask).toBeFocused();
+  await ask.press("Enter");
+  await page.getByRole("button", { name: "Delete deck" }).click();
+  await expect(page.getByRole("heading", { name: "Deck deleted" })).toBeVisible();
+  await expect(page.getByText("“Italian verbs” is gone.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Back to your decks" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Your decks" })).toBeVisible();
+  await expect(page.getByText("Italian verbs")).toBeHidden();
+});

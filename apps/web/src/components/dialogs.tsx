@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { AlertDialog, Dialog } from "radix-ui";
 import { Button } from "./button";
-import { DeckColorPicker, TextField, deckColor, type DeckColor } from "./forms";
+import { DeckColorPicker, TextField, deckColor, deckNameError, type DeckColor } from "./forms";
 import { LilacCluster } from "./flowers";
 
 const scrim = "fixed inset-0 z-10 grid place-items-center overflow-y-auto bg-overlay p-5";
@@ -114,9 +114,8 @@ function NewDeckContent({ onCreate, onOpenAutoFocus }: Pick<NewDeckDialogProps, 
 
   async function create(event: FormEvent) {
     event.preventDefault();
-    if (!name.trim()) return setError("Give your deck a name first.");
-    // Whole characters, as the database counts them. An emoji has a .length of 2 or more.
-    if ([...name.trim()].length > 60) return setError("Use at most 60 characters.");
+    const wrong = deckNameError(name);
+    if (wrong) return setError(wrong);
     const deck = { name: name.trim(), color };
     setCreating(true);
     try {

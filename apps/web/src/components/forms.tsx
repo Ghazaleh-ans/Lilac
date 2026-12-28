@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ComponentPropsWithoutRef, type ReactNode } from "react";
+import { useId, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { Checkbox as RadixCheckbox, Label, RadioGroup, Select, Tabs, ToggleGroup } from "radix-ui";
 import { fewerWords, moreWords, readWords } from "./daily-words";
 import { focusRing } from "./focus";
@@ -34,6 +34,13 @@ export function TextField({ label, error, large = false, id, className = "", ...
       {error && <p id={`${field}-error`} role="alert" className="text-small font-semibold text-error">{error}</p>}
     </div>
   );
+}
+
+/** What to fix in a deck's name, or undefined when it's fine. */
+export function deckNameError(name: string) {
+  if (!name.trim()) return "Give your deck a name first.";
+  // Whole characters, as the database counts them. An emoji has a .length of 2 or more.
+  if ([...name.trim()].length > 60) return "Use at most 60 characters.";
 }
 
 /** What went wrong with the whole form. A problem with one field goes in that field's error. */
@@ -173,38 +180,36 @@ export function DeckColorPicker({ value, defaultValue = "purple", onValueChange 
 }
 
 export type DailyWordsStepperProps = {
-  /** From 1 to 200. */
+  /** From 1 to 200, or what was typed instead. 0 is an empty field. */
   value: number;
+  /** Also gets a number a deck can't have. Check it with dailyWordsError. */
   onValueChange: (words: number) => void;
+  error?: string;
   /** What the number means today. */
   children?: ReactNode;
 };
 
 const stepButton = `h-14 cursor-pointer rounded-lg bg-lavender text-[26px] leading-none font-bold text-ink ${focusRing}`;
 
-export function DailyWordsStepper({ value, onValueChange, children }: DailyWordsStepperProps) {
+export function DailyWordsStepper({ value, onValueChange, error, children }: DailyWordsStepperProps) {
   const id = useId();
-  const [typed, setTyped] = useState<string | null>(null);
-  const set = (words: number) => { setTyped(null); onValueChange(words); };
   return (
     <div role="group" aria-labelledby={id} className="flex flex-col gap-1.5">
       <Label.Root id={id} htmlFor={`${id}-field`} className="text-label">Words to practice each day</Label.Root>
       <div className="grid grid-cols-[56px_minmax(0,1fr)_56px] gap-2">
-        <button type="button" aria-label="Fewer words" className={stepButton} onClick={() => set(fewerWords(value))}>−</button>
+        <button type="button" aria-label="Fewer words" className={stepButton} onClick={() => onValueChange(fewerWords(value))}>−</button>
         <input
           id={`${id}-field`}
           inputMode="numeric"
-          value={typed ?? value}
-          onChange={(e) => {
-            const { digits, words } = readWords(e.target.value);
-            setTyped(digits);
-            if (words) onValueChange(words);
-          }}
-          onBlur={() => setTyped(null)}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+          value={value || ""}
+          onChange={(e) => onValueChange(readWords(e.target.value))}
           className={`h-14 w-full rounded-lg border border-field-line bg-surface text-center font-display text-[28px] font-extrabold text-ink ${focusRing}`}
         />
-        <button type="button" aria-label="More words" className={stepButton} onClick={() => set(moreWords(value))}>+</button>
+        <button type="button" aria-label="More words" className={stepButton} onClick={() => onValueChange(moreWords(value))}>+</button>
       </div>
+      {error && <p id={`${id}-error`} role="alert" className="text-small font-semibold text-error">{error}</p>}
       {children && <p role="status" className="text-small text-pretty text-muted">{children}</p>}
     </div>
   );
