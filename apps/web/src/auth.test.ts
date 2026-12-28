@@ -6,13 +6,15 @@ import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { createAuth } from "./auth.ts";
-import { user } from "./db/schema.ts";
+import { account, user } from "./db/schema.ts";
 
 process.env.BETTER_AUTH_URL = "http://localhost:3000"; // The links in the emails start with it.
+process.env.GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_SECRET = "only-for-tests";
 const db = drizzle();
 await migrate(db, { migrationsFolder: fileURLToPath(new URL("../drizzle", import.meta.url)) });
 const mailbox: { to: string; url: string }[] = [];
-const auth = createAuth(db, async (to, _subject, text) => mailbox.push({ to, url: text.match(/http\S+/)![0] }));
+const send = async (to: string, _subject: string, text: string) => mailbox.push({ to, url: text.match(/http\S+/)![0] });
+const auth = createAuth(db, send);
 
 const signUp = (email: string, more: { dailyGoal?: number; timeZone?: string } = {}) =>
   auth.api.signUpEmail({ body: { name: "Lena", email, password: "lilac-petal", callbackURL: "/confirm-email", ...more }, returnHeaders: true });
@@ -116,4 +118,60 @@ test("asking for a reset link gets the same answer with and without an account, 
   const without = await ask(undefined, "nobody@example.com");
   assert.deepEqual(await ask(() => new Promise(() => {}), "lena@example.com"), without);
   assert.deepEqual(await ask(() => Promise.reject(new Error("The mail server is down")), "lena@example.com"), without);
+});
+
+// Goes to Google and comes back with this answer. Only Google's own part is made up.
+const useGoogle = async (person: { sub: string; email: string }, answer = "code=ok") => {
+  const { headers, response } = await auth.api.signInSocial({ body: { provider: "google", callbackURL: "/" }, returnHeaders: true });
+  const state = new URL(response.url!).searchParams.get("state");
+  const profile = { name: "Mia", email_verified: true, ...person };
+  const idToken = [{ alg: "RS256" }, profile, {}].map((part) => Buffer.from(JSON.stringify(part)).toString("base64url")).join(".");
+  const google = mock.method(globalThis, "fetch", async () => Response.json({ access_token: "token", id_token: idToken }));
+  const back = await auth.handler(new Request(`http://localhost:3000/api/auth/callback/google?${answer}&state=${state}`, { headers: cookie(headers) }));
+  google.mock.restore();
+  return { page: back.headers.get("location"), person: (await auth.api.getSession({ headers: cookie(back.headers) }))?.user };
+};
+const waysToLogIn = async (email: string) =>
+  (await db.select({ way: account.providerId }).from(account).innerJoin(user, eq(user.id, account.userId)).where(eq(user.email, email))).map((a) => a.way).sort();
+
+test("signing up with Google sets the goal to 20, and the next login finds the same account", async () => {
+  const mia = { sub: "google-mia", email: "mia@example.com" };
+  const first = await useGoogle(mia);
+  assert.equal(first.page, "/");
+  assert.deepEqual([first.person?.name, first.person?.dailyGoal, first.person?.emailVerified], ["Mia", 20, true]);
+  const next = await useGoogle(mia);
+  assert.equal(next.page, "/");
+  assert.equal(next.person?.id, first.person!.id);
+  assert.deepEqual(await waysToLogIn(mia.email), ["google"]);
+});
+
+test("Google is added to an account only after its email is confirmed", async () => {
+  const eva = { sub: "google-eva", email: "eva@example.com" };
+  await signUp(eva.email, { dailyGoal: 40 });
+  assert.deepEqual(await useGoogle(eva), { page: "/login?error=account_not_linked", person: undefined });
+  assert.deepEqual(await waysToLogIn(eva.email), ["credential"]);
+
+  await open(newestLink(eva.email));
+  const { page, person } = await useGoogle(eva);
+  assert.deepEqual([page, person?.email, person?.dailyGoal], ["/", eva.email, 40]);
+  assert.deepEqual(await waysToLogIn(eva.email), ["credential", "google"]);
+});
+
+test("without the Google keys, a reset link gives an account made with Google a password", async () => {
+  const zoe = { sub: "google-zoe", email: "zoe@example.com" };
+  const { person } = await useGoogle(zoe);
+  process.env.GOOGLE_CLIENT_ID = "";
+  const { api } = createAuth(db, send);
+  await api.requestPasswordReset({ body: { email: zoe.email, redirectTo: "/reset-password" } });
+  const token = new URL(newestLink(zoe.email)).pathname.split("/").at(-1)!;
+  await api.resetPassword({ body: { newPassword: "new-petal", token } });
+  const { user: found } = await api.signInEmail({ body: { email: zoe.email, password: "new-petal" } });
+  assert.equal(found.id, person!.id);
+});
+
+test("cancelling at Google, or coming back too late, leads to Log in", async () => {
+  const max = { sub: "google-max", email: "nobody@example.com" };
+  assert.deepEqual(await useGoogle(max, "error=access_denied"), { page: "/login?error=access_denied", person: undefined });
+  assert.match((await open("http://localhost:3000/api/auth/callback/google?code=ok&state=old"))!, /^\/login\?error=/);
+  assert.deepEqual(await waysToLogIn(max.email), []);
 });
