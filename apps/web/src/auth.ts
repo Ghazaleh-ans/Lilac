@@ -42,7 +42,9 @@ export const createAuth = (database: Parameters<typeof drizzleAdapter>[0], send 
       },
       // Only the owner of the mailbox gets the link. The decks stay, because this can also be the person who signed up.
       onPasswordReset: async ({ user }) => {
-        await database.update(schema.user).set({ emailVerified: true }).where(eq(schema.user.id, user.id));
+        // The new password is already saved. If this fails, the reminder stays and can send a link to confirm.
+        await database.update(schema.user).set({ emailVerified: true }).where(eq(schema.user.id, user.id))
+          .catch((error: unknown) => console.error("A new password was saved, but the email wasn't confirmed:", error));
       },
     },
     emailVerification: {

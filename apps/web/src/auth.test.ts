@@ -114,6 +114,22 @@ test("a reset link sets the password once, until it expires, confirms the addres
   assert.equal(await open(newestLink(email)), expired);
 });
 
+test("a new password counts even if the address can't be confirmed, and a new link confirms it", async () => {
+  const email = "eli@example.com";
+  await signUp(email);
+  await auth.api.requestPasswordReset({ body: { email, redirectTo: "/reset-password" } });
+  const token = new URL(await open(newestLink(email))).searchParams.get("token")!;
+  await db.execute(sql`alter table "user" add constraint broken check (not email_verified) not valid`);
+  await auth.api.resetPassword({ body: { newPassword: "new-petal", token } });
+  await db.execute(sql`alter table "user" drop constraint broken`);
+  assert.equal(await isConfirmed(email), false);
+
+  const eli = cookie((await auth.api.signInEmail({ body: { email, password: "new-petal" }, returnHeaders: true })).headers);
+  await auth.api.sendVerificationEmail({ body: { email, callbackURL: "/confirm-email" }, headers: eli });
+  await open(newestLink(email));
+  assert.equal(await isConfirmed(email), true);
+});
+
 test("asking for a reset link gets the same answer with and without an account, also when the email is slow or fails", async () => {
   const ask = (send: Parameters<typeof createAuth>[1], email: string) =>
     createAuth(db, send).api.requestPasswordReset({ body: { email, redirectTo: "/reset-password" } });
