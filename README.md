@@ -53,6 +53,8 @@ GOOGLE_CLIENT_SECRET=your-client-secret
 
 Then start Lilac again. Keep the secret private.
 
+If you remove the keys later, people who only used Google can still get in. On Log in, "Forgot your password?" sends them a link to set a password for the same account.
+
 ### Work on the code
 
 You need [Node.js](https://nodejs.org) 22.18 or newer. Docker runs only the database and Mailpit. If you changed the password or `POSTGRES_PORT` in `.env`, change `DATABASE_URL` there too. `apps/web/.env` is a link to that file, so the settings stay in one place.

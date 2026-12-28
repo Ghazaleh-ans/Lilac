@@ -13,7 +13,8 @@ process.env.GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_SECRET = "only-for-test
 const db = drizzle();
 await migrate(db, { migrationsFolder: fileURLToPath(new URL("../drizzle", import.meta.url)) });
 const mailbox: { to: string; url: string }[] = [];
-const auth = createAuth(db, async (to, _subject, text) => mailbox.push({ to, url: text.match(/http\S+/)![0] }));
+const send = async (to: string, _subject: string, text: string) => mailbox.push({ to, url: text.match(/http\S+/)![0] });
+const auth = createAuth(db, send);
 
 const signUp = (email: string, more: { dailyGoal?: number; timeZone?: string } = {}) =>
   auth.api.signUpEmail({ body: { name: "Lena", email, password: "lilac-petal", callbackURL: "/confirm-email", ...more }, returnHeaders: true });
@@ -154,6 +155,18 @@ test("Google is added to an account only after its email is confirmed", async ()
   const { page, person } = await useGoogle(eva);
   assert.deepEqual([page, person?.email, person?.dailyGoal], ["/", eva.email, 40]);
   assert.deepEqual(await waysToLogIn(eva.email), ["credential", "google"]);
+});
+
+test("without the Google keys, a reset link gives an account made with Google a password", async () => {
+  const zoe = { sub: "google-zoe", email: "zoe@example.com" };
+  const { person } = await useGoogle(zoe);
+  process.env.GOOGLE_CLIENT_ID = "";
+  const { api } = createAuth(db, send);
+  await api.requestPasswordReset({ body: { email: zoe.email, redirectTo: "/reset-password" } });
+  const token = new URL(newestLink(zoe.email)).pathname.split("/").at(-1)!;
+  await api.resetPassword({ body: { newPassword: "new-petal", token } });
+  const { user: found } = await api.signInEmail({ body: { email: zoe.email, password: "new-petal" } });
+  assert.equal(found.id, person!.id);
 });
 
 test("cancelling at Google, or coming back too late, leads to Log in", async () => {
