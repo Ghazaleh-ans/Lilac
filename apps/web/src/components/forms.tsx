@@ -36,6 +36,13 @@ export function TextField({ label, error, large = false, id, className = "", ...
   );
 }
 
+/** What to fix in a deck's name, or undefined when it's fine. */
+export function deckNameError(name: string) {
+  if (!name.trim()) return "Give your deck a name first.";
+  // Whole characters, as the database counts them. An emoji has a .length of 2 or more.
+  if ([...name.trim()].length > 60) return "Use at most 60 characters.";
+}
+
 /** What went wrong with the whole form. A problem with one field goes in that field's error. */
 export function FormError({ children }: { children?: ReactNode }) {
   return children && <p role="alert" className="text-small font-semibold text-error">{children}</p>;
