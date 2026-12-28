@@ -10,5 +10,11 @@ export default defineConfig({
     { name: "phone", use: devices["Pixel 7"] },
     { name: "desktop", use: devices["Desktop Chrome"] },
   ],
-  webServer: { command: "npm run build && npm start -- -p 3100", url: baseURL, timeout: 180_000 },
+  webServer: {
+    command: "npm run build && npm start -- -H localhost -p 3100",
+    url: baseURL,
+    timeout: 180_000,
+    // The tests play the proxy, so each one can have its own address.
+    env: { BETTER_AUTH_URL: baseURL, BETTER_AUTH_SECRET: "only-for-browser-tests-0123456789abcdef", CLIENT_IP_HEADER: "x-forwarded-for" },
+  },
 });

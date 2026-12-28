@@ -7,4 +7,5 @@ export * from "./progress";
 export * from "./decks";
 export * from "./dialogs";
 export * from "./page";
+export * from "./account";
 export * from "./icons";

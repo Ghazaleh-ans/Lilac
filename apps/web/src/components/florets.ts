@@ -14,6 +14,7 @@ export const dailyPetals = (done: number, goal: number) => (goal > 0 ? Math.min(
 export const shapes = {
   card: { width: 200, height: 210, rows: [1, 2, 3, 4, 5, 6, 5, 4, 2], gap: 30, top: 20, rowHeight: 21, mix: 7, scale: 0.88, grow: 0.22 },
   page: { width: 240, height: 290, rows: [1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 2], gap: 32, top: 22, rowHeight: 24.5, mix: 8, scale: 0.92, grow: 0.24 },
+  login: { width: 408, height: 720, rows: [1, 2, 3, 4, 6, 6, 8, 8, 9, 10, 11, 11, 12, 11, 12, 11, 11, 10, 10, 8, 7, 5, 3], gap: 36, top: 0, rowHeight: 32, mix: 60, scale: 0.95, grow: 0.4 },
 };
 
 /** How many cards are Hard, Tricky, Good and Easy. */

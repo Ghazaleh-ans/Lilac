@@ -49,6 +49,7 @@ jobs:
       - name: Start Postgres and run the migrations
         run: |
           cp .env.example .env
+          echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >> .env
           ln -s ../../.env apps/web/.env
           docker compose up -d --wait postgres
           npm run db:migrate -w apps/web

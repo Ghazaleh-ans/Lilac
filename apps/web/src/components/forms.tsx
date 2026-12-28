@@ -36,6 +36,11 @@ export function TextField({ label, error, large = false, id, className = "", ...
   );
 }
 
+/** What went wrong with the whole form. A problem with one field goes in that field's error. */
+export function FormError({ children }: { children?: ReactNode }) {
+  return children && <p role="alert" className="text-small font-semibold text-error">{children}</p>;
+}
+
 export type SelectFieldProps = {
   label: string;
   options: { value: string; label: string }[];

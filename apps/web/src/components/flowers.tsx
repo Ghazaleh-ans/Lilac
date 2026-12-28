@@ -148,17 +148,22 @@ export type LilacClusterProps = {
   className?: string;
 };
 
+/** The small flowers of a lilac, for inside an <svg>. */
+export function Florets({ seed, counts, shape }: { seed: number; counts: StageCounts; shape: keyof typeof shapes }) {
+  return florets(seed, counts, shape).map((f, i) => (
+    <g key={i} transform={f.transform} className={f.stage ? fill[f.stage] : "fill-surface"}>
+      <path d={flower} className="opacity-28" />
+      {f.stage && <path d={petals.slice(0, openPetals[f.stage]).join("")} />}
+      <circle r="2.8" className="fill-eye" />
+    </g>
+  ));
+}
+
 export function LilacCluster({ counts, seed = 1, shape = "card", label, className = "h-[210px] w-full" }: LilacClusterProps) {
   const { width, height } = shapes[shape];
   const svg = (
     <svg viewBox={`0 0 ${width} ${height}`} aria-hidden="true" className={`block shrink-0 ${className}`}>
-      {florets(seed, counts, shape).map((f, i) => (
-        <g key={i} transform={f.transform} className={f.stage ? fill[f.stage] : "fill-surface"}>
-          <path d={flower} className="opacity-28" />
-          {f.stage && <path d={petals.slice(0, openPetals[f.stage]).join("")} />}
-          <circle r="2.8" className="fill-eye" />
-        </g>
-      ))}
+      <Florets seed={seed} counts={counts} shape={shape} />
     </svg>
   );
   return label ? <AccessibleIcon.Root label={label}>{svg}</AccessibleIcon.Root> : svg;
