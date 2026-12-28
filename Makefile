@@ -8,7 +8,7 @@ down:
 
 dev: secret apps/web/.env
 	@cmp -s .env apps/web/.env || echo "Warning: apps/web/.env is different from .env. To use .env for both, first move any changes you want to keep into .env, because this command replaces the file: ln -sf ../../.env apps/web/.env"
-	docker compose up -d --wait postgres
+	docker compose up -d --wait postgres mailpit
 	npm install
 	npm run db:migrate -w apps/web
 	npm run dev -w apps/web

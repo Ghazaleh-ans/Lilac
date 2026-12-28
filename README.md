@@ -14,7 +14,7 @@ Lilac is still being built, so most of the design isn't in the app yet.
 
 **What works now**
 
-- You can sign up, log in and log out with an email and a password. Home only shows your name for now.
+- You can sign up, log in and log out with an email and a password. Lilac sends you links to confirm your email and to set a new password. Home only shows your name for now.
 - One command starts the app and its database with Docker.
 - The [database](docs/database/lilac-schema.md) is designed and tested. The app uses only its login tables so far.
 
@@ -34,15 +34,17 @@ Then open <http://localhost:3000>. Your data is still there after `docker compos
 
 The settings are in `.env`. The second command adds `BETTER_AUTH_SECRET`, a random text that protects the logins. Keep it private, and don't change it later, because that logs everyone out. If port 3000 or 5432 is already in use, change `APP_PORT` or `POSTGRES_PORT` there. With another `APP_PORT`, open that port in the browser instead of 3000.
 
+Lilac doesn't send real emails until you tell it how. [Mailpit](https://mailpit.axllent.org) catches them, and you can read them at <http://localhost:8025>. To send real ones, set `SMTP_URL` and `EMAIL_FROM` in `.env` with the details from your email provider.
+
 ### Work on the code
 
-You need [Node.js](https://nodejs.org) 22.18 or newer. Docker runs only the database. If you changed the password or `POSTGRES_PORT` in `.env`, change `DATABASE_URL` there too. `apps/web/.env` is a link to that file, so the settings stay in one place.
+You need [Node.js](https://nodejs.org) 22.18 or newer. Docker runs only the database and Mailpit. If you changed the password or `POSTGRES_PORT` in `.env`, change `DATABASE_URL` there too. `apps/web/.env` is a link to that file, so the settings stay in one place.
 
 ```bash
 cp -n .env.example .env
 grep -q '^BETTER_AUTH_SECRET=.' .env || { secret=$(openssl rand -hex 32) && printf '\nBETTER_AUTH_SECRET=%s\n' "$secret" >> .env; }
 ln -sf ../../.env apps/web/.env
-docker compose up -d --wait postgres
+docker compose up -d --wait postgres mailpit
 npm install
 npm run db:migrate -w apps/web
 npm run dev -w apps/web
@@ -50,7 +52,7 @@ npm run dev -w apps/web
 
 To run the tests, use `npm test -w apps/web`. They don't need the database.
 
-The browser tests build the app and open it at phone and desktop size. They add test accounts to your database. With the database running, use:
+The browser tests build the app and open it at phone and desktop size. They add test accounts to your database. With the database and Mailpit running, use:
 
 ```bash
 npx playwright install chromium
@@ -67,5 +69,5 @@ If you have `make`, these do the same:
 |---|---|
 | `make up` | Creates `.env` and its secret if they're missing, then builds and starts everything with Docker |
 | `make down` | Stops everything and keeps your data |
-| `make dev` | Creates the settings files if they're missing, then starts the database, the migrations and the app for working on the code |
+| `make dev` | Creates the settings files if they're missing, then starts the database, Mailpit, the migrations and the app for working on the code |
 | `make check` | Runs lint, the type check and the tests. Run `npm install` first |

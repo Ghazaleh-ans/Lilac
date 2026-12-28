@@ -11,6 +11,7 @@ export function SignupForm() {
       name: String(values.get("name")).trim(),
       email: String(values.get("email")),
       password: String(values.get("password")),
+      callbackURL: "/confirm-email", // Where the link in the email leads.
       dailyGoal: Number(values.get("goal")),
       // Nobody ticked "Keep me logged in" here. A spread, because Better Auth's type leaves it out. Home saves the time zone.
       ...{ rememberMe: false },
