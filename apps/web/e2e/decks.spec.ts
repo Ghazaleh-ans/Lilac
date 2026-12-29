@@ -240,9 +240,10 @@ test("edit, delete and undo a card, with only the keyboard", async ({ page }) =>
   await expect(front).toHaveValue("die Tür");
   await front.fill("die Haustür");
   await back.fill("the front door");
+  await section.getByRole("textbox", { name: "Example" }).fill("Die Haustür ist offen.");
   await back.press("Enter");
   await expect(edit("die Haustür")).toBeFocused();
-  await expect(section.getByText("the front door").filter({ visible: true })).toBeVisible();
+  for (const words of ["the front door", "Die Haustür ist offen."]) await expect(section.getByText(words).filter({ visible: true })).toBeVisible();
 
   await section.getByRole("button", { name: "Delete die Haustür" }).press("Enter");
   await expect(section.getByText("Deleted “die Haustür”.")).toBeVisible();

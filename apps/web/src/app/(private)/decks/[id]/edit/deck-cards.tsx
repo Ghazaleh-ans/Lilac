@@ -3,18 +3,19 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import type { NewCard, SavedCard } from "../../../../../cards";
-import { Button, EditableCards, FormError, Notice, StageFilter, type StageCounts, type StageFilterProps } from "../../../../../components";
+import { Button, EditableCards, FormError, Notice, StageFilter, stages, type StageCounts, type StageFilterProps } from "../../../../../components";
 import { removeCard, saveCard, undoRemoveCard } from "../../../actions";
 
-type DeckCardsProps = { deckId: string; cards: SavedCard[]; counts: StageCounts };
+type DeckCardsProps = { deckId: string; cards: SavedCard[] };
 
-export function DeckCards({ deckId, cards, counts }: DeckCardsProps) {
+export function DeckCards({ deckId, cards }: DeckCardsProps) {
   const [stage, setStage] = useState<StageFilterProps["value"]>("all");
   const [error, setError] = useState<string>();
   const [deleting, setDeleting] = useState<string>();
   const [deleted, setDeleted] = useState<SavedCard>();
   const [undoing, setUndoing] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const counts = stages.map((s) => cards.filter((card) => card.stage === s).length) as StageCounts;
   const shown = cards.filter((card) => stage === "all" || card.stage === stage);
 
   async function save(id: string, words: NewCard) {

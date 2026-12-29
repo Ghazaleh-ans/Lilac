@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { SavedCard } from "../../../../../cards";
-import { Button, ConfirmDialog, DailyWordsStepper, FormError, TextField, dailyWordsError, deckNameError, type StageCounts } from "../../../../../components";
+import { Button, ConfirmDialog, DailyWordsStepper, FormError, TextField, dailyWordsError, deckNameError } from "../../../../../components";
 import { removeDeck, saveDeck } from "../../../actions";
 import { DeckCards } from "./deck-cards";
 
-type Deck = { id: string; name: string; wordsADay: number; cards: SavedCard[]; counts: StageCounts };
+type Deck = { id: string; name: string; wordsADay: number; cards: SavedCard[] };
 
-export function EditDeck({ id, name, wordsADay, cards, counts }: Deck) {
+export function EditDeck({ id, name, wordsADay, cards }: Deck) {
   const router = useRouter();
   const [draft, setDraft] = useState({ name, wordsADay });
   const [errors, setErrors] = useState<{ name?: string; words?: string; save?: string; delete?: string }>({});
@@ -78,7 +78,7 @@ export function EditDeck({ id, name, wordsADay, cards, counts }: Deck) {
             <FormError>{errors.delete}</FormError>
           </div>
         </form>
-        <DeckCards deckId={id} cards={cards} counts={counts} />
+        <DeckCards deckId={id} cards={cards} />
       </div>
     </main>
   );

@@ -196,7 +196,7 @@ function CardList({ cards, lang, edit, ...buttons }: RowsProps) {
             </div>
           ) : (
             <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0 leading-[1.35] wrap-anywhere"><span lang={lang} className="block text-row-word">{c.front}</span>{c.back}</div>
+              <div className="min-w-0 leading-[1.35] wrap-anywhere"><span lang={lang} className="block text-row-word">{c.front}</span>{c.back}{c.example && <span lang={lang} className="block text-[14px] text-muted">{c.example}</span>}</div>
               <StagePill stage={c.stage} />
             </div>
           )}
