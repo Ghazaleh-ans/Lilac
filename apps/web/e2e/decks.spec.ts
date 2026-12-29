@@ -183,12 +183,21 @@ test("a deck shows today's cards, its stages and the next reviews", async ({ pag
   await page.getByRole("link", { name: "All decks" }).click();
   await expect(page.getByRole("link", { name: "German 2 cards, 0 ready" })).toBeVisible();
 
-  // The first page on a device in another time zone changes to that day by itself.
+  // A device in another time zone changes the pages to its own day. If saving the zone fails, the next page tries again.
   // One of these two always has another date than UTC.
   const timezoneId = new Date().getUTCHours() < 11 ? "Pacific/Pago_Pago" : "Pacific/Kiritimati";
   const away = await (await browser.newContext({ timezoneId, storageState: await page.context().storageState() })).newPage();
+  const chartIn = (timeZone: string) => away.getByRole("img", { name: new RegExp(`^Today \\d, ${weekday(1, timeZone)} `) });
+  await away.route("**/api/auth/update-user", (route) => route.fulfill({ status: 500 }), { times: 1 });
+  const failed = away.waitForResponse("**/api/auth/update-user");
   await away.goto(address);
-  await expect(away.getByRole("img", { name: new RegExp(`^Today \\d, ${weekday(1, timezoneId)} `) })).toBeVisible();
+  await failed;
+  await expect(chartIn("UTC")).toBeVisible();
+  const saved = away.waitForResponse("**/api/auth/update-user");
+  await away.getByRole("link", { name: "Edit deck" }).click();
+  await saved;
+  await away.goBack();
+  await expect(chartIn(timezoneId)).toBeVisible();
 });
 
 test("a deck picked while the first card of a new deck is saved stays picked", async ({ page }) => {
