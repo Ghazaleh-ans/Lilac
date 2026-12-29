@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { AlertDialog, Dialog } from "radix-ui";
 import { Button } from "./button";
 import { DeckColorPicker, TextField, deckColor, deckNameError, type DeckColor } from "./forms";
+import { focusRing } from "./focus";
 import { LilacCluster } from "./flowers";
 
 const scrim = "fixed inset-0 z-10 grid place-items-center overflow-y-auto bg-overlay p-5";
@@ -144,5 +145,40 @@ function NewDeckContent({ onCreate, onOpenAutoFocus }: Pick<NewDeckDialogProps, 
         </form>
       )}
     </Dialog.Content>
+  );
+}
+
+export type StartStudyingProps = {
+  /** The decks with cards ready today, each with the address of its session. */
+  decks: { name: string; color: DeckColor; ready: number; href: string }[];
+};
+
+/** Starts the only deck's session straight away, and asks which one when there are more. Leave it out without any. */
+export function StartStudying({ decks }: StartStudyingProps) {
+  const look = { size: "xl", className: "max-wide:w-full" } as const;
+  if (decks.length === 1) return <Button asChild {...look}><Link href={decks[0].href}>Start studying</Link></Button>;
+  return (
+    <Dialog.Root>
+      <Dialog.Trigger asChild><Button {...look}>Start studying</Button></Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className={scrim}>
+          {/* Radix skips links and would focus Cancel, so this focuses the first deck. */}
+          <Dialog.Content aria-describedby={undefined} onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).querySelector("a")?.focus(); }} className={`${sheet} max-w-dialog gap-5 p-6 wide:p-8`}>
+            <Dialog.Title className="font-display text-title-dialog">Choose a deck</Dialog.Title>
+            <ul className="flex flex-col gap-2.5">
+              {decks.map((deck) => (
+                <li key={deck.href}>
+                  <Link href={deck.href} className={`flex min-h-15 items-center justify-between gap-4 rounded-lg px-5 py-3 text-on-deep ${deckColor[deck.color]} ${focusRing}`}>
+                    <span className="min-w-0 font-display text-title-card wrap-anywhere">{deck.name}</span>{" "}
+                    <span className="shrink-0 text-small text-on-deep-muted">{deck.ready} ready</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <Dialog.Close asChild><Button kind="outline" size="dialog">Cancel</Button></Dialog.Close>
+          </Dialog.Content>
+        </Dialog.Overlay>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
