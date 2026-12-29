@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useOptimistic, useState } from "react";
+import { startTransition, useOptimistic, useRef, useState } from "react";
 import { FormError, SelectField } from "../components";
 import { languageNames, languages, type Language } from "../texts/languages";
 import { useLanguage, useTexts } from "../texts/use-texts";
@@ -12,11 +12,13 @@ export function LanguageChoice() {
   const t = useTexts();
   const [language, setLanguage] = useOptimistic<string>(useLanguage()); // Goes back to the saved one when saving fails.
   const [failed, setFailed] = useState(false);
+  const choices = useRef(0);
   const choose = (next: string) => {
+    const choice = ++choices.current;
     setFailed(false);
     startTransition(async () => {
       setLanguage(next);
-      await chooseLanguage(next as Language).catch(() => setFailed(true));
+      await chooseLanguage(next as Language).catch(() => choice === choices.current && setFailed(true)); // Not for an older choice.
     });
   };
   return (

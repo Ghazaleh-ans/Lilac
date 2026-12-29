@@ -1,14 +1,9 @@
 "use client";
 
 import { startTransition, useOptimistic, useRef, useState } from "react";
-import { FormError, GoalPicker, ProfileCard } from "../../../components";
+import { FormError, GoalPicker } from "../../../components";
 import { useTexts } from "../../../texts/use-texts";
-import { saveDailyGoal, saveName } from "../actions";
-
-export function Details({ name, email }: { name: string; email: string }) {
-  const t = useTexts();
-  return <ProfileCard name={name} email={email} onSave={(next) => saveName(next).catch(() => t.accountErrors.notWorked)} />;
-}
+import { saveDailyGoal } from "../actions";
 
 export function DailyGoal({ saved }: { saved: number }) {
   const t = useTexts();

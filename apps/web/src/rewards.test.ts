@@ -8,7 +8,7 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import { rateCard } from "./cards.ts";
 import { cards, studyDays, user } from "./db/schema.ts";
 import { addDeck, deleteDeck, updateDeck } from "./decks.ts";
-import { updateDailyGoal, updateLanguage, updateName } from "./profile.ts";
+import { adoptLanguage, updateDailyGoal, updateLanguage, updateName } from "./profile.ts";
 import { getHome, levelFor } from "./rewards.ts";
 
 const db = drizzle();
@@ -108,7 +108,10 @@ test("a language is saved, and an unknown one is refused", async () => {
   const { id } = await person();
   const saved = async () => (await db.select({ language: user.language }).from(user).where(eq(user.id, id)))[0].language;
   assert.equal(await saved(), null);
+  await adoptLanguage(id, "de", db);
+  assert.equal(await saved(), "de");
   await updateLanguage(id, "pt-BR", db);
+  await adoptLanguage(id, "de", db); // Never over a saved one.
   for (const wrong of ["", "xx", "pt", "DE"]) await assert.rejects(updateLanguage(id, wrong as "de", db));
   assert.equal(await saved(), "pt-BR");
 });

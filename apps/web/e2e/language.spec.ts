@@ -70,9 +70,27 @@ test("the language changes on Profile, with the days, and decks and cards stay a
   await expect(page.getByText("That didn't work.")).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Language" })).toHaveText("English");
   await page.unroute("**/profile");
+
+  // A message that's already there changes too, and an older choice that fails late shows no error.
+  await page.getByRole("button", { name: "Edit name" }).click();
+  await page.getByRole("textbox", { name: "Name" }).fill("");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Enter a name first.")).toBeVisible();
+  let fail = () => {};
+  await page.route("**/profile", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await new Promise<void>((go) => (fail = go));
+    await route.abort();
+  }, { times: 1 });
+  const german = page.waitForRequest((r) => r.method() === "POST");
+  await choose(page, "Language", "Deutsch");
+  await german;
   await choose(page, "Language", "Português (Brasil)");
+  fail();
   await expect(page.getByRole("heading", { name: "Seu progresso" })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Idioma" })).toHaveText("Português (Brasil)");
+  await expect(page.getByText("Digite um nome primeiro.")).toBeVisible();
+  await expect(page.getByText("Não deu certo.")).toBeHidden();
   await expect(html(page)).toHaveAttribute("lang", "pt-BR");
 
   await page.getByRole("link", { name: "Início" }).click();

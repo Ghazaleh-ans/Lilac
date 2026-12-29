@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import * as z from "zod";
 import { getDeviceLanguage } from "../current-language";
 import { getUser, requireUser } from "../current-user";
-import { updateLanguage } from "../profile";
+import { adoptLanguage, updateLanguage } from "../profile";
 import { languageCookie, languages, type Language } from "../texts/languages";
 
 async function keepOnDevice(language: Language) {
@@ -24,5 +24,5 @@ export async function matchLanguage() {
   const { id, language } = await requireUser();
   if (language) return keepOnDevice(language);
   const chosen = await getDeviceLanguage();
-  if (chosen) await updateLanguage(id, chosen);
+  if (chosen) await adoptLanguage(id, chosen);
 }

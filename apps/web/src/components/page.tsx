@@ -42,30 +42,30 @@ const colors = ["fill-stage-hard", "fill-stage-tricky", "fill-stage-good", "fill
 export type ProfileCardProps = {
   name: string;
   email: string;
-  /** Saves the name, and gives back what went wrong, if anything. */
-  onSave: (name: string) => Promise<string | void>;
+  /** Saves the name. */
+  onSave: (name: string) => Promise<void>;
 };
 
 export function ProfileCard({ name, email, onSave }: ProfileCardProps) {
   const t = useTexts();
   const [draft, setDraft] = useState<string | null>(null);
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState<"noName" | "longName" | "nameSaved" | "notWorked">();
   const [saving, setSaving] = useState(false);
   // After an edit, "Edit name" gets the focus back.
   const [edited, setEdited] = useState(false);
-  const stop = () => { setDraft(null); setNote(""); };
+  const stop = () => { setDraft(null); setNote(undefined); };
   async function save(event: FormEvent) {
     event.preventDefault();
     const next = (draft ?? "").trim();
-    if (!next) return setNote(t.profile.noName);
-    if (next.length > 40) return setNote(t.profile.longName); // A name from Google can be longer.
-    setNote("");
+    if (!next) return setNote("noName");
+    if (next.length > 40) return setNote("longName"); // A name from Google can be longer.
+    setNote(undefined);
     setSaving(true);
-    const problem = await onSave(next);
+    const saved = await onSave(next).then(() => true, () => false);
     setSaving(false);
-    if (problem) return setNote(problem);
+    if (!saved) return setNote("notWorked");
     setDraft(null);
-    setNote(t.profile.nameSaved);
+    setNote("nameSaved");
   }
   return (
     <section aria-label={t.profile.details} data-ground="dark" className="flex w-full flex-col items-center justify-center gap-5 rounded-3xl bg-deep px-5 pt-7 pb-4 text-center text-on-deep wide:max-w-[380px] wide:px-8 wide:pt-10 wide:pb-6">
@@ -80,18 +80,18 @@ export function ProfileCard({ name, email, onSave }: ProfileCardProps) {
             <h1 className="font-display text-title-name text-balance wrap-anywhere">{name}</h1>
             <p className="wrap-anywhere text-on-deep-muted">{email}</p>
           </div>
-          <Button kind="outline-on-dark" autoFocus={edited} onClick={() => { setDraft(name); setNote(""); setEdited(true); }}>{t.profile.editName}</Button>
+          <Button kind="outline-on-dark" autoFocus={edited} onClick={() => { setDraft(name); setNote(undefined); setEdited(true); }}>{t.profile.editName}</Button>
         </>
       ) : (
         <form onSubmit={save} onKeyDown={(e) => e.key === "Escape" && !e.nativeEvent.isComposing && !saving && stop()} className="flex w-full max-w-80 flex-col gap-3.5 text-left">
-          <TextField label={t.name} large autoFocus autoComplete="name" maxLength={40} value={draft} readOnly={saving} onChange={(e) => { setDraft(e.target.value); setNote(""); }} />
+          <TextField label={t.name} large autoFocus autoComplete="name" maxLength={40} value={draft} readOnly={saving} onChange={(e) => { setDraft(e.target.value); setNote(undefined); }} />
           <div className="grid grid-cols-2 gap-2.5">
             <Button type="submit" size="md" loading={saving}>{t.save}</Button>
             <Button kind="outline-on-dark" disabled={saving} onClick={stop}>{t.cancel}</Button>
           </div>
         </form>
       )}
-      <p role="status" className="min-h-6 font-semibold text-on-deep-muted">{note}</p>
+      <p role="status" className="min-h-6 font-semibold text-on-deep-muted">{note && { ...t.profile, notWorked: t.accountErrors.notWorked }[note]}</p>
     </section>
   );
 }
