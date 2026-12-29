@@ -150,10 +150,10 @@ test("study a deck to the end with only the keyboard", async ({ page }) => {
   await expect(page.getByText("1 of 2 words are Good or Easy")).toBeVisible();
 });
 
-/** Rates the cards of the open session, one by one. */
-async function rateAll(page: Page, ratings: string[]) {
+/** Rates cards of the open session, one by one. */
+async function rateAll(page: Page, ratings: string[], left = ratings.length) {
   for (const [i, name] of ratings.entries()) {
-    await expect(page.getByText(`${ratings.length - i} ${ratings.length - i === 1 ? "card" : "cards"} left`)).toBeVisible();
+    await expect(page.getByText(`${left - i} ${left - i === 1 ? "card" : "cards"} left`)).toBeVisible();
     await page.getByRole("button", { name: "Show answer" }).click();
     await page.getByRole("button", { name }).click();
   }
@@ -252,6 +252,26 @@ test("a rating that isn't saved can be tried again, and one from another tab cou
   await expect(other.getByText("1 of 2 words are Good or Easy")).toBeVisible();
 });
 
+test("a last card deleted in another tab isn't in the results, also when they load at the second try", async ({ page }) => {
+  await openDeck(page, [door, gate]);
+  await page.getByRole("link", { name: "Study 2 cards" }).click();
+  await rateAll(page, ["Good"], 2);
+  await expect(page.getByRole("article")).toContainText("das Tor");
+  const other = await page.context().newPage();
+  await other.goto(page.url().replace(/study$/, "edit"));
+  await other.getByRole("button", { name: "Delete das Tor" }).click();
+  await expect(other.getByRole("button", { name: /^Undo/ })).toBeVisible();
+
+  let posts = 0;
+  await page.route("**/study", (route) => (route.request().method() === "POST" && ++posts > 1 ? route.abort() : route.continue()));
+  await rateAll(page, ["Easy"]);
+  await expect(page.getByText("Your ratings are saved, but your results didn't load.")).toBeVisible();
+  await page.unroute("**/study");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await page.getByRole("button", { name: "See your results" }).click();
+  await expect(page.getByRole("main")).toContainText("How your 1 card ended up0Hard0Tricky1Good0Easy");
+});
+
 test("a rating that was saved without an answer counts when it's tried again", async ({ page }) => {
   await openDeck(page, [door, gate]);
   await page.getByRole("link", { name: "Study 2 cards" }).click();
@@ -275,9 +295,10 @@ test("a rating that was saved without an answer counts when it's tried again", a
   await page.route("**/study", (route) => (route.request().method() === "POST" && ++posts > 1 ? route.abort() : route.continue()));
   await page.getByRole("button", { name: "Show answer" }).click();
   await page.getByRole("button", { name: "Easy" }).click();
-  await expect(page.getByText("We can't tell if your rating was saved.")).toBeVisible();
+  await expect(page.getByText("Your ratings are saved, but your results didn't load.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeFocused();
   await page.unroute("**/study");
-  await page.getByRole("button", { name: "Try again" }).click();
+  await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "See your results" }).click();
   await expect(page.getByRole("main")).toContainText("How your 2 cards ended up0Hard0Tricky1Good1Easy");
 });

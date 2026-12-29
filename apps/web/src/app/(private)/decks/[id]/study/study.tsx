@@ -29,13 +29,20 @@ export function Study({ deck, timeZone }: StudyProps) {
   const deckHref = `/decks/${deck.id}`;
   const card = cards[finished];
   if (!card) {
-    if (!progress) return <SessionOver name={deck.name} deckHref={deckHref} />;
+    if (!progress) return <SessionOver name={deck.name} deckHref={deckHref} onRetry={finished ? loadResults : undefined} loading={saving} />;
     // Cards can be left, such as ones added in another tab.
     if (!seen && progress.decks.some((d) => d.id === deck.id && !d.ready)) {
       const [title, text] = bloomMessage(progress.today);
       return <main><Bloom deck={deck.name} title={title} onResults={() => setSeen(true)}>{text}</Bloom></main>;
     }
     return <Results cards={cards.map((c) => c.stage)} progress={progress} />;
+  }
+
+  // Apart from the ratings, which are already saved when this fails.
+  async function loadResults() {
+    setSaving(true);
+    setProgress(await getProgress().catch(() => undefined));
+    setSaving(false);
   }
 
   async function rate(rating: Stage) {
@@ -47,8 +54,8 @@ export function Study({ deck, timeZone }: StudyProps) {
       const saved = counts ? rating : failed;
       const rated = saved ? finished + 1 : finished;
       const nextCards = saved ? cards.map((c) => (c === card ? { ...c, stage: saved } : c)) : cards.filter((c) => c !== card);
-      // Before the card goes away, so "Try again" also works when only this fails.
-      if (rated && rated === nextCards.length) setProgress(await getProgress());
+      // Before the card goes away, so the results follow it straight away.
+      if (rated && rated === nextCards.length) await loadResults();
       setCards(nextCards);
       setFinished(rated);
       setSkipped(!saved);
@@ -90,15 +97,17 @@ export function Study({ deck, timeZone }: StudyProps) {
 // Outside the components, so React calls it only when the page appears.
 const focus = (link: HTMLAnchorElement | null) => link?.focus();
 
-/** For a session without any card to rate. */
-function SessionOver({ name, deckHref }: { name: string; deckHref: string }) {
+/** For a session without any card to rate, and with onRetry for one whose results didn't load. */
+function SessionOver({ name, deckHref, onRetry, loading }: { name: string; deckHref: string; onRetry?: () => void; loading: boolean }) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 py-8 text-center">
       <div role="status" className="flex max-w-[420px] flex-col gap-4">
         <h1 className="font-display text-title-name">No cards left</h1>
         <p className="wrap-anywhere">You&apos;re done with “{name}” for now.</p>
+        {onRetry && <p>Your ratings are saved, but your results didn&apos;t load. Check your connection and try again.</p>}
       </div>
-      <Button asChild className="mt-2"><Link ref={focus} href={deckHref}>Back to deck</Link></Button>
+      {onRetry && <Button autoFocus className="mt-2" loading={loading} onClick={onRetry}>Try again</Button>}
+      <Button asChild kind={onRetry ? "outline" : "main"} className="mt-2"><Link ref={onRetry ? undefined : focus} href={deckHref}>Back to deck</Link></Button>
     </main>
   );
 }
