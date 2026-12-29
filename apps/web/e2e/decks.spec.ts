@@ -161,7 +161,9 @@ test("a deck shows today's cards, its stages and the next reviews", async ({ pag
   await page.getByRole("link", { name: "Study 1 card" }).click();
   await page.getByRole("button", { name: "Show answer" }).click();
   await page.getByRole("button", { name: "Good 2 days" }).click();
-  await page.getByRole("link", { name: "Back to deck" }).click();
+  await page.getByRole("button", { name: "See your results" }).click();
+  await page.getByRole("link", { name: "Back to decks" }).click();
+  await page.getByRole("link", { name: "German 2 cards, 0 ready" }).click();
   await expect(page.getByText("1 of 2 words are Good or Easy")).toBeVisible();
   await expect(today).toContainText("1 of 1words practiced todayFinished for today");
   await expect(page.getByRole("link", { name: /^Study/ })).toHaveCount(0);

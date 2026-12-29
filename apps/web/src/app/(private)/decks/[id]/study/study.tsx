@@ -1,17 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { getStudyCards } from "../../../../../cards";
-import { Button, Flashcard, Notice, RatingButtons, SessionTrack, StudyHeader, studyWordId, type Stage } from "../../../../../components";
+import { Bloom, Button, Flashcard, Notice, RatingButtons, SessionResult, SessionTrack, StudyHeader, bloomMessage, dailyPetals, stages, studyWordId, type Stage, type StageCounts } from "../../../../../components";
 import { nextReview } from "../../../../../schedule";
-import { saveRating } from "../../../actions";
+import { getProgress, saveRating } from "../../../actions";
 
 type StudyProps = {
   deck: NonNullable<Awaited<ReturnType<typeof getStudyCards>>>;
   /** The one the server uses, so the buttons show the same days. */
   timeZone: string;
 };
+
+type Progress = Awaited<ReturnType<typeof getProgress>>;
 
 const dayCount = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
@@ -22,9 +24,19 @@ export function Study({ deck, timeZone }: StudyProps) {
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState<Stage>(); // The rating that wasn't saved.
   const [skipped, setSkipped] = useState(false);
+  const [progress, setProgress] = useState<Progress>(); // Only after the last card.
+  const [seen, setSeen] = useState(false); // The message, before the results.
   const deckHref = `/decks/${deck.id}`;
   const card = cards[finished];
-  if (!card) return <SessionOver name={deck.name} deckHref={deckHref} />;
+  if (!card) {
+    if (!progress) return <SessionOver name={deck.name} deckHref={deckHref} />;
+    // Cards can be left, such as ones added in another tab.
+    if (!seen && progress.decks.some((d) => d.id === deck.id && !d.ready)) {
+      const [title, text] = bloomMessage(progress.today);
+      return <main><Bloom deck={deck.name} title={title} onResults={() => setSeen(true)}>{text}</Bloom></main>;
+    }
+    return <Results cards={cards.map((c) => c.stage)} progress={progress} />;
+  }
 
   async function rate(rating: Stage) {
     if (saving) return;
@@ -33,8 +45,12 @@ export function Study({ deck, timeZone }: StudyProps) {
       const counts = await saveRating(card.id, card.lastReviewedOn, rating);
       // shortcut: a refusal after a failed try means that try was saved and only its answer got lost. It's wrong if another tab rated the card, but only on this page, because the server counts each rating once. Give each try an id if this page's XP has to be exact.
       const saved = counts ? rating : failed;
-      setCards(saved ? cards.map((c) => (c === card ? { ...c, stage: saved } : c)) : cards.filter((c) => c !== card));
-      if (saved) setFinished(finished + 1);
+      const rated = saved ? finished + 1 : finished;
+      const nextCards = saved ? cards.map((c) => (c === card ? { ...c, stage: saved } : c)) : cards.filter((c) => c !== card);
+      // Before the card goes away, so "Try again" also works when only this fails.
+      if (rated && rated === nextCards.length) setProgress(await getProgress());
+      setCards(nextCards);
+      setFinished(rated);
       setSkipped(!saved);
       setFailed(undefined);
       setShownOn(undefined);
@@ -71,16 +87,39 @@ export function Study({ deck, timeZone }: StudyProps) {
   );
 }
 
+// Outside the components, so React calls it only when the page appears.
+const focus = (link: HTMLAnchorElement | null) => link?.focus();
+
+/** For a session without any card to rate. */
 function SessionOver({ name, deckHref }: { name: string; deckHref: string }) {
-  const link = useRef<HTMLAnchorElement>(null);
-  useEffect(() => link.current?.focus(), []);
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 py-8 text-center">
       <div role="status" className="flex max-w-[420px] flex-col gap-4">
         <h1 className="font-display text-title-name">No cards left</h1>
         <p className="wrap-anywhere">You&apos;re done with “{name}” for now.</p>
       </div>
-      <Button asChild className="mt-2"><Link ref={link} href={deckHref}>Back to deck</Link></Button>
+      <Button asChild className="mt-2"><Link ref={focus} href={deckHref}>Back to deck</Link></Button>
+    </main>
+  );
+}
+
+const petalsOpen = ["no petals are", "one petal is", "two petals are", "three petals are", "all four petals are"];
+
+function Results({ cards, progress }: { cards: Stage[]; progress: Progress }) {
+  const { level, xp, needed, done, goal, streak } = progress;
+  return (
+    <main data-ground="dark" className="flex min-h-dvh items-center justify-center bg-action px-5 py-8 text-on-deep wide:px-14 wide:py-12">
+      <div className="flex w-full max-w-[600px] flex-col gap-7">
+        <div id="results" className="flex flex-col gap-7">
+          <SessionResult asTitle counts={stages.map((stage) => cards.filter((c) => c === stage).length) as StageCounts} />
+          <ul className="flex flex-col gap-2 text-[17px]">
+            <li><strong>+{cards.length * 5} XP</strong>, {needed - xp} to go until level {level + 1}</li>
+            {goal > 0 && <li><strong>{done} of {goal}</strong> cards today, so {petalsOpen[dailyPetals(done, goal)]} open</li>}
+            <li><strong>{dayCount(streak)}</strong> in a row</li>
+          </ul>
+        </div>
+        <Button asChild kind="on-action"><Link ref={focus} aria-describedby="results" href="/">Back to decks</Link></Button>
+      </div>
     </main>
   );
 }

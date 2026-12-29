@@ -1,4 +1,15 @@
-// Where the flowers go when a deck is finished for the day.
+// What you see when a deck is finished for the day: the message, and where the flowers go.
+const messages = [
+  ["Look what you grew today", "A few words a day doesn't feel like much. Give it a season and it's a garden."],
+  ["You came back, and it shows", "Some of those words were stubborn. You stayed with them anyway."],
+  ["One day you'll just say it", "The words you practiced today will come to you mid-sentence, before you go looking for them."],
+  ["Today is in full bloom", "You did what you set out to do. Rest now, and let the words settle in."],
+  ["Small days grow big things", "Nobody sees a lilac open. Then one morning the whole street can smell it."],
+];
+
+/** The title and the line under it for a day like 2027-01-31. Each day has the next one. */
+export const bloomMessage = (day: string) => messages[(Date.parse(day) / 86_400_000) % messages.length];
+
 const outer = ["fill-accent", "fill-action", "fill-deck-berry", "fill-accent", "fill-stage-hard"];
 const middle = ["fill-stage-good", "fill-stage-hard", "fill-accent", "fill-surface", "fill-action"];
 const inner = ["fill-surface", "fill-stage-good", "fill-stage-tricky", "fill-stage-easy"];

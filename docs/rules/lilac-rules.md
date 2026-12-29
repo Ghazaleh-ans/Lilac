@@ -145,7 +145,8 @@ A card rated Hard comes back the next day. That one review uses its own numbers,
 - **Streak:** rating at least one card adds the day to your streak. A day with cards where you rate none ends it. A day with no cards leaves it as it is. Home shows 0 days as soon as a day with cards was missed. If you delete the cards after a missed day, Lilac can't see that the day had cards, so the streak goes on.
 - **This week:** Home shows a flower for each day from Monday to Sunday, with the petals that the day opened.
 - **Lucky flower:** 8 cards in a row without a Hard, in one session, earns a five-petal flower.
-- **Finishing a deck for the day:** you see one of five messages, a different one each day, and then your results.
+- **Finishing a deck for the day:** when you rate the last card and the deck has none left for today, you see one of five messages. It's the same for all decks, and the next day has another one.
+- **Results:** a session that reaches its last card ends with your results: how its cards ended up, the XP you earned, the XP left until the next level, today's goal and your days in a row. Leaving earlier shows neither the message nor the results.
 
 ### Levels
 

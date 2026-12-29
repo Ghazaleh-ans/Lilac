@@ -5,6 +5,7 @@ import type { DeckColor, Stage } from "../../components";
 import { addCard, deleteCard, importCards, listFronts, rateCard, restoreCard, updateCard, type NewCard, type SavedCard } from "../../cards";
 import { requireUser } from "../../current-user";
 import { addDeck, deleteDeck, updateDeck } from "../../decks";
+import { getHome } from "../../rewards";
 
 /** Gives back the new deck's address. */
 export async function createDeck(name: string, color: DeckColor) {
@@ -62,6 +63,12 @@ export async function saveRating(cardId: string, lastReviewedOn: string | null, 
   const counts = await rateCard(id, { id: cardId, lastReviewedOn }, rating);
   refresh(); // So going back shows the new numbers on the deck's page.
   return counts;
+}
+
+/** The numbers of Home, for the end of a session. */
+export async function getProgress() {
+  const { id } = await requireUser();
+  return getHome(id);
 }
 
 export async function saveDeck(deckId: string, name: string, wordsADay: number) {
