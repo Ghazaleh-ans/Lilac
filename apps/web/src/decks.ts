@@ -1,9 +1,9 @@
-import { and, count, desc, eq, getTableColumns, sql } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns, sql, type SQL } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as z from "zod";
 import type { StageCounts } from "./components/florets.ts";
 import { db } from "./db/index.ts";
-import { cards, decks, stage } from "./db/schema.ts";
+import { cards, decks, stage, user } from "./db/schema.ts";
 
 // The tests use these functions with their own database.
 export type Database = PgDatabase<PgQueryResultHKT>;
@@ -24,26 +24,47 @@ export async function addDeck(userId: string, deck: z.input<typeof newDeck>, dat
 const inStages = stage.enumValues.map((s) => sql`count(*) filter (where ${cards.stage} = ${s})`);
 const counts = sql<StageCounts>`array[${sql.join(inStages, sql`, `)}]::int[]`;
 
-/** This person's decks, the newest first, each with its number of Hard, Tricky, Good and Easy cards. */
-export function listDecks(userId: string, database: Database = db) {
+/** A deck's cards for today: the date at this moment in the user's time zone. Needs a join with user. */
+function cardsForToday(now: Date) {
+  const today = sql`timezone(${user.timeZone}, ${now.toISOString()}::timestamptz)::date`;
+  // Counts the id, because an empty deck still has one row, without a card.
+  const cardsWith = (what: SQL) => sql<number>`count(${cards.id}) filter (where ${what})::int`;
+  const practiced = cardsWith(sql`${cards.lastReviewedOn} = ${today}`);
+  const due = cardsWith(sql`${cards.dueOn} <= ${today}`);
+  const unseen = cardsWith(sql`${cards.lastReviewedOn} is null`);
+  const nextDays = [1, 2, 3, 4, 5, 6].map((days) => cardsWith(sql`${cards.dueOn} = ${today} + ${days}::int`));
+  return {
+    today: sql<string>`${today}::text`,
+    practiced,
+    /** Still to do today: every due card, and the new ones that fit. */
+    ready: sql<number>`${due} + least(${unseen}, greatest(0, ${decks.wordsADay} - ${practiced} - ${due}))`,
+    /** Reviews on each of the six days after today. */
+    nextReviews: sql<number[]>`array[${sql.join(nextDays, sql`, `)}]`,
+  };
+}
+
+/** This person's decks, the newest first, each with its cards ready today and its number of Hard, Tricky, Good and Easy cards. */
+export function listDecks(userId: string, database: Database = db, now = new Date()) {
   return database
-    .select({ id: decks.id, name: decks.name, color: decks.color, counts })
+    .select({ id: decks.id, name: decks.name, color: decks.color, counts, ready: cardsForToday(now).ready })
     .from(decks)
+    .innerJoin(user, eq(user.id, decks.userId))
     .leftJoin(cards, eq(cards.deckId, decks.id))
     .where(eq(decks.userId, userId))
-    .groupBy(decks.id)
+    .groupBy(decks.id, user.id)
     .orderBy(desc(decks.createdAt));
 }
 
-/** The deck with its number of cards, in all and in each stage, or undefined when it doesn't exist or belongs to someone else. */
-export async function getDeck(userId: string, id: string, database: Database = db) {
+/** The deck with its cards for today and its number of cards, in all and in each stage, or undefined when it doesn't exist or belongs to someone else. */
+export async function getDeck(userId: string, id: string, database: Database = db, now = new Date()) {
   if (!z.uuid().safeParse(id).success) return; // Postgres raises an error for anything else.
   const [deck] = await database
-    .select({ ...getTableColumns(decks), cards: count(cards.id), counts })
+    .select({ ...getTableColumns(decks), cards: count(cards.id), counts, ...cardsForToday(now) })
     .from(decks)
+    .innerJoin(user, eq(user.id, decks.userId))
     .leftJoin(cards, eq(cards.deckId, decks.id))
     .where(ownDeck(userId, id))
-    .groupBy(decks.id);
+    .groupBy(decks.id, user.id);
   return deck;
 }
 

@@ -15,8 +15,8 @@ export type DeckCardProps = {
   href: string;
   /** How many cards are Hard, Tricky, Good and Easy. */
   counts: StageCounts;
-  /** Cards ready today. Without it, the card shows only how many there are. */
-  ready?: number;
+  /** Cards ready today. */
+  ready: number;
   seed?: number;
 };
 
@@ -28,7 +28,7 @@ export function DeckCard({ name, color, href, counts, ready, seed }: DeckCardPro
       <div className="min-w-0">
         <h3 className="mb-1.5 font-display text-title-card text-balance wrap-anywhere">{name}</h3>
         <p className="text-small text-on-deep-muted">
-          {cardCount(all)}{(!all || ready !== undefined) && <>, <strong className="text-on-deep">{all ? `${ready} ready` : "add some"}</strong></>}
+          {cardCount(all)}, <strong className="text-on-deep">{all ? `${ready} ready` : "add some"}</strong>
           {all > 0 && <VisuallyHidden.Root>: {stages.map((stage, i) => `${counts[i]} ${stageName[stage]}`).join(", ")}</VisuallyHidden.Root>}
         </p>
       </div>

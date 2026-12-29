@@ -15,7 +15,7 @@ Lilac is still being built, so most of the design isn't in the app yet.
 **What works now**
 
 - You can sign up, log in and log out with an email and a password, or with Google if you add your own keys. Lilac sends you links to confirm your email and to set a new password.
-- You can create a deck, find it on Home, open its page and add cards one by one or from a CSV file. You can change its name and its words a day, or delete it. You can't study it yet.
+- You can create a deck, find it on Home, open its page and add cards one by one or from a CSV file. You can change its name and its words a day, or delete it. Its page shows how many cards are waiting today, the reviews of the next days and how many words you know. You can't study it yet.
 - One command starts the app and its database with Docker.
 - The [database](docs/database/lilac-schema.md) is designed and tested. The app doesn't save study days yet.
 
