@@ -261,15 +261,15 @@ export function StageFilter({ counts, value, onValueChange }: StageFilterProps) 
   );
 }
 
-export type CsvDropZoneProps = { onFile: (file: File) => void };
+export type CsvDropZoneProps = { onFile: (file: File) => void; autoFocus?: boolean };
 
-export function CsvDropZone({ onFile }: CsvDropZoneProps) {
+export function CsvDropZone({ onFile, autoFocus }: CsvDropZoneProps) {
   return (
     <div className="relative flex min-h-[280px] flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-accent bg-mist px-6 py-8 text-center text-ink has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-focus-ring">
       <UploadIcon size={48} width={1.75} className="text-accent" />
       <p className="font-display text-title-section">Drop your CSV here</p>
       <p>or click to choose a file. One card per line: front, back, example.</p>
-      <input type="file" accept=".csv,.tsv,.txt,text/csv" aria-label="Choose a CSV file" className="absolute inset-0 size-full cursor-pointer opacity-0" onChange={(e) => { const file = e.target.files?.[0]; if (file) onFile(file); e.target.value = ""; }} />
+      <input type="file" autoFocus={autoFocus} accept=".csv,.tsv,.txt,text/csv" aria-label="Choose a CSV file" className="absolute inset-0 size-full cursor-pointer opacity-0" onChange={(e) => { const file = e.target.files?.[0]; if (file) onFile(file); e.target.value = ""; }} />
     </div>
   );
 }

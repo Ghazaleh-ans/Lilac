@@ -1,5 +1,6 @@
 import { and, asc, DrizzleQueryError, eq, getTableColumns, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import * as z from "zod";
+import { cardProblem, maxLines } from "./csv.ts";
 import { db } from "./db/index.ts";
 import { cards, decks, stage, user } from "./db/schema.ts";
 import { addDeck, getDeck, todayAt, type Database } from "./decks.ts";
@@ -16,17 +17,19 @@ const deletedCard = newCard.extend({
 
 export type NewCard = z.input<typeof newCard>;
 export type SavedCard = typeof cards.$inferSelect;
+type DeckChoice = { id: string } | { name: string };
 type Errors = { front?: string; form?: string };
 type Added = { id: string; deckId: string } | { errors: Errors };
 
+const noDeck = { errors: { form: "We can't find this deck. Choose another one." } };
 const taken: Errors = { front: "This front is already in the deck." };
 // 23505 is a broken unique rule. The only one that these queries can break is the front's.
 const isTaken = (error: unknown) => error instanceof DrizzleQueryError && (error.cause as { code?: string }).code === "23505";
 
-function wrongWords({ front, back }: z.output<typeof newCard>): Errors | undefined {
-  if (!front || !back) return { form: "Fill in the front and the back first." };
-  // Whole characters, as the database counts them. An emoji has a .length of 2 or more.
-  if ([...front].length > 500) return { front: "Use at most 500 characters." };
+function wrongWords(card: z.output<typeof newCard>): Errors | undefined {
+  const problem = cardProblem(card);
+  if (problem === "too-long") return { front: "Use at most 500 characters." };
+  if (problem) return { form: "Fill in the front and the back first." };
 }
 
 const inOwnDeck = (userId: string, database: Database) =>
@@ -37,19 +40,41 @@ export function listCards(userId: string, deckId: string, database: Database = d
   return database.select().from(cards).where(and(eq(cards.deckId, deckId), inOwnDeck(userId, database))).orderBy(asc(cards.stage), asc(cards.addedOrder));
 }
 
+/** The fronts of a deck, or none when it belongs to someone else. */
+export async function listFronts(userId: string, deckId: string, database: Database = db) {
+  const found = await database.select({ front: cards.front }).from(cards).where(and(eq(cards.deckId, deckId), inOwnDeck(userId, database)));
+  return found.map((card) => card.front);
+}
+
+/** Saves the cards in this order, without the fronts that the deck already has. Undefined when the deck doesn't exist or belongs to someone else. */
+function insertCards(userId: string, deck: DeckChoice, newCards: z.output<typeof newCard>[], database: Database) {
+  // Together, so cards that fail don't leave an empty new deck behind.
+  return database.transaction(async (tx) => {
+    const deckId = "id" in deck ? (await getDeck(userId, deck.id, tx))?.id : await addDeck(userId, { name: deck.name, color: "purple" }, tx);
+    if (!deckId) return;
+    const saved = await tx.insert(cards).values(newCards.map((words) => ({ deckId, ...words })))
+      .onConflictDoNothing({ target: [cards.deckId, cards.front] }).returning({ id: cards.id });
+    return { deckId, saved };
+  });
+}
+
 /** Adds the card to one of this person's decks, or to a new one with that name. */
-export async function addCard(userId: string, deck: { id: string } | { name: string }, card: NewCard, database: Database = db): Promise<Added> {
+export async function addCard(userId: string, deck: DeckChoice, card: NewCard, database: Database = db): Promise<Added> {
   const words = newCard.parse(card);
   const errors = wrongWords(words);
   if (errors) return { errors };
-  // Together, so a card that fails doesn't leave an empty new deck behind.
-  return database.transaction(async (tx) => {
-    const deckId = "id" in deck ? (await getDeck(userId, deck.id, tx))?.id : await addDeck(userId, { name: deck.name, color: "purple" }, tx);
-    if (!deckId) return { errors: { form: "We can't find this deck. Choose another one." } };
-    const [added] = await tx.insert(cards).values({ deckId, ...words })
-      .onConflictDoNothing({ target: [cards.deckId, cards.front] }).returning({ id: cards.id, deckId: cards.deckId });
-    return added ?? { errors: taken };
-  });
+  const added = await insertCards(userId, deck, [words], database);
+  if (!added) return noDeck;
+  const [saved] = added.saved;
+  return saved ? { id: saved.id, deckId: added.deckId } : { errors: taken };
+}
+
+/** Adds the good cards all together and in this order, and skips the others. Gives back how many were saved. */
+export async function importCards(userId: string, deck: DeckChoice, lines: NewCard[], database: Database = db) {
+  const good = z.array(newCard).max(maxLines).parse(lines).filter((card) => !cardProblem(card));
+  if (!good.length) return { errors: { form: "No line has a card to import." } };
+  const added = await insertCards(userId, deck, good, database);
+  return added ? { deckId: added.deckId, saved: added.saved.length } : noDeck;
 }
 
 /** Changes only what's written on the card, so its stage and next review stay. Gives back what to fix, if anything. */

@@ -32,7 +32,7 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
             </div>
           </div>
         ) : (
-          <div className="flex-1"><EmptyDeck addHref={addHref} /></div>
+          <div className="flex-1"><EmptyDeck addHref={addHref} importHref={`${addHref}?tab=csv`} /></div>
         )}
       </div>
     </main>

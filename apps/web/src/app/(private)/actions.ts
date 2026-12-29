@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import type { DeckColor, Stage } from "../../components";
-import { addCard, deleteCard, rateCard, restoreCard, updateCard, type NewCard, type SavedCard } from "../../cards";
+import { addCard, deleteCard, importCards, listFronts, rateCard, restoreCard, updateCard, type NewCard, type SavedCard } from "../../cards";
 import { requireUser } from "../../current-user";
 import { addDeck, deleteDeck, updateDeck } from "../../decks";
 
@@ -19,6 +19,19 @@ export async function createCard(deck: { id: string } | { name: string }, card: 
   const added = await addCard(id, deck, card);
   if (!("errors" in added)) refresh(); // So the deck list has a new deck, and going back shows the new number of cards.
   return added;
+}
+
+/** So Import a CSV can say which lines are already in the deck. */
+export async function getFronts(deckId: string) {
+  const { id } = await requireUser();
+  return listFronts(id, deckId);
+}
+
+export async function createCards(deck: { id: string } | { name: string }, lines: NewCard[]) {
+  const { id } = await requireUser();
+  const imported = await importCards(id, deck, lines);
+  if (!("errors" in imported)) refresh(); // As for one card.
+  return imported;
 }
 
 export async function saveCard(cardId: string, card: NewCard) {

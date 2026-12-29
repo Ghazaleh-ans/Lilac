@@ -239,14 +239,18 @@ export function AddedCards({ cards, onUndo, undoing }: AddedCardsProps) {
 }
 
 export type ImportTableProps = {
-  rows: { front: string; back: string; example?: string; result: "ready" | "in-deck" | "no-front" | "no-back" }[];
+  rows: { front: string; back: string; example?: string; result: keyof typeof results }[];
   onImport: () => void;
   loading?: boolean;
+  /** How many cards were saved, once the import is done. */
+  imported?: number;
+  /** Shows "Study them now" after an import that saved cards. */
+  studyHref?: string;
 };
 
-const results = { ready: "Ready", "in-deck": "Already in deck", "no-front": "Front is empty", "no-back": "Back is empty" };
+const results = { ready: "Ready", "in-deck": "Already in deck", "no-front": "Front is empty", "no-back": "Back is empty", "too-long": "Front is too long" };
 
-export function ImportTable({ rows, onImport, loading }: ImportTableProps) {
+export function ImportTable({ rows, onImport, loading, imported, studyHref }: ImportTableProps) {
   const ready = rows.filter((r) => r.result === "ready").length;
   const skipped = rows.length - ready;
   return (
@@ -262,7 +266,7 @@ export function ImportTable({ rows, onImport, loading }: ImportTableProps) {
         </thead>
         <tbody>
           {rows.map((r, i) => {
-            const bad = r.result === "no-front" || r.result === "no-back";
+            const bad = r.result !== "ready" && r.result !== "in-deck";
             return (
               <tr key={i} className={bad ? "bg-error-soft" : r.result === "in-deck" ? "bg-skipped text-muted" : ""}>
                 <th scope="row" className={`${cell} font-bold`}>{r.front}</th>
@@ -275,8 +279,12 @@ export function ImportTable({ rows, onImport, loading }: ImportTableProps) {
         </tbody>
       </table>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <Button className="max-wide:w-full" loading={loading} disabled={ready === 0} onClick={onImport}>Import {cardCount(ready)}</Button>
-        <p role="status">{skipped ? `${cardCount(skipped)} will be skipped.` : "Every line is ready."}</p>
+        {imported === undefined && <Button className="max-wide:w-full" loading={loading} disabled={ready === 0} onClick={onImport}>Import {cardCount(ready)}</Button>}
+        <p role="status">
+          {imported === undefined ? (skipped ? `${cardCount(skipped)} will be skipped.` : "Every line is ready.")
+            : `${cardCount(imported)} added. ${imported < ready ? "The rest were already in the deck." : imported === 1 ? "It starts as Hard, so you will see it first." : "They start as Hard, so you will see them first."}`}
+        </p>
+        {imported && studyHref ? <Button asChild className="max-wide:w-full"><Link href={studyHref}>Study {imported === 1 ? "it" : "them"} now</Link></Button> : null}
       </div>
     </div>
   );
