@@ -64,8 +64,8 @@ export function getHome(userId: string, database: Database = db, now = new Date(
   return database.transaction(async (tx) => {
     const ownDecks = await listDecks(userId, tx, now);
     const { ready, counts } = readyInAll(ownDecks);
-    const [{ today, dailyGoal, cardsRated }] = await tx
-      .select({ today: sql<string>`${todayAt(now)}::text`, dailyGoal: user.dailyGoal, cardsRated: sql<number>`coalesce(sum(${studyDays.cardsRated}), 0)::int` })
+    const [{ today, dailyGoal, cardsRated, lucky }] = await tx
+      .select({ today: sql<string>`${todayAt(now)}::text`, dailyGoal: user.dailyGoal, cardsRated: sql<number>`coalesce(sum(${studyDays.cardsRated}), 0)::int`, lucky: sql<number>`coalesce(sum(${studyDays.luckyFlowers}), 0)::int` })
       .from(user)
       .leftJoin(studyDays, eq(studyDays.userId, user.id))
       .where(eq(user.id, userId))
@@ -82,6 +82,6 @@ export function getHome(userId: string, database: Database = db, now = new Date(
       const open = day === today ? dailyPetals(done, goal) : saved ? dailyPetals(saved.cardsRated, saved.goal) : 0;
       return { day: date.toLocaleDateString("en", { weekday: "long", timeZone: "UTC" }), open, lucky: !!saved?.luckyFlowers, today: day === today };
     });
-    return { today, decks: ownDecks, ready, counts, ...levelFor(cardsRated), done, goal, week, streak: await getStreak(userId, tx, now) };
+    return { today, decks: ownDecks, ready, counts, ...levelFor(cardsRated), done, goal, week, lucky, streak: await getStreak(userId, tx, now) };
   }, { isolationLevel: "repeatable read" });
 }

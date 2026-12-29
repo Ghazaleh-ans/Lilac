@@ -5,6 +5,7 @@ import type { DeckColor, Stage } from "../../components";
 import { addCard, deleteCard, importCards, listFronts, rateCard, restoreCard, updateCard, type NewCard, type SavedCard } from "../../cards";
 import { requireUser } from "../../current-user";
 import { addDeck, deleteDeck, updateDeck } from "../../decks";
+import { updateDailyGoal, updateName } from "../../profile";
 import { getHome } from "../../rewards";
 
 /** Gives back the new deck's address. */
@@ -69,6 +70,18 @@ export async function saveRating(cardId: string, lastReviewedOn: string | null, 
 export async function getProgress() {
   const { id } = await requireUser();
   return getHome(id);
+}
+
+export async function saveName(name: string) {
+  const { id } = await requireUser();
+  await updateName(id, name);
+  refresh();
+}
+
+export async function saveDailyGoal(goal: number) {
+  const { id } = await requireUser();
+  await updateDailyGoal(id, goal);
+  refresh();
 }
 
 export async function saveDeck(deckId: string, name: string, wordsADay: number) {

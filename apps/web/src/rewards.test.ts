@@ -8,6 +8,7 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import { rateCard } from "./cards.ts";
 import { cards, studyDays, user } from "./db/schema.ts";
 import { addDeck, deleteDeck, updateDeck } from "./decks.ts";
+import { updateDailyGoal, updateName } from "./profile.ts";
 import { getHome, levelFor } from "./rewards.ts";
 
 const db = drizzle();
@@ -45,7 +46,7 @@ test("a new person has nothing yet", async () => {
   const { home } = await person();
   const { week, decks, ...rest } = await home(noon(10));
   assert.equal(decks.length, 1);
-  assert.deepEqual(rest, { today: "2027-03-10", ready: 0, counts: [0, 0, 0, 0], level: 1, xp: 0, needed: 125, done: 0, goal: 0, streak: 0 });
+  assert.deepEqual(rest, { today: "2027-03-10", ready: 0, counts: [0, 0, 0, 0], level: 1, xp: 0, needed: 125, done: 0, goal: 0, lucky: 0, streak: 0 });
   assert.deepEqual(week, ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((day) => ({ day, open: 0, lucky: false, today: day === "Wednesday" })));
 });
 
@@ -71,6 +72,36 @@ test("the goal is lower with fewer cards, follows them during the day, and past 
   await deleteDeck(id, deckId, db);
   assert.deepEqual(await goal(noon(10)), [1, 1]); // The card from today still counts.
   assert.deepEqual((await home(noon(10))).week.map((d) => d.open), [1, 0, 4, 0, 0, 0, 0]);
+});
+
+test("a new goal counts from today, and past days keep theirs", async () => {
+  const { id, add, rate, home, days } = await person({ dailyGoal: 20 });
+  const all = await add(30, noon(9));
+  await rate(all.slice(0, 2), noon(9));
+  await rate(all.slice(2, 5), noon(10));
+  const goals = async () => (await days()).map((d) => d.goal);
+  assert.deepEqual(await goals(), [20, 20]);
+  await updateDailyGoal(id, 10, db, noon(10));
+  assert.deepEqual(await goals(), [20, 10]);
+  await updateDailyGoal(id, 40, db, noon(10));
+  assert.deepEqual(await goals(), [20, 28]); // 3 rated today and 25 left.
+  assert.equal((await home(noon(10))).goal, 28);
+  await updateDailyGoal(id, 10, db, noon(11)); // No row for today yet.
+  assert.deepEqual(await goals(), [20, 28]);
+  assert.equal((await home(noon(11))).goal, 10);
+  await assert.rejects(updateDailyGoal(id, 15, db, noon(10)));
+  assert.equal((await home(noon(11))).goal, 10);
+});
+
+test("a name is saved without the spaces around it, and an empty or long one is refused", async () => {
+  const { id } = await person();
+  const other = await person();
+  const saved = async (userId = id) => (await db.select({ name: user.name }).from(user).where(eq(user.id, userId)))[0].name;
+  await updateName(id, " Lena Maria ", db);
+  assert.equal(await saved(), "Lena Maria");
+  for (const wrong of ["", "  ", "x".repeat(41)]) await assert.rejects(updateName(id, wrong, db));
+  assert.equal(await saved(), "Lena Maria");
+  assert.equal(await saved(other.id), "Lena");
 });
 
 test("a new card that didn't fit today can still be rated", async () => {
@@ -166,6 +197,7 @@ test("a lucky flower needs 8 rated cards today, and asking again doesn't add ano
   assert.deepEqual(await ask(all[16], 10), { lucky: false }); // Yesterday's cards don't count.
   assert.deepEqual(await flowers(), [2, 0]);
   assert.deepEqual((await home(noon(10))).week.filter((d) => d.lucky).map((d) => d.day), ["Tuesday"]);
+  assert.equal((await home(noon(10))).lucky, 2);
 });
 
 // This database runs one transaction at a time. e2e/ratings.spec.ts does the same in a real Postgres.

@@ -16,20 +16,18 @@ export type AppHeaderProps = {
   level: number;
   xp: number;
   needed: number;
-  /** Makes the name a link. Leave it out while there is no profile page. */
-  profileHref?: string;
+  profileHref: string;
   /** The button that logs out. */
   children: ReactNode;
 };
 
 export function AppHeader({ name, level, xp, needed, profileHref, children }: AppHeaderProps) {
-  const hi = <span className="truncate">Hi, {name}</span>;
   return (
     <header className="flex flex-wrap items-center gap-x-3.5 text-ink wide:gap-x-6">
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <PlainFlower />
         <span className="font-display text-logo">Lilac</span>
-        {profileHref ? <Link href={profileHref} aria-label={`Hi, ${name}, open your profile`} className={`${link} ml-1 min-w-0 wide:ml-3`}>{hi}</Link> : <p className="ml-1 flex min-w-0 font-semibold wide:ml-3">{hi}</p>}
+        <Link href={profileHref} aria-label={`Hi, ${name}, open your profile`} className={`${link} ml-1 min-w-0 wide:ml-3`}><span className="truncate">Hi, {name}</span></Link>
       </div>
       <LevelBar level={level} xp={xp} needed={needed} />
       {children}
@@ -39,24 +37,35 @@ export function AppHeader({ name, level, xp, needed, profileHref, children }: Ap
 
 const colors = ["fill-stage-hard", "fill-stage-tricky", "fill-stage-good", "fill-stage-easy"];
 
-export type ProfileCardProps = { name: string; email: string; onSave: (name: string) => void };
+export type ProfileCardProps = {
+  name: string;
+  email: string;
+  /** Saves the name, and gives back what went wrong, if anything. */
+  onSave: (name: string) => Promise<string | void>;
+};
 
 export function ProfileCard({ name, email, onSave }: ProfileCardProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  const [saving, setSaving] = useState(false);
   // After an edit, "Edit name" gets the focus back.
   const [edited, setEdited] = useState(false);
   const stop = () => { setDraft(null); setNote(""); };
-  function save(event: FormEvent) {
+  async function save(event: FormEvent) {
     event.preventDefault();
     const next = (draft ?? "").trim();
     if (!next) return setNote("Enter a name first.");
-    onSave(next);
+    if (next.length > 40) return setNote("Use at most 40 characters."); // A name from Google can be longer.
+    setNote("");
+    setSaving(true);
+    const problem = await onSave(next);
+    setSaving(false);
+    if (problem) return setNote(problem);
     setDraft(null);
     setNote("Name saved");
   }
   return (
-    <section aria-label="Your details" data-ground="dark" className="flex w-full flex-col items-center gap-5 rounded-3xl bg-deep px-5 pt-7 pb-4 text-center text-on-deep wide:max-w-[380px] wide:px-8 wide:pt-10 wide:pb-6">
+    <section aria-label="Your details" data-ground="dark" className="flex w-full flex-col items-center justify-center gap-5 rounded-3xl bg-deep px-5 pt-7 pb-4 text-center text-on-deep wide:max-w-[380px] wide:px-8 wide:pt-10 wide:pb-6">
       <svg viewBox="-19 -19 38 38" aria-hidden="true" className="size-37 wide:size-50">
         {petals.map((d, i) => <path key={d} d={d} className={colors[i]} />)}
         <circle r="5.5" className="fill-eye" />
@@ -71,11 +80,11 @@ export function ProfileCard({ name, email, onSave }: ProfileCardProps) {
           <Button kind="outline-on-dark" autoFocus={edited} onClick={() => { setDraft(name); setNote(""); setEdited(true); }}>Edit name</Button>
         </>
       ) : (
-        <form onSubmit={save} onKeyDown={(e) => e.key === "Escape" && !e.nativeEvent.isComposing && stop()} className="flex w-full max-w-80 flex-col gap-3.5 text-left">
-          <TextField label="Name" large autoFocus autoComplete="name" maxLength={40} value={draft} onChange={(e) => { setDraft(e.target.value); setNote(""); }} />
+        <form onSubmit={save} onKeyDown={(e) => e.key === "Escape" && !e.nativeEvent.isComposing && !saving && stop()} className="flex w-full max-w-80 flex-col gap-3.5 text-left">
+          <TextField label="Name" large autoFocus autoComplete="name" maxLength={40} value={draft} readOnly={saving} onChange={(e) => { setDraft(e.target.value); setNote(""); }} />
           <div className="grid grid-cols-2 gap-2.5">
-            <Button type="submit" size="md">Save</Button>
-            <Button kind="outline-on-dark" onClick={stop}>Cancel</Button>
+            <Button type="submit" size="md" loading={saving}>Save</Button>
+            <Button kind="outline-on-dark" disabled={saving} onClick={stop}>Cancel</Button>
           </div>
         </form>
       )}

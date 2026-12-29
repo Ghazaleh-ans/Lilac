@@ -22,7 +22,7 @@ export default async function HomePage() {
   );
   return (
     <main className="mx-auto flex max-w-app flex-col gap-8 px-4 pt-6 pb-8 wide:px-10 wide:pb-12">
-      <AppHeader name={name} level={level} xp={xp} needed={needed}><LogOutButton /></AppHeader>
+      <AppHeader name={name} level={level} xp={xp} needed={needed} profileHref="/profile"><LogOutButton /></AppHeader>
       {ready ? (
         <TodayPanel progress={progress} title={`${cardCount(ready)} ${ready === 1 ? "is" : "are"} ready for you`} text="The hard ones come first, while you're fresh. Easy ones wait until the end.">
           <div className="flex flex-wrap gap-2">

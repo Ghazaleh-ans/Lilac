@@ -1,0 +1,25 @@
+// What a person can change on Profile.
+import { and, eq, sql } from "drizzle-orm";
+import * as z from "zod";
+import { db } from "./db/index.ts";
+import { studyDays, user } from "./db/schema.ts";
+import { listDecks, readyInAll, todayAt, type Database } from "./decks.ts";
+
+const name = z.string().trim().min(1).max(40);
+
+export async function updateName(userId: string, newName: string, database: Database = db) {
+  await database.update(user).set({ name: name.parse(newName) }).where(eq(user.id, userId));
+}
+
+/** The new goal counts from today, and past days keep theirs. The table itself refuses anything but 10, 20 and 40. */
+export function updateDailyGoal(userId: string, newGoal: number, database: Database = db, now = new Date()) {
+  const dailyGoal = z.number().parse(newGoal);
+  return database.transaction(async (tx) => {
+    // First, because ratings wait for this row too, so today's cards can't change meanwhile.
+    const [{ today }] = await tx.update(user).set({ dailyGoal }).where(eq(user.id, userId)).returning({ today: sql<string>`${todayAt(now)}::text` });
+    const { ready } = readyInAll(await listDecks(userId, tx, now));
+    await tx.update(studyDays)
+      .set({ goal: sql`least(${dailyGoal}::int, ${studyDays.cardsRated} + ${ready}::int)` })
+      .where(and(eq(studyDays.userId, userId), eq(studyDays.day, today)));
+  });
+}
