@@ -26,7 +26,7 @@ async function person(settings: { dailyGoal?: number; timeZone?: string } = {}) 
   const add = async (count: number, now: Date) =>
     (await db.insert(cards).values(Array.from({ length: count }, () => ({ deckId, front: crypto.randomUUID(), back: "x", createdAt: now }))).returning()).map((c) => ({ id: c.id, lastReviewedOn: c.lastReviewedOn }));
   const rate = async (toRate: { id: string; lastReviewedOn: string | null }[], now: Date, rating: "hard" | "easy" = "easy") => {
-    for (const card of toRate) assert.equal(await rateCard(id, card, rating, db, now), true);
+    for (const card of toRate) assert.deepEqual(await rateCard(id, card, rating, db, now), { lucky: false });
   };
   const home = (now: Date) => getHome(id, db, now);
   const days = () => db.select({ day: studyDays.day, cardsRated: studyDays.cardsRated, goal: studyDays.goal, streak: studyDays.streak }).from(studyDays).where(eq(studyDays.userId, id)).orderBy(asc(studyDays.day));
@@ -46,7 +46,7 @@ test("a new person has nothing yet", async () => {
   const { week, decks, ...rest } = await home(noon(10));
   assert.equal(decks.length, 1);
   assert.deepEqual(rest, { today: "2027-03-10", ready: 0, counts: [0, 0, 0, 0], level: 1, xp: 0, needed: 125, done: 0, goal: 0, streak: 0 });
-  assert.deepEqual(week, ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => ({ day, open: 0, today: day === "Wed" })));
+  assert.deepEqual(week, ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((day) => ({ day, open: 0, lucky: false, today: day === "Wednesday" })));
 });
 
 test("the goal is lower with fewer cards, follows them during the day, and past days keep theirs", async () => {
@@ -150,11 +150,29 @@ test("after a flight west, the streak goes on from the day before and not from t
   assert.deepEqual((await days()).map((d) => [d.day, d.streak]), [["2027-03-09", 1], ["2027-03-10", 2], ["2027-03-11", 2]]);
 });
 
+test("a lucky flower needs 8 rated cards today, and asking again doesn't add another", async () => {
+  const { id, add, rate, home } = await person();
+  const ask = (card: { id: string; lastReviewedOn: string | null }, day: number) => rateCard(id, { ...card, askLucky: true }, "good", db, noon(day));
+  const flowers = async () => (await db.select({ day: studyDays.day, luckyFlowers: studyDays.luckyFlowers }).from(studyDays).where(eq(studyDays.userId, id)).orderBy(asc(studyDays.day))).map((d) => d.luckyFlowers);
+  const all = await add(25, noon(9));
+  await rate(all.slice(0, 6), noon(9));
+  assert.deepEqual(await ask(all[6], 9), { lucky: false });
+  assert.deepEqual(await ask(all[7], 9), { lucky: true });
+  assert.equal(await ask(all[7], 9), undefined);
+  assert.deepEqual(await ask(all[8], 9), { lucky: false });
+  assert.deepEqual(await flowers(), [1]);
+  await rate(all.slice(9, 15), noon(9));
+  assert.deepEqual(await ask(all[15], 9), { lucky: true }); // The 16th card, so another session can earn one too.
+  assert.deepEqual(await ask(all[16], 10), { lucky: false }); // Yesterday's cards don't count.
+  assert.deepEqual(await flowers(), [2, 0]);
+  assert.deepEqual((await home(noon(10))).week.filter((d) => d.lucky).map((d) => d.day), ["Tuesday"]);
+});
+
 // This database runs one transaction at a time. e2e/ratings.spec.ts does the same in a real Postgres.
 test("two ratings at the same moment both count, but one card counts once", async () => {
   const { id, add, home, days } = await person();
   const [a, b] = await add(2, noon(10));
-  assert.deepEqual((await Promise.all([a, b, b].map((card) => rateCard(id, card, "good", db, noon(10))))).sort(), [false, true, true]);
+  assert.equal((await Promise.all([a, b, b].map((card) => rateCard(id, card, "good", db, noon(10))))).filter(Boolean).length, 2);
   assert.deepEqual(await days(), [{ day: "2027-03-10", cardsRated: 2, goal: 2, streak: 1 }]);
   assert.equal((await home(noon(10))).xp, 10);
 });

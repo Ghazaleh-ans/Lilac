@@ -4,6 +4,7 @@ import { dailyPetals } from "./components/florets.ts";
 import { db } from "./db/index.ts";
 import { cards, decks, studyDays, user } from "./db/schema.ts";
 import { listDecks, readyInAll, todayAt, type Database } from "./decks.ts";
+import { luckyRun } from "./lucky-flower.ts";
 
 /** The level, the XP since it started, and the XP needed to leave it. */
 export function levelFor(cardsRated: number) {
@@ -48,6 +49,15 @@ export async function countRating(userId: string, rating: { today: string; daily
     });
 }
 
+/** Adds a lucky flower to today and says if it did. It doesn't with fewer than 8 rated cards for each one, so asking again can't add more. */
+export async function addLuckyFlower(userId: string, today: string, database: Database) {
+  const added = await database.update(studyDays)
+    .set({ luckyFlowers: sql`${studyDays.luckyFlowers} + 1` })
+    .where(and(eq(studyDays.userId, userId), eq(studyDays.day, today), gte(studyDays.cardsRated, sql`${luckyRun}::int * (${studyDays.luckyFlowers} + 1)`)))
+    .returning({ day: studyDays.day });
+  return added.length > 0;
+}
+
 /** This person's decks, the cards that are ready in all of them, today's date, and the rewards. */
 export function getHome(userId: string, database: Database = db, now = new Date()) {
   // All reads see the same moment, so a rating in another tab can't count as done and still ready.
@@ -70,7 +80,7 @@ export function getHome(userId: string, database: Database = db, now = new Date(
       const day = date.toISOString().slice(0, 10);
       const saved = studied.find((d) => d.day === day);
       const open = day === today ? dailyPetals(done, goal) : saved ? dailyPetals(saved.cardsRated, saved.goal) : 0;
-      return { day: date.toLocaleDateString("en", { weekday: "short", timeZone: "UTC" }), open, today: day === today };
+      return { day: date.toLocaleDateString("en", { weekday: "long", timeZone: "UTC" }), open, lucky: !!saved?.luckyFlowers, today: day === today };
     });
     return { today, decks: ownDecks, ready, counts, ...levelFor(cardsRated), done, goal, week, streak: await getStreak(userId, tx, now) };
   }, { isolationLevel: "repeatable read" });

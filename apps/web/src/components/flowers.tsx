@@ -119,7 +119,7 @@ export function PlainFlower({ size = 32, className = "fill-accent" }: { size?: n
 }
 
 export type WeekStripProps = {
-  /** Monday to Sunday. */
+  /** Monday to Sunday, with their whole names. */
   days: { day: string; open: number; lucky?: boolean; today?: boolean }[];
 };
 
@@ -129,7 +129,7 @@ export function WeekStrip({ days }: WeekStripProps) {
       {days.map((d) => (
         <div key={d.day} aria-current={d.today ? "date" : undefined} className="flex flex-col items-center gap-0.5 rounded-md py-1.5 text-label text-ink aria-[current=date]:bg-surface">
           {d.lucky ? <LuckyFlower /> : <OpenFlower open={d.open} size={32} label={`${d.open} of four petals`} />}
-          {d.day}
+          {d.day.slice(0, 3)}
         </div>
       ))}
     </div>

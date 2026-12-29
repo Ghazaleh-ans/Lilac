@@ -7,12 +7,16 @@ import { LogOutButton } from "./log-out-button";
 export default async function HomePage() {
   const { id, name } = await requireUser();
   const { decks, ready, counts, level, xp, needed, done, goal, week, streak } = await getHome(id);
+  const luckyDays = week.filter((d) => d.lucky).map((d) => `${d.day}'s`);
   const progress = (
     <>
       {goal > 0 && <DailyFlower done={done} goal={goal} className="size-30 wide:size-42" />}
       <div className="flex w-full max-w-[400px] flex-col gap-2">
         <WeekStrip days={week} />
-        <p className="text-center text-small font-bold">{streak} {streak === 1 ? "day" : "days"} in a row</p>
+        <p className="text-center text-small text-balance">
+          <strong>{streak} {streak === 1 ? "day" : "days"} in a row{luckyDays.length > 0 && "."}</strong>
+          {luckyDays.length > 0 && ` ${new Intl.ListFormat("en").format(luckyDays)} ${luckyDays.length === 1 ? "flower has" : "flowers have"} five petals. Lucky!`}
+        </p>
       </div>
     </>
   );

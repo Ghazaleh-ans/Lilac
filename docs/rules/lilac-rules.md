@@ -143,10 +143,10 @@ A card rated Hard comes back the next day. That one review uses its own numbers,
 - **Fewer cards than the goal:** if all your decks together have fewer cards for the day than your goal, the goal is lowered to that number for the day. With a goal of 20 and 12 cards, it's 12. It follows your cards during the day, and cards you already rated today still count after you delete them. Past days keep the goal they had at their last rating.
 - **Daily flower:** each quarter of the daily goal opens one petal, and all four mean the goal is met. On a deck's page, the flower counts that deck's cards for the day instead.
 - **Streak:** rating at least one card adds the day to your streak. A day with cards where you rate none ends it. A day with no cards leaves it as it is. Home shows 0 days as soon as a day with cards was missed. If you delete the cards after a missed day, Lilac can't see that the day had cards, so the streak goes on.
-- **This week:** Home shows a flower for each day from Monday to Sunday, with the petals that the day opened.
-- **Lucky flower:** 8 cards in a row without a Hard, in one session, earns a five-petal flower.
+- **This week:** Home shows a flower for each day from Monday to Sunday, with the petals that the day opened. A day with a lucky flower shows five petals.
+- **Lucky flower:** 8 cards in a row without a Hard, in one session, earns a five-petal flower. A session earns one lucky flower at most, and you keep it if you leave after the 8th card. A day needs 8 rated cards for each lucky flower, so if midnight comes during the run, you get the flower only after 8 rated cards on the new day, in the same session.
 - **Finishing a deck for the day:** when you rate the last card and the deck has none left for today, you see one of five messages. It's the same for all decks, and the next day has another one.
-- **Results:** a session that reaches its last card ends with your results: how its cards ended up, the XP you earned, the XP left until the next level, today's goal and your days in a row. Leaving earlier shows neither the message nor the results.
+- **Results:** a session that reaches its last card ends with your results: the lucky flower if you found one, how its cards ended up, the XP you earned, the XP left until the next level, today's goal and your days in a row. Leaving earlier shows neither the message nor the results.
 
 ### Levels
 
