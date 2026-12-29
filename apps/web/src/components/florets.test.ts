@@ -10,6 +10,8 @@ test("each stage opens one petal more", () => {
 
 test("each quarter of the daily goal opens a petal", () => {
   assert.deepEqual([0, 2, 3, 5, 7, 8, 9, 10, 30].map((done) => dailyPetals(done, 10)), [0, 0, 1, 2, 2, 3, 3, 4, 4]);
+  assert.deepEqual([0, 1, 2, 3].map((done) => dailyPetals(done, 3)), [0, 1, 2, 4]);
+  assert.deepEqual([2, 3, 5, 6, 8, 9, 11, 12].map((done) => dailyPetals(done, 12)), [0, 1, 1, 2, 2, 3, 3, 4]);
   assert.equal(dailyPetals(0, 0), 0);
 });
 

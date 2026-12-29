@@ -55,6 +55,36 @@ test("Home without cards has nothing to start, and one deck starts straight away
   await expect(start).toHaveCount(0);
 });
 
+test("Home shows the XP, today's flower and the streak after a session", async ({ page }) => {
+  await openHome(page);
+  const today = page.locator("[aria-current=date]");
+  const xp = page.getByRole("progressbar", { name: "XP to level 2" });
+  await expect(page.getByText("0 days in a row")).toBeVisible();
+  await expect(page.getByText("cards today")).toHaveCount(0); // Without cards there is no goal.
+  await createDeck(page, "German", [door, gate, window]);
+  await page.getByRole("link", { name: "All decks" }).click();
+  const panel = page.getByRole("region", { name: "3 cards are ready for you" });
+  await expect(panel).toContainText("0 of 3cards today. Each quarter of the goal opens a petal.");
+  await expect(panel.getByText("Today's flower with none of four petals open")).toBeAttached();
+  await expect(page.getByText("Level 1")).toBeVisible();
+  await expect(xp).toHaveAttribute("aria-valuetext", "0 of 125 XP");
+
+  await page.getByRole("link", { name: "Start studying" }).click();
+  for (const word of ["die Tür", "das Tor"]) {
+    await expect(page.getByRole("article")).toContainText(word);
+    await page.getByRole("button", { name: "Show answer" }).click();
+    await page.getByRole("button", { name: "Good" }).click();
+  }
+  await expect(page.getByRole("article")).toContainText("das Fenster");
+  await page.getByRole("link", { name: "Leave session" }).click();
+  await page.getByRole("link", { name: "All decks" }).click();
+  await expect(page.getByRole("region", { name: "1 card is ready for you" })).toContainText("2 of 3cards today.");
+  await expect(page.getByText("Today's flower with two of four petals open")).toBeAttached();
+  await expect(today).toContainText("2 of four petals");
+  await expect(page.getByText("1 day in a row")).toBeVisible();
+  await expect(xp).toHaveAttribute("aria-valuetext", "10 of 125 XP");
+});
+
 test("with two decks, Start studying asks which one, with only the keyboard", async ({ page }) => {
   await openDeck(page, [door, gate]);
   await page.getByRole("link", { name: "All decks" }).click();

@@ -14,9 +14,9 @@ export function LogOutButton() {
     location.replace("/login");
   }
   return (
-    <div className="flex flex-col items-start gap-1.5">
-      <Button kind="outline" loading={state === "sending"} onClick={logOut}>Log out</Button>
-      <FormError>{state === "failed" && "You're still logged in. Check your connection and try again."}</FormError>
-    </div>
+    <>
+      <Button kind="text" className="-mr-2.5 shrink-0 underline" loading={state === "sending"} onClick={logOut}>Log out</Button>
+      <div className="basis-full"><FormError>{state === "failed" && "You're still logged in. Check your connection and try again."}</FormError></div>
+    </>
   );
 }
