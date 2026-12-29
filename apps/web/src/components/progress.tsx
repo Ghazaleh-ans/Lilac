@@ -15,7 +15,7 @@ export type LevelBarProps = {
 export function LevelBar({ level, xp, needed, look = "small" }: LevelBarProps) {
   const small = look === "small";
   const bar = (
-    <Progress.Root value={xp} max={needed} getValueLabel={(v, max) => `${v} of ${max} XP`} aria-label={`XP to level ${level + 1}`} className={`overflow-hidden rounded-full ${small ? "h-2.5 w-9 bg-lavender wide:w-[140px]" : "h-4 w-full bg-surface"}`}>
+    <Progress.Root value={xp} max={needed} aria-valuetext={`${xp} of ${needed} XP`} aria-label={`XP to level ${level + 1}`} className={`overflow-hidden rounded-full ${small ? "h-2.5 w-9 bg-lavender wide:w-[140px]" : "h-4 w-full bg-surface"}`}>
       <Progress.Indicator className="h-full rounded-full bg-accent" style={{ width: `${(xp / needed) * 100}%` }} />
     </Progress.Root>
   );

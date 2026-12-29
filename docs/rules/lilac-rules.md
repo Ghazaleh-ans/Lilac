@@ -139,8 +139,8 @@ A card rated Hard comes back the next day. That one review uses its own numbers,
 ## Rewards
 
 - **XP:** every rating earns 5 XP, whichever button you press.
-- **Daily goal:** 10, 20 or 40 cards a day, chosen at sign-up. Someone who signs up with Google gets 20. The goal is separate from the decks' words a day and counts cards from all decks.
-- **Fewer cards than the goal:** if all your decks together have fewer cards for the day than your goal, the goal is lowered to that number for the day. With a goal of 20 and 12 cards, it's 12. It follows your cards during the day, and cards you already rated today still count after you delete them. Past days keep the goal they had at their last rating.
+- **Daily goal:** 10, 20 or 40 cards a day, chosen at sign-up. Someone who signs up with Google gets 20. You can change it on Profile, and the new goal counts from today. The goal is separate from the decks' words a day and counts cards from all decks.
+- **Fewer cards than the goal:** if all your decks together have fewer cards for the day than your goal, the goal is lowered to that number for the day. With a goal of 20 and 12 cards, it's 12. It follows your cards during the day, and cards you already rated today still count after you delete them. Past days keep the goal they had.
 - **Daily flower:** each quarter of the daily goal opens one petal, and all four mean the goal is met. On a deck's page, the flower counts that deck's cards for the day instead.
 - **Streak:** rating at least one card adds the day to your streak. A day with cards where you rate none ends it. A day with no cards leaves it as it is. Home shows 0 days as soon as a day with cards was missed. If you delete the cards after a missed day, Lilac can't see that the day had cards, so the streak goes on.
 - **This week:** Home shows a flower for each day from Monday to Sunday, with the petals that the day opened. A day with a lucky flower shows five petals.
@@ -203,6 +203,7 @@ XP needed to leave a level = 125 + 75 × (level − 1)
 
 ## Your account
 
+- **Profile:** "Hi, name" on Home opens it. It shows your name and email, your level, your days in a row, the lucky flowers you found, and how many words in all your decks are Good or Easy. You can change your name, with up to 40 characters, and your daily goal there.
 - **Confirming your email:** after you sign up, Lilac emails you a link. You can study straight away. A reminder stays at the top of the pages until you confirm, and it can send the link again.
 - **Google:** you can sign up and log in with Google instead of a password. If your email already has an account, Google is added to it, but only after that email is confirmed. Until then, Lilac asks you to log in or reset your password first. Lilac keeps you logged in, as with "Keep me logged in".
 - **A forgotten password:** Log in can email you a link to set a new one. The message is the same whether or not the email has an account.
