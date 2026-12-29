@@ -186,6 +186,69 @@ test("a deck shows today's cards, its stages and the next reviews", async ({ pag
   await expect(chartIn(timezoneId)).toBeVisible();
 });
 
+test("edit, delete and undo a card, with only the keyboard", async ({ page }) => {
+  await openHome(page);
+  await page.getByRole("button", { name: "New deck" }).click();
+  await page.getByLabel("Deck name").fill("German");
+  await page.keyboard.press("Enter");
+  await page.getByRole("link", { name: "Open deck" }).click();
+  await page.getByRole("link", { name: "Edit deck" }).click();
+  await expect(page.getByText("No cards yet.")).toBeVisible();
+  await page.getByRole("link", { name: "Add cards" }).click();
+  for (const [front, back] of [["die Tür", "the door"], ["das Tor", "the gate"]]) {
+    await page.getByLabel("Front").fill(front);
+    await page.getByLabel("Back", { exact: true }).fill(back);
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: `Undo ${front}` })).toBeVisible();
+  }
+  await page.getByRole("link", { name: "Back to deck" }).click();
+  await expect(page.getByText("2 cards, 25 words a day")).toBeVisible();
+  for (const words of ["die Tür", "the door"]) await expect(page.getByText(words)).toHaveCount(0);
+  await page.getByRole("link", { name: "Edit deck" }).click();
+
+  // The table on desktop and the list on a phone are both in the page, and only one shows.
+  const section = page.getByRole("region", { name: "Cards" });
+  const front = section.getByRole("textbox", { name: "Front" });
+  const back = section.getByRole("textbox", { name: "Back" });
+  const edit = (name: string) => section.getByRole("button", { name: `Edit ${name}` });
+  await page.getByLabel("Deck name").fill("Deutsch"); // Changing the cards keeps this.
+  await edit("die Tür").press("Enter");
+  await expect(front).toBeFocused();
+  await front.fill(" ");
+  await front.press("Enter");
+  await expect(section.getByText("Fill this in first.").filter({ visible: true })).toBeVisible();
+  await front.fill("das Tor");
+  await front.press("Enter");
+  await expect(section.getByText("This front is already in the deck.").filter({ visible: true })).toBeVisible();
+  await front.press("Escape");
+  await expect(edit("die Tür")).toBeFocused();
+  await edit("die Tür").press("Enter");
+  await expect(front).toHaveValue("die Tür");
+  await front.fill("die Haustür");
+  await back.fill("the front door");
+  await section.getByRole("textbox", { name: "Example" }).fill("Die Haustür ist offen.");
+  await back.press("Enter");
+  await expect(edit("die Haustür")).toBeFocused();
+  for (const words of ["the front door", "Die Haustür ist offen."]) await expect(section.getByText(words).filter({ visible: true })).toBeVisible();
+
+  await section.getByRole("button", { name: "Delete die Haustür" }).press("Enter");
+  await expect(section.getByText("Deleted “die Haustür”.")).toBeVisible();
+  await expect(edit("die Haustür")).toBeHidden();
+  await expect(section.getByRole("radio", { name: "All 1" })).toBeChecked();
+  await expect(section.getByRole("button", { name: "Undo" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(section.getByText("Deleted “die Haustür”.")).toBeHidden();
+  await expect(section.getByRole("button", { name: /^Edit / })).toHaveText(["Edit", "Edit"]);
+  await expect(section.getByRole("button", { name: /^Edit / }).first()).toHaveAccessibleName("Edit die Haustür"); // Its old place.
+
+  await section.getByRole("radio", { name: "Easy 0" }).click();
+  await expect(section.getByText("No cards in this stage.")).toBeVisible();
+  await section.getByRole("radio", { name: "Hard 2" }).click();
+  await expect(edit("das Tor")).toBeVisible();
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByRole("heading", { name: "Deutsch" })).toBeVisible();
+});
+
 test("a deck picked while the first card of a new deck is saved stays picked", async ({ page }) => {
   await openHome(page);
   await page.getByRole("button", { name: "New deck" }).click();
