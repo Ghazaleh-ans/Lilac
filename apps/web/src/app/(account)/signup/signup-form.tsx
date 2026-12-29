@@ -2,11 +2,13 @@
 
 import { authClient } from "../../../auth-client";
 import { Button, FormError, GoalPicker, TextField } from "../../../components";
+import { useTexts } from "../../../texts/use-texts";
 import { useAccountForm } from "../use-account-form";
 
 export function SignupForm() {
+  const t = useTexts();
   const { errors, sending, form } = useAccountForm(
-    { name: "Enter your name first.", email: "Enter your email first.", password: "Choose a password first." },
+    { name: "noName", email: "noEmail", password: "noNewPassword" },
     (values) => authClient.signUp.email({
       name: String(values.get("name")).trim(),
       email: String(values.get("email")),
@@ -19,12 +21,12 @@ export function SignupForm() {
   );
   return (
     <form {...form}>
-      <TextField label="Name" name="name" required autoComplete="name" maxLength={40} placeholder="What should we call you?" error={errors.name} />
-      <TextField label="Email" name="email" required type="email" autoComplete="email" placeholder="you@example.com" error={errors.email} />
-      <TextField label="Password" name="password" required type="password" autoComplete="new-password" placeholder="At least 8 characters" error={errors.password} />
+      <TextField label={t.name} name="name" required autoComplete="name" maxLength={40} placeholder={t.account.yourName} error={errors.name} />
+      <TextField label={t.email} name="email" required type="email" autoComplete="email" placeholder={t.account.emailExample} error={errors.email} />
+      <TextField label={t.password} name="password" required type="password" autoComplete="new-password" placeholder={t.account.passwordRule} error={errors.password} />
       <GoalPicker />
       <FormError>{errors.form}</FormError>
-      <Button type="submit" loading={sending}>Create account</Button>
+      <Button type="submit" loading={sending}>{t.account.signup}</Button>
     </form>
   );
 }

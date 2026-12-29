@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { authClient } from "../../auth-client";
 import { Button, FormError } from "../../components";
+import { useTexts } from "../../texts/use-texts";
 
 export function LogOutButton() {
+  const t = useTexts();
   const [state, setState] = useState<"ready" | "sending" | "failed">("ready");
   async function logOut() {
     setState("sending");
@@ -15,8 +17,8 @@ export function LogOutButton() {
   }
   return (
     <>
-      <Button kind="text" className="-mr-2.5 shrink-0 underline" loading={state === "sending"} onClick={logOut}>Log out</Button>
-      <div className="basis-full"><FormError>{state === "failed" && "You're still logged in. Check your connection and try again."}</FormError></div>
+      <Button kind="text" className="-mr-2.5 shrink-0 underline" loading={state === "sending"} onClick={logOut}>{t.home.logOut}</Button>
+      <div className="basis-full"><FormError>{state === "failed" && t.home.logOutFailed}</FormError></div>
     </>
   );
 }

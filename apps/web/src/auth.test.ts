@@ -7,13 +7,16 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { createAuth } from "./auth.ts";
 import { account, user } from "./db/schema.ts";
+import { de } from "./texts/de.ts";
+import { en } from "./texts/en.ts";
+import { ptBR } from "./texts/pt-br.ts";
 
 process.env.BETTER_AUTH_URL = "http://localhost:3000"; // The links in the emails start with it.
 process.env.GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_SECRET = "only-for-tests";
 const db = drizzle();
 await migrate(db, { migrationsFolder: fileURLToPath(new URL("../drizzle", import.meta.url)) });
-const mailbox: { to: string; url: string }[] = [];
-const send = async (to: string, _subject: string, text: string) => mailbox.push({ to, url: text.match(/http\S+/)![0] });
+const mailbox: { to: string; subject: string; url: string }[] = [];
+const send = async (to: string, subject: string, text: string) => mailbox.push({ to, subject, url: text.match(/http\S+/)![0] });
 const auth = createAuth(db, send);
 
 const signUp = (email: string, more: { dailyGoal?: number; timeZone?: string } = {}) =>
@@ -54,6 +57,24 @@ test("a daily goal other than 10, 20 or 40 is rejected", async () => {
   await assert.rejects(signUp("max@example.com", { dailyGoal: 30 }), { statusCode: 400 });
   await assert.rejects(auth.api.updateUser({ body: { dailyGoal: 0 }, headers: lena }), { statusCode: 400 });
   assert.deepEqual(await saved(), [["lena@example.com", 40, "Asia/Tokyo"]]);
+});
+
+test("emails are in the person's language, or in the one of the device until they choose", async () => {
+  const email = "bia@example.com";
+  const ask = async (path: string, body: object, headers: Record<string, string>) => {
+    const init = { method: "POST", headers: { "content-type": "application/json", origin: "http://localhost:3000", ...headers }, body: JSON.stringify(body) };
+    assert.equal((await auth.handler(new Request(`http://localhost:3000/api/auth/${path}`, init))).status, 200);
+    return mailbox.findLast((m) => m.to === email)!.subject;
+  };
+  const data = { name: "Bia", email, password: "lilac-petal" };
+  assert.equal(await ask("sign-up/email", data, { "accept-language": "de-AT,en;q=0.5" }), de.emails.confirm.subject);
+  assert.equal(await ask("request-password-reset", { email }, { "accept-language": "de", cookie: "a=b; language=en" }), en.emails.reset.subject);
+  await db.update(user).set({ language: "pt-BR" }).where(eq(user.email, email));
+  assert.equal(await ask("request-password-reset", { email }, { "accept-language": "de", cookie: "language=en" }), ptBR.emails.reset.subject);
+});
+
+test("only the app itself changes the language, so an unknown one can't get in", async () => {
+  await assert.rejects(auth.api.updateUser({ body: { language: "de" } as object, headers: lena }), { statusCode: 400 });
 });
 
 test("a sign-up that fails halfway leaves the email free", async () => {

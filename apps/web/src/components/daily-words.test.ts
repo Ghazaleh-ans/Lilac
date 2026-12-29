@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { en } from "../texts/en.ts";
 import { dailyWordsError, fewerWords, moreWords, readWords } from "./daily-words.ts";
 
 test("the buttons go to the next multiple of five, from 1 to 200", () => {
@@ -14,5 +15,5 @@ test("the field reads digits only, and the buttons fix a number a deck can't hav
 });
 
 test("only a number from 1 to 200 is fine", () => {
-  assert.deepEqual([0, 1, 200, 201].map((words) => !dailyWordsError(words)), [false, true, true, false]);
+  assert.deepEqual([0, 1, 200, 201].map((words) => !dailyWordsError(words, en)), [false, true, true, false]);
 });

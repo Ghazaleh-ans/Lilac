@@ -10,9 +10,10 @@ import { sql } from "drizzle-orm";
 import {
   bigint, boolean, check, date, index, integer, pgEnum, pgTable, primaryKey, smallint, text, timestamp, unique, uuid,
 } from "drizzle-orm/pg-core";
+import { languages } from "../texts/languages.ts";
 
-// Login tables, as Better Auth 1.7 generates them. Only dailyGoal and timeZone
-// are Lilac's own: list them under user.additionalFields in the Better Auth config,
+// Login tables, as Better Auth 1.7 generates them. Only dailyGoal, timeZone
+// and language are Lilac's own: list them under user.additionalFields in the Better Auth config,
 // with these property names and not the column names.
 
 /** How a time zone's name looks. auth.ts checks it too, so a wrong one is refused before it gets here. */
@@ -26,10 +27,13 @@ export const user = pgTable("user", {
   image: text("image"),
   dailyGoal: smallint("daily_goal").default(20).notNull(),
   timeZone: text("time_zone").default("UTC").notNull(),
+  // Null until they choose one. Lilac then follows the device.
+  language: text("language", { enum: languages }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => new Date()).notNull(),
 }, () => [
   check("user_daily_goal_check", sql`daily_goal in (10, 20, 40)`),
+  check("user_language_check", sql`language in (${sql.raw(languages.map((language) => `'${language}'`).join(", "))})`),
   // timezone() raises an error for unknown names, but takes offsets like +05:30, which JavaScript reads the other way round.
   check("user_time_zone_check", sql`time_zone ~ '${sql.raw(timeZoneName)}' and timezone(time_zone, timestamptz 'epoch') is not null`),
 ]);

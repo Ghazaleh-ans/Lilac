@@ -1,7 +1,9 @@
+"use client";
+
 import { AccessibleIcon } from "radix-ui";
+import { useTexts } from "../texts/use-texts";
 import { dailyPetals, florets, openPetals, shapes, type Stage, type StageCounts } from "./florets";
 
-export const stageName: Record<Stage, string> = { hard: "Hard", tricky: "Tricky", good: "Good", easy: "Easy" };
 const fill: Record<Stage, string> = { hard: "fill-stage-hard", tricky: "fill-stage-tricky", good: "fill-stage-good", easy: "fill-stage-easy" };
 
 /** The four petals, clockwise from the top. */
@@ -39,10 +41,11 @@ export type StagePillProps = {
 };
 
 export function StagePill({ stage, count }: StagePillProps) {
+  const t = useTexts();
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-deep py-1 pr-3.5 pl-2 text-label whitespace-nowrap text-on-deep">
       <StageFlower stage={stage} />
-      {count !== undefined && `${count} `}{stageName[stage]}
+      {count !== undefined && `${t.num(count)} `}{t.stages[stage]}
     </span>
   );
 }
@@ -59,8 +62,6 @@ function OpenFlower({ open, size, label, className = "" }: { open: number; size:
   );
 }
 
-const inWords = ["none", "one", "two", "three", "all"];
-
 export type DailyFlowerProps = {
   done: number;
   goal: number;
@@ -73,13 +74,14 @@ export type DailyFlowerProps = {
 };
 
 export function DailyFlower({ done, goal, size = 120, className, children }: DailyFlowerProps) {
+  const t = useTexts();
   const open = dailyPetals(done, goal);
   return (
     <div className="flex items-center gap-6 text-ink">
-      <OpenFlower open={open} size={size} className={className} label={`Today's flower with ${inWords[open]} of four petals open`} />
+      <OpenFlower open={open} size={size} className={className} label={t.flowers.today[open]} />
       <div>
-        <p className="font-display text-title-dialog">{done} of {goal}</p>
-        <p className="max-w-[150px] leading-[1.35]">{children ?? `cards today. Each ${goal % 4 ? "quarter of the goal" : goal / 4} opens a petal.`}</p>
+        <p className="font-display text-title-dialog">{t.of(done, goal)}</p>
+        <p className="max-w-[150px] leading-[1.35]">{children ?? t.flowers.goal(goal)}</p>
       </div>
     </div>
   );
@@ -96,8 +98,9 @@ export type LuckyFlowerProps = {
 const pale = ["fill-surface", "fill-stage-easy", "fill-surface", "fill-stage-easy", "fill-blush"];
 
 export function LuckyFlower({ size = 32, look = "solid", className = "" }: LuckyFlowerProps) {
+  const t = useTexts();
   return (
-    <AccessibleIcon.Root label="Lucky five petal flower">
+    <AccessibleIcon.Root label={t.flowers.lucky}>
       <svg width={size} height={size} viewBox={look === "found" ? "-19 -19 38 38" : "-20 -20 40 40"} className={`block shrink-0 ${className}`}>
         {fifths.map((turn, i) => (
           <path key={turn} d={petals[0]} transform={`rotate(${turn})`} className={look === "found" ? pale[i] : "fill-accent"} />
@@ -119,17 +122,18 @@ export function PlainFlower({ size = 32, className = "fill-accent" }: { size?: n
 }
 
 export type WeekStripProps = {
-  /** Monday to Sunday, with their whole names. */
+  /** Monday to Sunday, with their short names. */
   days: { day: string; open: number; lucky?: boolean; today?: boolean }[];
 };
 
 export function WeekStrip({ days }: WeekStripProps) {
+  const t = useTexts();
   return (
     <div className="grid w-full max-w-[400px] grid-cols-7 gap-1">
       {days.map((d) => (
         <div key={d.day} aria-current={d.today ? "date" : undefined} className="flex flex-col items-center gap-0.5 rounded-md py-1.5 text-label text-ink aria-[current=date]:bg-surface">
-          {d.lucky ? <LuckyFlower /> : <OpenFlower open={d.open} size={32} label={`${d.open} of four petals`} />}
-          {d.day.slice(0, 3)}
+          {d.lucky ? <LuckyFlower /> : <OpenFlower open={d.open} size={32} label={t.flowers.ofFour(d.open)} />}
+          {d.day}
         </div>
       ))}
     </div>

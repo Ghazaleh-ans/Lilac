@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { parseCsv } from "../csv.ts";
+import { languageOf, languages, numbersIn, weekday } from "./languages.ts";
+import { texts } from "./index.ts";
+
+/** Every text with its place, such as "deck.new". A function is called with numbers, because all of them can write those. */
+function all(value: unknown, place = ""): [string, string][] {
+  if (typeof value === "string") return [[place, value]];
+  // luckyDays is the only one that takes a list.
+  if (typeof value === "function") return [0, 1, 2, 5].map((n) => [`${place}(${n})`, value(place === ".home.luckyDays" ? Array(n).fill("x") : n, n)]);
+  return Object.entries(value as object).flatMap(([key, inner]) => all(inner, `${place}.${key}`));
+}
+
+test("every language has the same texts as English", () => {
+  const places = all(texts.en).map(([place]) => place);
+  for (const language of languages) {
+    const found = all(texts[language]);
+    assert.deepEqual(found.map(([place]) => place), places, language);
+    // German puts nothing after the address in this message.
+    assert.deepEqual(found.filter(([place, text]) => !text.trim() && place !== ".confirmBanner.ready.1"), [], language);
+  }
+});
+
+test("counts follow the language", () => {
+  assert.deepEqual([0, 1, 2, 5000].map(texts.en.cards), ["0 cards", "1 card", "2 cards", "5,000 cards"]);
+  assert.deepEqual([0, 1, 2, 5000].map(texts.de.cards), ["0 Karten", "1 Karte", "2 Karten", "5.000 Karten"]);
+  assert.deepEqual([0, 1, 2, 5000].map(texts["pt-BR"].cards), ["0 cartão", "1 cartão", "2 cartões", "5.000 cartões"]);
+  assert.equal(numbersIn("pt-BR").plural(1_000_000, "one", "other"), "other"); // Portuguese has a third form for this.
+});
+
+test("the names of the days follow the language", () => {
+  assert.deepEqual(languages.map((language) => weekday(language, "2027-01-31", "long")), ["Sunday", "Sonntag", "domingo"]);
+});
+
+test("the example file's first line has column names, and every line fits", () => {
+  for (const language of languages) {
+    const file = parseCsv(texts[language].csv.exampleFile);
+    assert.deepEqual([file.sides, file.lines?.length], [[0, 1, 2], 8], language);
+  }
+});
+
+test("Lilac follows the device's choice, then the browser, and then takes English", () => {
+  const pick = (browser?: string, cookie?: string) => languageOf(new Headers({ ...(browser !== undefined && { "accept-language": browser }), ...(cookie && { cookie }) }));
+  assert.deepEqual(["de", "de-CH", "pt-PT,pt;q=0.9", "PT-br", "fr,nl;q=0.8", "*", ""].map((browser) => pick(browser)), ["de", "de", "pt-BR", "pt-BR", "en", "en", "en"]);
+  assert.equal(pick(), "en");
+  assert.equal(pick("en;q=0.5, fr, pt;q=0.8"), "pt-BR");
+  assert.equal(pick("de;q=0, en"), "en");
+  assert.equal(pick("de", "a=b; language=pt-BR"), "pt-BR");
+  assert.equal(pick("de", "language=xx; other_language=en"), "de");
+});

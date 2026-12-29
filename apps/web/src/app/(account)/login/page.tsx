@@ -1,30 +1,34 @@
 import type { Metadata } from "next";
 import { auth } from "../../../auth";
 import { AccountPage, FormError, LoginArt } from "../../../components";
+import { getTexts } from "../../../current-language";
+import { LanguageChoice } from "../../language-choice";
 import { GoogleLogin } from "../google-login";
 import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = { title: "Log in to Lilac" };
+export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getTexts()).account.loginPage });
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
+  const t = await getTexts();
   const { password, error } = await searchParams; // Better Auth adds the error when a login with Google fails.
   return (
     <AccountPage
       art={<LoginArt />}
-      title="Welcome back"
-      intro={password === "saved" ? "Your new password is saved. Log in with it." : "Log in to pick up your cards where you left them."}
-      question="New here?"
-      link="Create an account"
+      title={t.account.welcome}
+      intro={password === "saved" ? t.account.passwordSaved : t.account.loginIntro}
+      question={t.account.newHere}
+      link={t.account.createAnAccount}
       href="/signup"
+      footer={<LanguageChoice />}
     >
       {error && (
         <FormError>
-          {error === "access_denied" ? "You cancelled the login with Google. Try again, or use your email."
-            : error === "account_not_linked" ? "This email already has an account, but the email isn't confirmed yet, so you can't use Google. Log in with your password or reset it first. A new password also confirms your email."
-            : "The login with Google didn't work. Try again, or use your email."}
+          {error === "access_denied" ? t.accountErrors.googleCancelled
+            : error === "account_not_linked" ? t.accountErrors.googleNotLinked
+            : t.accountErrors.googleFailed}
         </FormError>
       )}
-      {auth.options.socialProviders.google && <GoogleLogin>Sign in with Google</GoogleLogin>}
+      {auth.options.socialProviders.google && <GoogleLogin>{t.account.googleLogin}</GoogleLogin>}
       <LoginForm />
     </AccountPage>
   );

@@ -80,7 +80,7 @@ export function getHome(userId: string, database: Database = db, now = new Date(
       const day = date.toISOString().slice(0, 10);
       const saved = studied.find((d) => d.day === day);
       const open = day === today ? dailyPetals(done, goal) : saved ? dailyPetals(saved.cardsRated, saved.goal) : 0;
-      return { day: date.toLocaleDateString("en", { weekday: "long", timeZone: "UTC" }), open, lucky: !!saved?.luckyFlowers, today: day === today };
+      return { day, open, lucky: !!saved?.luckyFlowers, today: day === today };
     });
     return { today, decks: ownDecks, ready, counts, ...levelFor(cardsRated), done, goal, week, lucky, streak: await getStreak(userId, tx, now) };
   }, { isolationLevel: "repeatable read" });

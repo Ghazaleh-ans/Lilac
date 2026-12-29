@@ -6,6 +6,7 @@ import { cards, decks, stage, user } from "./db/schema.ts";
 import { addDeck, getDeck, todayAt, type Database } from "./decks.ts";
 import { addLuckyFlower, countRating, getStreak } from "./rewards.ts";
 import { nextReview } from "./schedule.ts";
+import type { Texts } from "./texts/index.ts";
 
 const text = z.string().trim();
 // One letter form (NFC) for the front, so an "ü" written in two ways can't hide a duplicate.
@@ -19,18 +20,20 @@ const deletedCard = newCard.extend({
 export type NewCard = z.input<typeof newCard>;
 export type SavedCard = typeof cards.$inferSelect;
 type DeckChoice = { id: string } | { name: string };
-type Errors = { front?: string; form?: string };
+// Which of the texts in cardErrors says what to fix.
+type CardError = keyof Texts["cardErrors"];
+export type Errors = { front?: CardError; form?: CardError };
 type Added = { id: string; deckId: string } | { errors: Errors };
 
-const noDeck = { errors: { form: "We can't find this deck. Choose another one." } };
-const taken: Errors = { front: "This front is already in the deck." };
+const noDeck: { errors: Errors } = { errors: { form: "noDeck" } };
+const taken: Errors = { front: "taken" };
 // 23505 is a broken unique rule. The only one that these queries can break is the front's.
 const isTaken = (error: unknown) => error instanceof DrizzleQueryError && (error.cause as { code?: string }).code === "23505";
 
 function wrongWords(card: z.output<typeof newCard>): Errors | undefined {
   const problem = cardProblem(card);
-  if (problem === "too-long") return { front: "Use at most 500 characters." };
-  if (problem) return { form: "Fill in the front and the back first." };
+  if (problem === "too-long") return { front: "tooLong" };
+  if (problem) return { form: "empty" };
 }
 
 const inOwnDeck = (userId: string, database: Database) =>
@@ -71,9 +74,9 @@ export async function addCard(userId: string, deck: DeckChoice, card: NewCard, d
 }
 
 /** Adds the good cards all together and in this order, and skips the others. Gives back how many were saved. */
-export async function importCards(userId: string, deck: DeckChoice, lines: NewCard[], database: Database = db) {
+export async function importCards(userId: string, deck: DeckChoice, lines: NewCard[], database: Database = db): Promise<{ deckId: string; saved: number } | { errors: Errors }> {
   const good = z.array(newCard).max(maxLines).parse(lines).filter((card) => !cardProblem(card));
-  if (!good.length) return { errors: { form: "No line has a card to import." } };
+  if (!good.length) return { errors: { form: "noLines" } };
   const added = await insertCards(userId, deck, good, database);
   return added ? { deckId: added.deckId, saved: added.saved.length } : noDeck;
 }
@@ -85,7 +88,7 @@ export async function updateCard(userId: string, id: string, card: NewCard, data
   if (errors) return errors;
   try {
     const changed = await database.update(cards).set(words).where(and(eq(cards.id, id), inOwnDeck(userId, database))).returning({ id: cards.id });
-    if (!changed.length) return { form: "We can't find this card anymore." };
+    if (!changed.length) return { form: "cardGone" };
   } catch (error) {
     if (isTaken(error)) return taken;
     throw error;
@@ -101,7 +104,7 @@ export async function deleteCard(userId: string, id: string, database: Database 
 /** Puts a deleted card back as it was. Gives back what's wrong, if anything. */
 export async function restoreCard(userId: string, card: z.input<typeof deletedCard>, database: Database = db): Promise<Errors | undefined> {
   const values = deletedCard.parse(card);
-  if (!(await getDeck(userId, values.deckId, database))) return { form: "We can't find this deck anymore." };
+  if (!(await getDeck(userId, values.deckId, database))) return { form: "deckGone" };
   try {
     // A second try finds the card already back when the first answer got lost.
     await database.insert(cards).values(values).onConflictDoNothing({ target: cards.id });

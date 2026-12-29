@@ -6,6 +6,8 @@ import * as z from "zod";
 import { db } from "./db/index.ts";
 import * as schema from "./db/schema.ts";
 import { sendEmail } from "./email.ts";
+import { texts } from "./texts/index.ts";
+import { languageOf, languages, type Language } from "./texts/languages.ts";
 
 // Intl knows which names exist, but also takes some that the database refuses, such as +05:30 and europe/paris.
 const isTimeZone = (name: string) => {
@@ -16,6 +18,10 @@ const isTimeZone = (name: string) => {
     return false;
   }
 };
+
+// In the person's language. Someone who never chose one gets the language of the device that asked for the email.
+// Better Auth's type leaves out Lilac's own fields.
+const emailsFor = (person: { id: string; language?: Language | null }, request?: Request) => texts[person.language ?? languageOf(request?.headers ?? new Headers())].emails;
 
 /** The tests use it with their own database and mailbox. The app uses `auth`. */
 export const createAuth = (database: Parameters<typeof drizzleAdapter>[0], send = sendEmail) => {
@@ -37,8 +43,9 @@ export const createAuth = (database: Parameters<typeof drizzleAdapter>[0], send 
       enabled: true,
       minPasswordLength: 8,
       revokeSessionsOnPasswordReset: true,
-      sendResetPassword: async ({ user, url }) => {
-        await send(user.email, "Set a new password for Lilac", `Open this link to set a new password for Lilac:\n\n${url}\n\nIt works once, for one hour. If you didn't ask for it, ignore this email. Your password stays the same.\n`);
+      sendResetPassword: async ({ user, url }, request) => {
+        const { subject, text } = emailsFor(user, request).reset;
+        await send(user.email, subject, text(url));
       },
       // Only the owner of the mailbox gets the link. The decks stay, because this can also be the person who signed up.
       onPasswordReset: async ({ user }) => {
@@ -49,8 +56,9 @@ export const createAuth = (database: Parameters<typeof drizzleAdapter>[0], send 
     },
     emailVerification: {
       sendOnSignUp: true,
-      sendVerificationEmail: async ({ user, url }) => {
-        await send(user.email, "Confirm your email for Lilac", `Open this link to confirm that this is your email address:\n\n${url}\n\nIt works for one hour. If you didn't sign up for Lilac, don't open it.\n`);
+      sendVerificationEmail: async ({ user, url }, request) => {
+        const { subject, text } = emailsFor(user, request).confirm;
+        await send(user.email, subject, text(url));
       },
     },
     // Without the keys, the pages hide their Google buttons.
@@ -73,6 +81,8 @@ export const createAuth = (database: Parameters<typeof drizzleAdapter>[0], send 
       additionalFields: {
         dailyGoal: { type: "number", defaultValue: 20, validator: { input: z.literal([10, 20, 40]) } },
         timeZone: { type: "string", defaultValue: "UTC", validator: { input: z.string().refine(isTimeZone, "Unknown time zone") } },
+        // Only chooseLanguage() changes it.
+        language: { type: [...languages], required: false, input: false },
       },
     },
   });

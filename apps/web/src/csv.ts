@@ -50,29 +50,29 @@ function split(text: string, separator: string) {
 
 // For the front, the back and the example.
 const columnNames = [
-  /^(front|word|term|question|vorderseite|wort)$/i,
-  /^(back|translation|meaning|definition|answer|rückseite|übersetzung|bedeutung)$/i,
-  /^(example|sentence|example sentence|beispiel|beispielsatz)$/i,
+  /^(front|word|term|question|vorderseite|wort|frente|palavra|termo|pergunta)$/i,
+  /^(back|translation|meaning|definition|answer|rückseite|übersetzung|bedeutung|verso|tradução|significado|definição|resposta)$/i,
+  /^(example|sentence|example sentence|beispiel|beispielsatz|exemplo|frase|frase de exemplo)$/i,
 ];
 
-/** The lines of a CSV file without empty ones, the names of its columns, and which columns are the front, back and example. -1 is none. Or what's wrong with the file. */
+/** The lines of a CSV file without empty ones, the names of its columns, and which columns are the front, back and example. -1 is none, and a column without a name has an empty one. Or what's wrong with the file. */
 export function parseCsv(text: string) {
   const clean = text.replace(/\r\n?/g, "\n");
   // Commas are last, because they are also in sentences.
   const found = ["\t", ";", ","].map((separator) => split(clean, separator)).sort((a, b) => b.divided - a.divided);
   const [{ lines, divided }] = found;
-  if (!divided && found.some((f) => f.quoted)) return { error: "A text in quotes doesn't end in this file. Add the missing quote and try again." };
+  if (!divided && found.some((f) => f.quoted)) return { error: "openQuote" as const };
   const named = columnNames.map((name) => (lines[0] ?? []).findIndex((cell) => name.test(cell)));
   // Both, so a card such as "Wort, word" isn't lost.
   const hasNames = named[0] >= 0 && named[1] >= 0;
   const width = lines.reduce((most, l) => Math.max(most, l.length), 0);
   const cards = hasNames ? lines.slice(1) : lines;
-  if (!cards.length) return { error: "This file has no cards." };
-  if (cards.length > maxLines) return { error: `This file has more than ${maxLines.toLocaleString("en")} lines. Split it into smaller files.` };
-  if (width > 50) return { error: "This file has more than 50 columns. Keep only the ones for your cards." };
+  if (!cards.length) return { error: "noCards" as const };
+  if (cards.length > maxLines) return { error: "tooManyLines" as const };
+  if (width > 50) return { error: "tooManyColumns" as const };
   return {
     lines: cards,
-    columns: Array.from({ length: width }, (_, i) => (hasNames && lines[0][i]) || `Column ${i + 1}`),
+    columns: Array.from({ length: width }, (_, i) => (hasNames && lines[0][i]) || ""),
     sides: hasNames ? named : [0, 1, 2].map((i) => (i < width ? i : -1)),
   };
 }

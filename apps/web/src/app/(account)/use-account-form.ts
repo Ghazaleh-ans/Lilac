@@ -1,18 +1,23 @@
 import { useState, type FormEvent } from "react";
+import type { Texts } from "../../texts";
+import { useTexts } from "../../texts/use-texts";
 
-type Errors = Partial<Record<"name" | "email" | "password" | "form", string>>;
+type Field = "name" | "email" | "password" | "form";
+// Not the texts themselves, so a message changes with the language too.
+type Errors = Partial<Record<Field, keyof Texts["accountErrors"]>>;
 
 const messages: Record<string, Errors> = {
-  INVALID_EMAIL: { email: "This isn't an email address. Check it for typos." },
-  INVALID_EMAIL_OR_PASSWORD: { password: "The email or password is wrong. Check both and try again." },
-  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: { email: "This email already has an account. Log in instead. If you don't know the password, choose “Forgot your password?” on the Log in page." },
-  PASSWORD_TOO_SHORT: { password: "Use at least 8 characters." },
-  INVALID_TOKEN: { form: "This link doesn't work anymore. To get a new one, log out if you're logged in, and choose “Forgot your password?” on the Log in page." },
-  PASSWORD_TOO_LONG: { password: "Use at most 128 characters." },
+  INVALID_EMAIL: { email: "notAnEmail" },
+  INVALID_EMAIL_OR_PASSWORD: { password: "wrongLogin" },
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: { email: "emailTaken" },
+  PASSWORD_TOO_SHORT: { password: "passwordShort" },
+  INVALID_TOKEN: { form: "linkBroken" },
+  PASSWORD_TOO_LONG: { password: "passwordLong" },
 };
 
 /** `ask` has the message for each field that is left empty. `next` is the page that opens when it worked. */
 export function useAccountForm(ask: Errors, send: (values: FormData) => Promise<{ error: { status: number; code?: string } | null }>, next = "/") {
+  const t = useTexts();
   const [errors, setErrors] = useState<Errors>({});
   const [sending, setSending] = useState(false);
 
@@ -34,10 +39,11 @@ export function useAccountForm(ask: Errors, send: (values: FormData) => Promise<
     if (!error) return location.replace(next);
     setSending(false);
     show(messages[error.code ?? ""] ?? {
-      form: error.status === 429 ? "That was too many tries. Wait 10 seconds and try again." : "That didn't work. Check your connection and try again.",
+      form: error.status === 429 ? "tooMany" : "notWorked",
     });
   }
 
   // "post" keeps the password out of the address if the form is sent before the page is ready.
-  return { errors, sending, form: { onSubmit, method: "post", noValidate: true, className: "flex flex-col gap-5" } as const };
+  const inWords = Object.fromEntries(Object.entries(errors).map(([field, error]) => [field, t.accountErrors[error]])) as Partial<Record<Field, string>>;
+  return { errors: inWords, sending, form: { onSubmit, method: "post", noValidate: true, className: "flex flex-col gap-5" } as const };
 }

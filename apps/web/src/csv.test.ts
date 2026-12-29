@@ -29,17 +29,17 @@ test("quotes and line breaks decide between two separators", () => {
 
 test("a file that can't be right is refused", () => {
   const error = (text: string) => parseCsv(text).error;
-  assert.match(error('wort,"word,ex\nhund,dog,dog ex\nkatze,cat,cat ex') || "", /^A text in quotes doesn't end/);
-  for (const empty of ["", " \n", "front,back\n"]) assert.equal(error(empty), "This file has no cards.");
+  assert.equal(error('wort,"word,ex\nhund,dog,dog ex\nkatze,cat,cat ex'), "openQuote");
+  for (const empty of ["", " \n", "front,back\n"]) assert.equal(error(empty), "noCards");
   assert.equal(lines(`front,back\n${"\na,b\n".repeat(5000)}`).length, 5000);
-  for (const names of ["", "front,back\n"]) assert.match(error(names + "a,b\n".repeat(5001)) || "", /^This file has more than 5,000 lines/);
-  assert.match(error(`a${",".repeat(50)}`) || "", /^This file has more than 50 columns/);
+  for (const names of ["", "front,back\n"]) assert.equal(error(names + "a,b\n".repeat(5001)), "tooManyLines");
+  assert.equal(error(`a${",".repeat(50)}`), "tooManyColumns");
 });
 
 test("a first line with column names isn't a card, and says which column is which", () => {
   assert.deepEqual(parseCsv("Example,Back,Front\nJa!,yes,ja"), { lines: [["Ja!", "yes", "ja"]], columns: ["Example", "Back", "Front"], sides: [2, 1, 0] });
-  assert.deepEqual(parseCsv("Wort;Übersetzung;\nja;yes;Ja!"), { lines: [["ja", "yes", "Ja!"]], columns: ["Wort", "Übersetzung", "Column 3"], sides: [0, 1, -1] });
-  assert.deepEqual(parseCsv("Wort,word"), { lines: [["Wort", "word"]], columns: ["Column 1", "Column 2"], sides: [0, 1, -1] });
+  assert.deepEqual(parseCsv("Wort;Übersetzung;\nja;yes;Ja!"), { lines: [["ja", "yes", "Ja!"]], columns: ["Wort", "Übersetzung", ""], sides: [0, 1, -1] });
+  assert.deepEqual(parseCsv("Wort,word"), { lines: [["Wort", "word"]], columns: ["", ""], sides: [0, 1, -1] });
 });
 
 test("empty lines are left out", () => {

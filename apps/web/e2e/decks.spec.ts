@@ -487,8 +487,8 @@ test("5,000 long lines can be imported, and other files are refused", async ({ p
     await expect(page.getByText(message)).toBeVisible();
   }
   await choose.setInputFiles(csv("words.csv", list));
-  await page.getByRole("button", { name: "Import 5000 cards" }).click();
-  await expect(page.getByText("5000 cards added.")).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Import 5,000 cards" }).click();
+  await expect(page.getByText("5,000 cards added.")).toBeVisible({ timeout: 20_000 });
   await page.getByRole("link", { name: "Back to deck" }).click();
-  await expect(page.getByText("5000 cards, 25 words a day")).toBeVisible();
+  await expect(page.getByText("5,000 cards, 25 words a day")).toBeVisible();
 });

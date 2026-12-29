@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useTexts } from "../texts/use-texts";
 import { bloom } from "./bloom";
 import { Button } from "./button";
 import { focusRing } from "./focus";
@@ -22,12 +23,13 @@ export type AppHeaderProps = {
 };
 
 export function AppHeader({ name, level, xp, needed, profileHref, children }: AppHeaderProps) {
+  const t = useTexts();
   return (
     <header className="flex flex-wrap items-center gap-x-3.5 text-ink wide:gap-x-6">
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <PlainFlower />
         <span className="font-display text-logo">Lilac</span>
-        <Link href={profileHref} aria-label={`Hi, ${name}, open your profile`} className={`${link} ml-1 min-w-0 wide:ml-3`}><span className="truncate">Hi, {name}</span></Link>
+        <Link href={profileHref} aria-label={t.home.openProfile(name)} className={`${link} ml-1 min-w-0 wide:ml-3`}><span className="truncate">{t.home.hi(name)}</span></Link>
       </div>
       <LevelBar level={level} xp={xp} needed={needed} />
       {children}
@@ -45,6 +47,7 @@ export type ProfileCardProps = {
 };
 
 export function ProfileCard({ name, email, onSave }: ProfileCardProps) {
+  const t = useTexts();
   const [draft, setDraft] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
@@ -54,18 +57,18 @@ export function ProfileCard({ name, email, onSave }: ProfileCardProps) {
   async function save(event: FormEvent) {
     event.preventDefault();
     const next = (draft ?? "").trim();
-    if (!next) return setNote("Enter a name first.");
-    if (next.length > 40) return setNote("Use at most 40 characters."); // A name from Google can be longer.
+    if (!next) return setNote(t.profile.noName);
+    if (next.length > 40) return setNote(t.profile.longName); // A name from Google can be longer.
     setNote("");
     setSaving(true);
     const problem = await onSave(next);
     setSaving(false);
     if (problem) return setNote(problem);
     setDraft(null);
-    setNote("Name saved");
+    setNote(t.profile.nameSaved);
   }
   return (
-    <section aria-label="Your details" data-ground="dark" className="flex w-full flex-col items-center justify-center gap-5 rounded-3xl bg-deep px-5 pt-7 pb-4 text-center text-on-deep wide:max-w-[380px] wide:px-8 wide:pt-10 wide:pb-6">
+    <section aria-label={t.profile.details} data-ground="dark" className="flex w-full flex-col items-center justify-center gap-5 rounded-3xl bg-deep px-5 pt-7 pb-4 text-center text-on-deep wide:max-w-[380px] wide:px-8 wide:pt-10 wide:pb-6">
       <svg viewBox="-19 -19 38 38" aria-hidden="true" className="size-37 wide:size-50">
         {petals.map((d, i) => <path key={d} d={d} className={colors[i]} />)}
         <circle r="5.5" className="fill-eye" />
@@ -77,14 +80,14 @@ export function ProfileCard({ name, email, onSave }: ProfileCardProps) {
             <h1 className="font-display text-title-name text-balance wrap-anywhere">{name}</h1>
             <p className="wrap-anywhere text-on-deep-muted">{email}</p>
           </div>
-          <Button kind="outline-on-dark" autoFocus={edited} onClick={() => { setDraft(name); setNote(""); setEdited(true); }}>Edit name</Button>
+          <Button kind="outline-on-dark" autoFocus={edited} onClick={() => { setDraft(name); setNote(""); setEdited(true); }}>{t.profile.editName}</Button>
         </>
       ) : (
         <form onSubmit={save} onKeyDown={(e) => e.key === "Escape" && !e.nativeEvent.isComposing && !saving && stop()} className="flex w-full max-w-80 flex-col gap-3.5 text-left">
-          <TextField label="Name" large autoFocus autoComplete="name" maxLength={40} value={draft} readOnly={saving} onChange={(e) => { setDraft(e.target.value); setNote(""); }} />
+          <TextField label={t.name} large autoFocus autoComplete="name" maxLength={40} value={draft} readOnly={saving} onChange={(e) => { setDraft(e.target.value); setNote(""); }} />
           <div className="grid grid-cols-2 gap-2.5">
-            <Button type="submit" size="md" loading={saving}>Save</Button>
-            <Button kind="outline-on-dark" disabled={saving} onClick={stop}>Cancel</Button>
+            <Button type="submit" size="md" loading={saving}>{t.save}</Button>
+            <Button kind="outline-on-dark" disabled={saving} onClick={stop}>{t.cancel}</Button>
           </div>
         </form>
       )}
@@ -105,6 +108,7 @@ export type BloomProps = {
 };
 
 export function Bloom({ deck, title, children, onResults, className = "min-h-dvh" }: BloomProps) {
+  const t = useTexts();
   const page = useRef<HTMLElement>(null);
   const text = useRef<HTMLDivElement>(null);
   const message = useId();
@@ -134,11 +138,11 @@ export function Bloom({ deck, title, children, onResults, className = "min-h-dvh
         ))}
       </svg>
       <div ref={text} id={message} className="relative flex max-w-[600px] flex-col items-center gap-4.5 wide:gap-6">
-        <p className="text-[17px] font-semibold text-balance wrap-anywhere">{deck} is finished for today</p>
+        <p className="text-[17px] font-semibold text-balance wrap-anywhere">{t.study.deckFinished(deck)}</p>
         <h1 className="font-display text-[50px] leading-none font-extrabold tracking-[-0.03em] text-balance wide:text-[80px]">{title}</h1>
         {children && <p className="max-w-[460px] text-[18px] leading-[1.45] text-balance wide:text-[20px]">{children}</p>}
         {/* It has the focus, so it also reads the message to screen readers. */}
-        <Button size="xl" autoFocus aria-describedby={message} onClick={onResults}>See your results</Button>
+        <Button size="xl" autoFocus aria-describedby={message} onClick={onResults}>{t.study.seeResults}</Button>
       </div>
     </section>
   );
