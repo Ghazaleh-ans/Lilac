@@ -362,3 +362,135 @@ test("rename a deck, change its words a day, and delete it", async ({ page }) =>
   await expect(page.getByRole("heading", { name: "Your decks" })).toBeVisible();
   await expect(page.getByText("Italian verbs")).toBeHidden();
 });
+
+async function openImport(page: Page, deck: string) {
+  await openHome(page);
+  await page.getByRole("button", { name: "New deck" }).click();
+  await page.getByLabel("Deck name").fill(deck);
+  await page.keyboard.press("Enter");
+  await page.getByRole("link", { name: "Open deck" }).click();
+  await page.getByRole("link", { name: "Import a CSV file" }).click();
+  await expect(page.getByRole("tab", { name: "CSV file" })).toHaveAttribute("aria-selected", "true");
+}
+
+const csv = (name: string, text: string | Buffer) => ({ name, mimeType: "text/csv", buffer: Buffer.from(text) });
+
+test("import the example file, once", async ({ page }) => {
+  await openImport(page, "German");
+  await page.getByRole("button", { name: "Try it with an example file" }).click();
+  await expect(page.getByText("german-words.csv, 8 cards")).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Back column" })).toHaveText("back");
+  await expect(page.getByRole("row", { name: "der Umzug" })).toContainText("Back is empty");
+  await expect(page.getByText("1 card will be skipped.")).toBeVisible();
+
+  // Matches the columns wrongly and back.
+  await page.getByRole("combobox", { name: "Back column" }).click();
+  await page.getByRole("option", { name: "None" }).click();
+  await expect(page.getByRole("button", { name: "Import 0 cards" })).toBeDisabled();
+  await page.getByRole("combobox", { name: "Back column" }).click();
+  await page.getByRole("option", { name: "back" }).click();
+
+  await page.getByRole("button", { name: "Import 7 cards" }).dblclick();
+  await expect(page.getByText("7 cards added. They start as Hard, so you will see them first.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Import/ })).toHaveCount(0);
+
+  await expect(page.getByRole("button", { name: "Use another file" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Choose a CSV file")).toBeFocused();
+  await page.getByRole("button", { name: "Try it with an example file" }).click();
+  await expect(page.getByRole("cell", { name: "Already in deck" })).toHaveCount(7);
+  await expect(page.getByRole("button", { name: "Import 0 cards" })).toBeDisabled();
+  await page.getByRole("link", { name: "Back to deck" }).click();
+  await expect(page.getByText("7 cards, 25 words a day")).toBeVisible();
+});
+
+test("import an old Excel file into a new deck, and see cards that were just added", async ({ page }) => {
+  await openImport(page, "German");
+  await page.getByLabel("Choose a CSV file").setInputFiles(csv("alt.csv", Buffer.from("Tür;door\r\nschön;nice\r\nTür;gate\r\n", "latin1")));
+  await expect(page.getByRole("row", { name: "schön nice Ready" })).toBeVisible();
+  await expect(page.getByRole("row", { name: "Tür gate Already in deck" })).toBeVisible();
+
+  await page.getByRole("tab", { name: "One by one" }).click();
+  await page.getByLabel("Front", { exact: true }).fill("schön");
+  await page.getByLabel("Back", { exact: true }).fill("beautiful");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Undo schön" })).toBeVisible();
+  await page.getByRole("tab", { name: "CSV file" }).click();
+  await expect(page.getByRole("button", { name: "Import 1 card" })).toBeVisible();
+
+  await page.getByRole("combobox", { name: "Deck" }).click();
+  await page.getByRole("option", { name: "New deck" }).click();
+  await page.getByRole("button", { name: "Import 2 cards" }).click();
+  await expect(page.getByText("Give your deck a name first.")).toBeVisible();
+  await expect(page.getByLabel("Name of the new deck")).toBeFocused();
+  await page.getByLabel("Name of the new deck").fill("Adjectives");
+  await page.getByRole("button", { name: "Import 2 cards" }).click();
+  await expect(page.getByText("2 cards added.")).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Deck" })).toHaveText("Adjectives");
+  await page.getByRole("link", { name: "Back to deck" }).click();
+  await expect(page.getByRole("heading", { name: "Adjectives" })).toBeVisible();
+  await expect(page.getByText("2 cards, 25 words a day")).toBeVisible();
+});
+
+test("a second import after a lost answer adds nothing twice", async ({ page }) => {
+  await openImport(page, "German");
+  await page.getByRole("button", { name: "Try it with an example file" }).click();
+  const send = page.getByRole("button", { name: "Import 7 cards" });
+  await expect(send).toBeEnabled();
+  await page.route("**/add?tab=csv", async (route) => {
+    await route.fetch();
+    await route.abort();
+  }, { times: 1 });
+  await send.click();
+  await expect(page.getByText("We can't tell if your cards were added.")).toBeVisible();
+  await send.click();
+  await expect(page.getByText("0 cards added. The rest were already in the deck.")).toBeVisible();
+  await page.getByRole("link", { name: "Back to deck" }).click();
+  await expect(page.getByText("7 cards, 25 words a day")).toBeVisible();
+});
+
+test("a new deck whose answer got lost isn't made twice, also from the other tab", async ({ page }) => {
+  await openImport(page, "German");
+  await page.getByRole("button", { name: "Try it with an example file" }).click();
+  await page.getByRole("combobox", { name: "Deck" }).click();
+  await page.getByRole("option", { name: "New deck" }).click();
+  await page.getByLabel("Name of the new deck").fill("French");
+  await page.route("**/add?tab=csv", async (route) => {
+    await route.fetch();
+    await route.abort();
+  }, { times: 1 });
+  await page.getByRole("button", { name: "Import 7 cards" }).click();
+  const warning = page.getByText("We can't tell if your deck was created.");
+  await expect(warning).toBeVisible();
+  await page.getByRole("tab", { name: "One by one" }).click();
+  await page.getByLabel("Front", { exact: true }).fill("la porte");
+  await page.getByLabel("Back", { exact: true }).fill("the door");
+  await expect(warning).toBeHidden();
+  await page.keyboard.press("Enter");
+  await expect(warning).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: /^French/ })).toHaveCount(1);
+});
+
+test("5,000 long lines can be imported, and other files are refused", async ({ page }) => {
+  await openImport(page, "German");
+  const choose = page.getByLabel("Choose a CSV file");
+  // Almost 2 MB, so it also checks the size of the request.
+  const line = (i: number) => `Wort ${i},word ${i},${"ü".repeat(185)}\n`;
+  const list = Array.from({ length: 5000 }, (_, i) => line(i)).join("");
+  for (const [file, message] of [
+    [csv("words.xlsx", "x"), "Choose a .csv, .tsv or .txt file."],
+    [csv("words.csv", "PK\0\0"), "We can't read this file."],
+    [csv("words.csv", "front,back\n"), "This file has no cards."],
+    [csv("words.csv", "a,b\n".repeat(5001)), "This file has more than 5,000 lines."],
+    [csv("words.csv", list + list), "This file is too large."],
+  ] as const) {
+    await choose.setInputFiles(file);
+    await expect(page.getByText(message)).toBeVisible();
+  }
+  await choose.setInputFiles(csv("words.csv", list));
+  await page.getByRole("button", { name: "Import 5000 cards" }).click();
+  await expect(page.getByText("5000 cards added.")).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("link", { name: "Back to deck" }).click();
+  await expect(page.getByText("5000 cards, 25 words a day")).toBeVisible();
+});
