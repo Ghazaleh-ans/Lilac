@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { bloomMessage } from "../src/components/bloom.ts";
 import { openHome } from "./open-home";
 
 test.use({ timezoneId: "UTC" }); // The zone a new account starts with.
@@ -49,8 +50,8 @@ test("Home without cards has nothing to start, and one deck starts straight away
 
   await page.getByRole("button", { name: "Show answer" }).click();
   await page.getByRole("button", { name: "Good" }).click();
-  await page.getByRole("link", { name: "Back to deck" }).click();
-  await page.getByRole("link", { name: "All decks" }).click();
+  await page.getByRole("button", { name: "See your results" }).click();
+  await page.getByRole("link", { name: "Back to decks" }).click();
   await expect(page.getByRole("heading", { name: "Finished for today" })).toBeVisible();
   await expect(start).toHaveCount(0);
 });
@@ -135,11 +136,74 @@ test("study a deck to the end with only the keyboard", async ({ page }) => {
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
+  const results = page.getByRole("button", { name: "See your results" });
+  await expect(results).toBeFocused();
+  await expect(results).toHaveAccessibleDescription(/German is finished for today/);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "How your 2 cards ended up" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Back to decks" })).toBeFocused();
+  await page.reload(); // A session that is over isn't kept.
   await expect(page.getByRole("heading", { name: "No cards left" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Back to deck" })).toBeFocused();
   await page.goBack();
   await expect(page.getByRole("region", { name: "Today" })).toContainText("2 of 2words practiced todayFinished for today");
   await expect(page.getByText("1 of 2 words are Good or Easy")).toBeVisible();
+});
+
+/** Rates cards of the open session, one by one. */
+async function rateAll(page: Page, ratings: string[], left = ratings.length) {
+  for (const [i, name] of ratings.entries()) {
+    await expect(page.getByText(`${left - i} ${left - i === 1 ? "card" : "cards"} left`)).toBeVisible();
+    await page.getByRole("button", { name: "Show answer" }).click();
+    await page.getByRole("button", { name }).click();
+  }
+}
+
+test("a finished deck shows the message of the day and the results, with the numbers of Home", async ({ page }) => {
+  await openDeck(page, [door, gate, window]);
+  await page.getByRole("link", { name: "All decks" }).click();
+  await createDeck(page, "French", [{ front: "la porte", back: "the door" }]);
+  await page.getByRole("link", { name: "All decks" }).click();
+  await page.getByRole("link", { name: /German/ }).click();
+  await page.getByRole("link", { name: "Study 3 cards" }).click();
+  await rateAll(page, ["Good", "Hard", "Good"]);
+  await expect(page.getByText("German is finished for today")).toBeVisible();
+  const [title, text] = bloomMessage(new Date().toISOString().slice(0, 10));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+  await expect(page.getByText(text)).toBeVisible();
+
+  await page.getByRole("button", { name: "See your results" }).click();
+  await expect(page.getByRole("main")).toContainText("How your 3 cards ended up1Hard0Tricky2Good0Easy");
+  await expect(page.getByRole("listitem")).toHaveText(["+15 XP, 110 to go until level 2", "3 of 4 cards today, so three petals are open", "1 day in a row"]);
+  await page.getByRole("link", { name: "Back to decks" }).click();
+  await expect(page.getByRole("region", { name: "1 card is ready for you" })).toContainText("3 of 4cards today.");
+  await expect(page.getByRole("progressbar", { name: "XP to level 2" })).toHaveAttribute("aria-valuetext", "15 of 125 XP");
+  await expect(page.getByText("1 day in a row")).toBeVisible();
+});
+
+test("a session that ends while the deck has another card shows the results without the message", async ({ page }) => {
+  await openDeck(page, [door]);
+  await page.getByRole("link", { name: "Study 1 card" }).click();
+  await expect(page.getByRole("article")).toBeVisible();
+  const other = await page.context().newPage();
+  await other.goto(page.url().replace(/study$/, "add"));
+  await other.getByLabel("Front").fill("das Tor");
+  await other.getByLabel("Back", { exact: true }).fill("the gate");
+  await other.keyboard.press("Enter");
+  await expect(other.getByRole("button", { name: "Undo das Tor" })).toBeVisible();
+  await rateAll(page, ["Easy"]);
+  await expect(page.getByRole("heading", { name: "How your 1 card ended up" })).toBeVisible();
+  await expect(page.getByRole("listitem").nth(1)).toHaveText("1 of 2 cards today, so two petals are open");
+});
+
+test("the flowers around the message open, but don't move with reduce motion", async ({ page }) => {
+  const moving = () => page.locator("svg g").evaluateAll((flowers) => flowers.filter((f) => getComputedStyle(f).animationName !== "none").length);
+  await openDeck(page, [door]);
+  await page.getByRole("link", { name: "Study 1 card" }).click();
+  await rateAll(page, ["Good"]);
+  await expect.poll(moving).toBeGreaterThan(50);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await moving()).toBe(0);
 });
 
 test("leave halfway, and a new session has the rest", async ({ page, browser }) => {
@@ -188,6 +252,26 @@ test("a rating that isn't saved can be tried again, and one from another tab cou
   await expect(other.getByText("1 of 2 words are Good or Easy")).toBeVisible();
 });
 
+test("a last card deleted in another tab isn't in the results, also when they load at the second try", async ({ page }) => {
+  await openDeck(page, [door, gate]);
+  await page.getByRole("link", { name: "Study 2 cards" }).click();
+  await rateAll(page, ["Good"], 2);
+  await expect(page.getByRole("article")).toContainText("das Tor");
+  const other = await page.context().newPage();
+  await other.goto(page.url().replace(/study$/, "edit"));
+  await other.getByRole("button", { name: "Delete das Tor" }).click();
+  await expect(other.getByRole("button", { name: /^Undo/ })).toBeVisible();
+
+  let posts = 0;
+  await page.route("**/study", (route) => (route.request().method() === "POST" && ++posts > 1 ? route.abort() : route.continue()));
+  await rateAll(page, ["Easy"]);
+  await expect(page.getByText("Your ratings are saved, but your results didn't load.")).toBeVisible();
+  await page.unroute("**/study");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await page.getByRole("button", { name: "See your results" }).click();
+  await expect(page.getByRole("main")).toContainText("How your 1 card ended up0Hard0Tricky1Good0Easy");
+});
+
 test("a rating that was saved without an answer counts when it's tried again", async ({ page }) => {
   await openDeck(page, [door, gate]);
   await page.getByRole("link", { name: "Study 2 cards" }).click();
@@ -205,6 +289,18 @@ test("a rating that was saved without an answer counts when it's tried again", a
   await expect(page.getByText("5 XP")).toBeVisible();
   await expect(page.getByRole("img", { name: "1 of 2 cards finished" })).toBeVisible();
   await expect(page.getByText("we skipped it")).toBeHidden();
+
+  // The last rating is saved, but the results don't load.
+  let posts = 0;
+  await page.route("**/study", (route) => (route.request().method() === "POST" && ++posts > 1 ? route.abort() : route.continue()));
+  await page.getByRole("button", { name: "Show answer" }).click();
+  await page.getByRole("button", { name: "Easy" }).click();
+  await expect(page.getByText("Your ratings are saved, but your results didn't load.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeFocused();
+  await page.unroute("**/study");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "See your results" }).click();
+  await expect(page.getByRole("main")).toContainText("How your 2 cards ended up0Hard0Tricky1Good1Easy");
 });
 
 test("a session opened on a device in another time zone has the cards of that day", async ({ browser }) => {
@@ -215,7 +311,7 @@ test("a session opened on a device in another time zone has the cards of that da
   await home.getByRole("link", { name: "Study 1 card" }).click();
   await home.getByRole("button", { name: "Show answer" }).click();
   await home.getByRole("button", { name: "Hard" }).click();
-  await expect(home.getByRole("heading", { name: "No cards left" })).toBeVisible();
+  await expect(home.getByRole("button", { name: "See your results" })).toBeVisible();
 
   // 25 hours ahead, so it's always at least the next day there, and the card is due.
   const away = await (await browser.newContext({ timezoneId: "Pacific/Kiritimati", storageState: await home.context().storageState() })).newPage();

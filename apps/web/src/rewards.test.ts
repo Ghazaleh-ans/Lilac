@@ -45,7 +45,7 @@ test("a new person has nothing yet", async () => {
   const { home } = await person();
   const { week, decks, ...rest } = await home(noon(10));
   assert.equal(decks.length, 1);
-  assert.deepEqual(rest, { ready: 0, counts: [0, 0, 0, 0], level: 1, xp: 0, needed: 125, done: 0, goal: 0, streak: 0 });
+  assert.deepEqual(rest, { today: "2027-03-10", ready: 0, counts: [0, 0, 0, 0], level: 1, xp: 0, needed: 125, done: 0, goal: 0, streak: 0 });
   assert.deepEqual(week, ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => ({ day, open: 0, today: day === "Wed" })));
 });
 

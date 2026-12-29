@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bloom } from "./bloom.ts";
+import { bloom, bloomMessage } from "./bloom.ts";
 
 const spots = (w: number, h: number, t: number) => bloom({ w, h, t }).map((f) => f.move.match(/-?[\d.]+/g)!.map(Number));
 
@@ -10,6 +10,12 @@ test("no flower stands on the words, on phone or desktop", () => {
     assert.ok(all.length > 100);
     assert.deepEqual(all.filter(([x, y]) => Math.abs(x - w / 2) < half && Math.abs(y - h / 2) < t / 2), []);
   }
+});
+
+test("five days in a row show five different messages, also into a new year", () => {
+  const messages = ["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"].map(bloomMessage);
+  assert.equal(new Set(messages.map(([title]) => title)).size, 5);
+  assert.equal(bloomMessage("2027-01-04"), messages[0]);
 });
 
 test("there are no flowers before the page is measured", () => {

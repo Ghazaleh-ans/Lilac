@@ -48,7 +48,7 @@ export async function countRating(userId: string, rating: { today: string; daily
     });
 }
 
-/** This person's decks, the cards that are ready in all of them, and the rewards. */
+/** This person's decks, the cards that are ready in all of them, today's date, and the rewards. */
 export function getHome(userId: string, database: Database = db, now = new Date()) {
   // All reads see the same moment, so a rating in another tab can't count as done and still ready.
   return database.transaction(async (tx) => {
@@ -72,6 +72,6 @@ export function getHome(userId: string, database: Database = db, now = new Date(
       const open = day === today ? dailyPetals(done, goal) : saved ? dailyPetals(saved.cardsRated, saved.goal) : 0;
       return { day: date.toLocaleDateString("en", { weekday: "short", timeZone: "UTC" }), open, today: day === today };
     });
-    return { decks: ownDecks, ready, counts, ...levelFor(cardsRated), done, goal, week, streak: await getStreak(userId, tx, now) };
+    return { today, decks: ownDecks, ready, counts, ...levelFor(cardsRated), done, goal, week, streak: await getStreak(userId, tx, now) };
   }, { isolationLevel: "repeatable read" });
 }

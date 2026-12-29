@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { bloom } from "./bloom";
 import { Button } from "./button";
 import { focusRing } from "./focus";
@@ -90,14 +90,15 @@ export type BloomProps = {
   title: string;
   /** The line under it. */
   children?: React.ReactNode;
-  resultsHref: string;
+  onResults: () => void;
   /** Its height. It fills the screen unless you say otherwise. */
   className?: string;
 };
 
-export function Bloom({ deck, title, children, resultsHref, className = "min-h-dvh" }: BloomProps) {
+export function Bloom({ deck, title, children, onResults, className = "min-h-dvh" }: BloomProps) {
   const page = useRef<HTMLElement>(null);
   const text = useRef<HTMLDivElement>(null);
+  const message = useId();
   const [box, setBox] = useState({ w: 0, h: 0, t: 0 });
   useEffect(() => {
     if (!page.current || !text.current) return;
@@ -123,11 +124,12 @@ export function Bloom({ deck, title, children, resultsHref, className = "min-h-d
           </g>
         ))}
       </svg>
-      <div ref={text} className="relative flex max-w-[600px] flex-col items-center gap-4.5 wide:gap-6">
-        <p className="text-[17px] font-semibold text-balance">{deck} is finished for today</p>
+      <div ref={text} id={message} className="relative flex max-w-[600px] flex-col items-center gap-4.5 wide:gap-6">
+        <p className="text-[17px] font-semibold text-balance wrap-anywhere">{deck} is finished for today</p>
         <h1 className="font-display text-[50px] leading-none font-extrabold tracking-[-0.03em] text-balance wide:text-[80px]">{title}</h1>
         {children && <p className="max-w-[460px] text-[18px] leading-[1.45] text-balance wide:text-[20px]">{children}</p>}
-        <Button asChild size="xl"><Link href={resultsHref}>See your results</Link></Button>
+        {/* It has the focus, so it also reads the message to screen readers. */}
+        <Button size="xl" autoFocus aria-describedby={message} onClick={onResults}>See your results</Button>
       </div>
     </section>
   );
