@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { VisuallyHidden } from "radix-ui";
 import { Button } from "./button";
 import { focusRing } from "./focus";
 import { TextField, deckColor, type DeckColor } from "./forms";
-import { stages, type Stage, type StageCounts } from "./florets";
+import { cardCount, stages, type Stage, type StageCounts } from "./florets";
 import { LilacCluster, StagePill, stageName } from "./flowers";
 
 export type DeckCardProps = {
@@ -28,7 +28,7 @@ export function DeckCard({ name, color, href, counts, ready, seed }: DeckCardPro
       <div className="min-w-0">
         <h3 className="mb-1.5 font-display text-title-card text-balance wrap-anywhere">{name}</h3>
         <p className="text-small text-on-deep-muted">
-          {all} {all === 1 ? "card" : "cards"}{(!all || ready !== undefined) && <>, <strong className="text-on-deep">{all ? `${ready} ready` : "add some"}</strong></>}
+          {cardCount(all)}{(!all || ready !== undefined) && <>, <strong className="text-on-deep">{all ? `${ready} ready` : "add some"}</strong></>}
           {all > 0 && <VisuallyHidden.Root>: {stages.map((stage, i) => `${counts[i]} ${stageName[stage]}`).join(", ")}</VisuallyHidden.Root>}
         </p>
       </div>
@@ -40,10 +40,12 @@ export type DeckPanelProps = Pick<DeckCardProps, "name" | "color" | "counts" | "
   /** The line under the name, such as "No cards yet". */
   children: ReactNode;
   editHref: string;
+  /** Shows "Add cards". An empty deck has that button in EmptyDeck. */
+  addHref?: string;
 };
 
 /** The deck's large blossom and its name, for the deck's own page. */
-export function DeckPanel({ name, color, counts, seed, children, editHref }: DeckPanelProps) {
+export function DeckPanel({ name, color, counts, seed, children, editHref, addHref }: DeckPanelProps) {
   return (
     <section data-ground="dark" className={`flex flex-col gap-5 rounded-3xl p-5 text-on-deep wide:w-80 wide:shrink-0 wide:p-7 ${deckColor[color]}`}>
       <LilacCluster counts={counts} seed={seed} shape="page" className="h-[190px] w-full wide:h-[310px]" />
@@ -51,7 +53,10 @@ export function DeckPanel({ name, color, counts, seed, children, editHref }: Dec
         <h1 className="font-display text-title-dialog text-balance wrap-anywhere">{name}</h1>
         <p className="text-on-deep-muted">{children}</p>
       </div>
-      <Button asChild kind="outline-on-dark"><Link href={editHref}>Edit deck</Link></Button>
+      <div className="grid auto-cols-fr grid-flow-col gap-2.5">
+        <Button asChild kind="outline-on-dark" size="dialog"><Link href={editHref}>Edit deck</Link></Button>
+        {addHref && <Button asChild kind="outline-on-dark" size="dialog"><Link href={addHref}>Add cards</Link></Button>}
+      </div>
     </section>
   );
 }
@@ -178,6 +183,32 @@ export function CardList({ cards, lang, onSave, onDelete }: CardListProps) {
   );
 }
 
+export type AddedCardsProps = {
+  /** The newest first. */
+  cards: Pick<Card, "id" | "front" | "back">[];
+  onUndo: (id: string) => void;
+  /** The card that is being removed. */
+  undoing?: string;
+};
+
+/** The cards from this visit to Add cards. */
+export function AddedCards({ cards, onUndo, undoing }: AddedCardsProps) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-2 text-ink">
+      <h2 id={id} className="font-bold">Added just now</h2>
+      <ul className="divide-y divide-haze overflow-hidden rounded-lg border border-lavender bg-surface">
+        {cards.map((c) => (
+          <li key={c.id} className="flex items-center justify-between gap-3 py-1.5 pr-2 pl-4">
+            <span className="min-w-0 wrap-anywhere"><strong>{c.front}</strong> {c.back}</span>
+            <Button kind="text" className="shrink-0" aria-label={`Undo ${c.front}`} loading={undoing === c.id} onClick={() => onUndo(c.id)}>Undo</Button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export type ImportTableProps = {
   rows: { front: string; back: string; example?: string; result: "ready" | "in-deck" | "no-front" | "no-back" }[];
   onImport: () => void;
@@ -185,7 +216,6 @@ export type ImportTableProps = {
 };
 
 const results = { ready: "Ready", "in-deck": "Already in deck", "no-front": "Front is empty", "no-back": "Back is empty" };
-const cardCount = (n: number) => `${n} ${n === 1 ? "card" : "cards"}`;
 
 export function ImportTable({ rows, onImport, loading }: ImportTableProps) {
   const ready = rows.filter((r) => r.result === "ready").length;

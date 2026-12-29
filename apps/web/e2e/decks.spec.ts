@@ -63,6 +63,109 @@ test("the New deck window works with only the keyboard, and says what to fix", a
   await expect(page.getByRole("heading", { name: "Spanish" })).toBeVisible();
 });
 
+test("add cards, undo one, and start a new deck from the list", async ({ page, browser }) => {
+  await openHome(page);
+  await page.getByRole("button", { name: "New deck" }).click();
+  await page.getByLabel("Deck name").fill("German");
+  await page.getByRole("button", { name: "Create deck" }).click();
+  await page.getByRole("link", { name: "Open deck" }).click();
+  await page.getByRole("link", { name: "Add cards" }).click();
+  await expect(page.getByRole("combobox", { name: "Deck" })).toHaveText("German");
+  const address = page.url();
+
+  const front = page.getByLabel("Front");
+  const back = page.getByLabel("Back", { exact: true });
+  const example = page.getByLabel("Example sentence (optional)");
+  const preview = page.getByRole("region", { name: "Preview" });
+  const added = page.getByRole("region", { name: "Added just now" }).getByRole("listitem");
+  await front.fill("die Tür");
+  await front.press("Enter");
+  await expect(page.getByText("Fill in the front and the back first.")).toBeVisible();
+  await back.fill("the door");
+  await example.fill("Die Tür ist offen.");
+  await expect(preview).toContainText("die Türthe doorDie Tür ist offen.");
+  await example.press("Enter");
+  await expect(added).toHaveText(["die Tür the doorUndo"]);
+  for (const field of [front, back, example]) await expect(field).toHaveValue("");
+  await expect(front).toBeFocused();
+
+  await front.fill(" die Tür ".normalize("NFD"));
+  await back.fill("the gate");
+  await back.press("Enter");
+  await expect(page.getByText("This front is already in the deck.")).toBeVisible();
+  await expect(front).toHaveAttribute("aria-invalid", "true");
+  await front.fill("a".repeat(501));
+  await back.press("Enter");
+  await expect(page.getByText("Use at most 500 characters.")).toBeVisible();
+  await front.fill("das Tor");
+  await back.press("Enter");
+  await expect(added).toHaveText(["das Tor the gateUndo", "die Tür the doorUndo"]);
+  await page.getByRole("link", { name: "Back to deck" }).click();
+  await expect(page.getByText("2 cards, 25 words a day")).toBeVisible();
+
+  await page.getByRole("link", { name: "Add cards" }).click();
+  await front.fill("das Fenster");
+  await back.fill("the window");
+  await back.press("Enter");
+  await page.getByRole("button", { name: "Undo das Fenster" }).click();
+  await expect(added).toHaveCount(0);
+  await expect(front).toBeFocused();
+
+  await page.getByRole("combobox", { name: "Deck" }).click();
+  await page.getByRole("option", { name: "New deck" }).click();
+  await front.fill("la porte");
+  await back.fill("the door");
+  await back.press("Enter");
+  await expect(page.getByText("Give your deck a name first.")).toBeVisible();
+  await page.getByLabel("Name of the new deck").fill("French");
+  await page.keyboard.press("Enter");
+  await expect(added).toHaveText(["la porte the doorUndo"]);
+  await expect(page.getByRole("combobox", { name: "Deck" })).toHaveText("French");
+  await page.getByRole("link", { name: "Back to deck" }).click();
+  await expect(page.getByRole("heading", { name: "French" })).toBeVisible();
+  await expect(page.getByText("1 card, 25 words a day")).toBeVisible();
+  await page.getByRole("link", { name: "All decks" }).click();
+  await expect(page.getByRole("link", { name: "German 2 cards" })).toBeVisible();
+
+  const max = await (await browser.newContext()).newPage();
+  await openHome(max);
+  expect((await max.goto(address))?.status()).toBe(404);
+  await expect(max.getByRole("heading", { name: "Deck not found" })).toBeVisible();
+});
+
+test("a deck picked while the first card of a new deck is saved stays picked", async ({ page }) => {
+  await openHome(page);
+  await page.getByRole("button", { name: "New deck" }).click();
+  await page.getByLabel("Deck name").fill("German");
+  await page.keyboard.press("Enter");
+  await page.getByRole("link", { name: "Open deck" }).click();
+  await page.getByRole("link", { name: "Add cards" }).click();
+  const deck = page.getByRole("combobox", { name: "Deck" });
+  const front = page.getByLabel("Front");
+  const back = page.getByLabel("Back", { exact: true });
+  await deck.click();
+  await page.getByRole("option", { name: "New deck" }).click();
+  await page.getByLabel("Name of the new deck").fill("French");
+  await front.fill("la porte");
+  await back.fill("the door");
+
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+  await page.route("**/add", async (route) => {
+    if (route.request().method() === "POST") await held;
+    await route.continue();
+  });
+  await back.press("Enter");
+  await expect(page.getByLabel("Name of the new deck")).not.toBeEditable();
+  await deck.click();
+  await page.getByRole("option", { name: "German" }).click();
+  await front.fill("das Tor");
+  answer();
+  await expect(page.getByRole("button", { name: "Undo la porte" })).toBeVisible();
+  await expect(deck).toHaveText("German");
+  await expect(front).toHaveValue("das Tor");
+});
+
 test("a deck that was saved without an answer is there after a reload", async ({ page }) => {
   await openHome(page);
   await page.getByRole("button", { name: "New deck" }).click();

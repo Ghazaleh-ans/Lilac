@@ -37,6 +37,8 @@ test("the newest deck comes first, with its cards counted by stage", async () =>
     { id: french, name: "French", color: "plum", counts: [0, 0, 0, 0] },
     { id: german, name: "German", color: "berry", counts: [1, 0, 1, 2] },
   ]);
+  assert.deepEqual((await getDeck("lena", german, db))?.counts, [1, 0, 1, 2]);
+  assert.deepEqual((await getDeck("lena", french, db))?.counts, [0, 0, 0, 0]);
 });
 
 test("a wrong name or color is refused", async () => {

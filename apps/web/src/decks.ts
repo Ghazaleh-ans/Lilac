@@ -1,4 +1,4 @@
-import { and, desc, eq, getTableColumns, sql } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as z from "zod";
 import type { StageCounts } from "./components/florets.ts";
@@ -6,7 +6,7 @@ import { db } from "./db/index.ts";
 import { cards, decks, stage } from "./db/schema.ts";
 
 // The tests use these functions with their own database.
-type Database = PgDatabase<PgQueryResultHKT>;
+export type Database = PgDatabase<PgQueryResultHKT>;
 
 // The table itself refuses an empty name, one over 60 characters, and words a day outside 1 to 200.
 const name = z.string().trim();
@@ -20,11 +20,14 @@ export async function addDeck(userId: string, deck: z.input<typeof newDeck>, dat
   return id;
 }
 
+/** How many of a deck's cards are Hard, Tricky, Good and Easy. */
+const inStages = stage.enumValues.map((s) => sql`count(*) filter (where ${cards.stage} = ${s})`);
+const counts = sql<StageCounts>`array[${sql.join(inStages, sql`, `)}]::int[]`;
+
 /** This person's decks, the newest first, each with its number of Hard, Tricky, Good and Easy cards. */
 export function listDecks(userId: string, database: Database = db) {
-  const counts = stage.enumValues.map((s) => sql`count(*) filter (where ${cards.stage} = ${s})`);
   return database
-    .select({ id: decks.id, name: decks.name, color: decks.color, counts: sql<StageCounts>`array[${sql.join(counts, sql`, `)}]::int[]` })
+    .select({ id: decks.id, name: decks.name, color: decks.color, counts })
     .from(decks)
     .leftJoin(cards, eq(cards.deckId, decks.id))
     .where(eq(decks.userId, userId))
@@ -32,13 +35,15 @@ export function listDecks(userId: string, database: Database = db) {
     .orderBy(desc(decks.createdAt));
 }
 
-/** The deck with its number of cards, or undefined when it doesn't exist or belongs to someone else. */
+/** The deck with its number of cards, in all and in each stage, or undefined when it doesn't exist or belongs to someone else. */
 export async function getDeck(userId: string, id: string, database: Database = db) {
   if (!z.uuid().safeParse(id).success) return; // Postgres raises an error for anything else.
   const [deck] = await database
-    .select({ ...getTableColumns(decks), cards: database.$count(cards, eq(cards.deckId, decks.id)) })
+    .select({ ...getTableColumns(decks), cards: count(cards.id), counts })
     .from(decks)
-    .where(ownDeck(userId, id));
+    .leftJoin(cards, eq(cards.deckId, decks.id))
+    .where(ownDeck(userId, id))
+    .groupBy(decks.id);
   return deck;
 }
 

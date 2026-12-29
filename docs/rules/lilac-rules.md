@@ -175,7 +175,9 @@ XP needed to leave a level = 125 + 75 × (level − 1)
 
 ### Cards
 
-- A card needs a front and a back. The example is optional.
+- A card needs a front and a back. The example is optional. The front can have up to 500 characters.
+- Each front is in a deck only once. Spaces around it don't count, and it doesn't matter in which of its two letter forms an "ü" is typed.
+- Add cards lists the cards you just added, and "Undo" removes one. "New deck" in its deck list makes a deck with your first card in it. That deck is Purple.
 - While studying, the front shows only the word. The example appears with the answer.
 - Editing a card keeps its stage.
 - Deleting a card happens at once and can be undone.

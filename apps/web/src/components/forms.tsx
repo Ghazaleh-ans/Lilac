@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type ComponentPropsWithoutRef, type ReactNode } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 import { Checkbox as RadixCheckbox, Label, RadioGroup, Select, Tabs, ToggleGroup } from "radix-ui";
 import { fewerWords, moreWords, readWords } from "./daily-words";
 import { focusRing } from "./focus";
@@ -10,7 +10,7 @@ import { stageName } from "./flowers";
 
 const box = `w-full rounded-md border border-field-line bg-surface px-4 text-field-text ${focusRing}`;
 
-export type TextFieldProps = Omit<ComponentPropsWithoutRef<"input">, "size"> & {
+export type TextFieldProps = Omit<ComponentProps<"input">, "size"> & {
   label: string;
   /** What to do about it, such as "Give your deck a name first." */
   error?: string;
