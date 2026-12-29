@@ -1,15 +1,12 @@
 import { AppHeader, Button, DailyFlower, DeckCard, NewDeckDialog, StagePill, StartStudying, TodayPanel, WeekStrip, cardCount, deckSeed, stages } from "../../components";
 import { requireUser } from "../../current-user";
-import { listDecks, readyInAll } from "../../decks";
-import { getRewards } from "../../rewards";
+import { getHome } from "../../rewards";
 import { createDeck } from "./actions";
 import { LogOutButton } from "./log-out-button";
 
 export default async function HomePage() {
   const { id, name } = await requireUser();
-  const decks = await listDecks(id);
-  const { ready, counts } = readyInAll(decks);
-  const { level, xp, needed, done, goal, week, streak } = await getRewards(id, ready);
+  const { decks, ready, counts, level, xp, needed, done, goal, week, streak } = await getHome(id);
   const progress = (
     <>
       {goal > 0 && <DailyFlower done={done} goal={goal} className="size-30 wide:size-42" />}

@@ -1,5 +1,5 @@
 // XP, levels, the daily goal and the streak, by "Rewards" in docs/rules/lilac-rules.md.
-import { and, desc, eq, exists, gte, isNull, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, exists, gte, isNull, lt, lte, or, sql } from "drizzle-orm";
 import { dailyPetals } from "./components/florets.ts";
 import { db } from "./db/index.ts";
 import { cards, decks, studyDays, user } from "./db/schema.ts";
@@ -29,7 +29,8 @@ export async function getStreak(userId: string, database: Database = db, now = n
     .select({ streak: sql<number>`case when ${studyDays.day} < ${today} - 1 and ${exists(cardsBeforeToday)} then 0 else ${studyDays.streak} end` })
     .from(studyDays)
     .innerJoin(user, eq(user.id, studyDays.userId))
-    .where(eq(user.id, userId))
+    // Not after today, because a flight west can bring back a date.
+    .where(and(eq(user.id, userId), lte(studyDays.day, today)))
     .orderBy(desc(studyDays.day))
     .limit(1);
   return last?.streak ?? 0;
@@ -47,25 +48,30 @@ export async function countRating(userId: string, rating: { today: string; daily
     });
 }
 
-/** What Home shows of this person's rewards. Ready is the number of cards that all their decks still have for today. */
-export async function getRewards(userId: string, ready: number, database: Database = db, now = new Date()) {
-  const [{ today, dailyGoal, cardsRated }] = await database
-    .select({ today: sql<string>`${todayAt(now)}::text`, dailyGoal: user.dailyGoal, cardsRated: sql<number>`coalesce(sum(${studyDays.cardsRated}), 0)::int` })
-    .from(user)
-    .leftJoin(studyDays, eq(studyDays.userId, user.id))
-    .where(eq(user.id, userId))
-    .groupBy(user.id);
-  const sinceMonday = (new Date(today).getUTCDay() + 6) % 7;
-  const dates = Array.from({ length: 7 }, (_, i) => new Date(Date.parse(today) + (i - sinceMonday) * 86_400_000));
-  const studied = await database.select().from(studyDays).where(and(eq(studyDays.userId, userId), gte(studyDays.day, dates[0].toISOString().slice(0, 10))));
-  const done = studied.find((d) => d.day === today)?.cardsRated ?? 0;
-  // Cards rated today also count when their deck was deleted since.
-  const goal = Math.min(dailyGoal, done + ready);
-  const week = dates.map((date) => {
-    const day = date.toISOString().slice(0, 10);
-    const saved = studied.find((d) => d.day === day);
-    const open = day === today ? dailyPetals(done, goal) : saved ? dailyPetals(saved.cardsRated, saved.goal) : 0;
-    return { day: date.toLocaleDateString("en", { weekday: "short", timeZone: "UTC" }), open, today: day === today };
-  });
-  return { ...levelFor(cardsRated), done, goal, week, streak: await getStreak(userId, database, now) };
+/** This person's decks, the cards that are ready in all of them, and the rewards. */
+export function getHome(userId: string, database: Database = db, now = new Date()) {
+  // All reads see the same moment, so a rating in another tab can't count as done and still ready.
+  return database.transaction(async (tx) => {
+    const ownDecks = await listDecks(userId, tx, now);
+    const { ready, counts } = readyInAll(ownDecks);
+    const [{ today, dailyGoal, cardsRated }] = await tx
+      .select({ today: sql<string>`${todayAt(now)}::text`, dailyGoal: user.dailyGoal, cardsRated: sql<number>`coalesce(sum(${studyDays.cardsRated}), 0)::int` })
+      .from(user)
+      .leftJoin(studyDays, eq(studyDays.userId, user.id))
+      .where(eq(user.id, userId))
+      .groupBy(user.id);
+    const sinceMonday = (new Date(today).getUTCDay() + 6) % 7;
+    const dates = Array.from({ length: 7 }, (_, i) => new Date(Date.parse(today) + (i - sinceMonday) * 86_400_000));
+    const studied = await tx.select().from(studyDays).where(and(eq(studyDays.userId, userId), gte(studyDays.day, dates[0].toISOString().slice(0, 10))));
+    const done = studied.find((d) => d.day === today)?.cardsRated ?? 0;
+    // Cards rated today also count when their deck was deleted since.
+    const goal = Math.min(dailyGoal, done + ready);
+    const week = dates.map((date) => {
+      const day = date.toISOString().slice(0, 10);
+      const saved = studied.find((d) => d.day === day);
+      const open = day === today ? dailyPetals(done, goal) : saved ? dailyPetals(saved.cardsRated, saved.goal) : 0;
+      return { day: date.toLocaleDateString("en", { weekday: "short", timeZone: "UTC" }), open, today: day === today };
+    });
+    return { decks: ownDecks, ready, counts, ...levelFor(cardsRated), done, goal, week, streak: await getStreak(userId, tx, now) };
+  }, { isolationLevel: "repeatable read" });
 }

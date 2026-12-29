@@ -7,8 +7,8 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { rateCard } from "./cards.ts";
 import { cards, studyDays, user } from "./db/schema.ts";
-import { addDeck, deleteDeck, listDecks, readyInAll, updateDeck } from "./decks.ts";
-import { getRewards, levelFor } from "./rewards.ts";
+import { addDeck, deleteDeck, updateDeck } from "./decks.ts";
+import { getHome, levelFor } from "./rewards.ts";
 
 const db = drizzle();
 await migrate(db, { migrationsFolder: fileURLToPath(new URL("../drizzle", import.meta.url)) });
@@ -28,7 +28,7 @@ async function person(settings: { dailyGoal?: number; timeZone?: string } = {}) 
   const rate = async (toRate: { id: string; lastReviewedOn: string | null }[], now: Date, rating: "hard" | "easy" = "easy") => {
     for (const card of toRate) assert.equal(await rateCard(id, card, rating, db, now), true);
   };
-  const home = async (now: Date) => getRewards(id, readyInAll(await listDecks(id, db, now)).ready, db, now);
+  const home = (now: Date) => getHome(id, db, now);
   const days = () => db.select({ day: studyDays.day, cardsRated: studyDays.cardsRated, goal: studyDays.goal, streak: studyDays.streak }).from(studyDays).where(eq(studyDays.userId, id)).orderBy(asc(studyDays.day));
   return { id, deckId, add, rate, home, days };
 }
@@ -43,8 +43,9 @@ test("every row of the levels table", () => {
 
 test("a new person has nothing yet", async () => {
   const { home } = await person();
-  const { week, ...rest } = await home(noon(10));
-  assert.deepEqual(rest, { level: 1, xp: 0, needed: 125, done: 0, goal: 0, streak: 0 });
+  const { week, decks, ...rest } = await home(noon(10));
+  assert.equal(decks.length, 1);
+  assert.deepEqual(rest, { ready: 0, counts: [0, 0, 0, 0], level: 1, xp: 0, needed: 125, done: 0, goal: 0, streak: 0 });
   assert.deepEqual(week, ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => ({ day, open: 0, today: day === "Wed" })));
 });
 
@@ -136,6 +137,20 @@ test("a day ends at midnight in the person's time zone", async () => {
   }
 });
 
+test("after a flight west, the streak goes on from the day before and not from the date that comes back", async () => {
+  const { id, add, rate, home, days } = await person({ timeZone: "Asia/Tokyo" });
+  await rate(await add(1, noon(9)), noon(9));
+  const evening = new Date("2027-03-10T16:00Z"); // Already March 11 in Tokyo.
+  const [b, c] = await add(2, evening);
+  await rate([b], evening);
+  await db.update(user).set({ timeZone: "America/New_York" }).where(eq(user.id, id));
+  const now = new Date("2027-03-10T18:00Z"); // Still March 10 in New York.
+  assert.equal((await home(now)).streak, 1);
+  await rate([c], now);
+  assert.deepEqual((await days()).map((d) => [d.day, d.streak]), [["2027-03-09", 1], ["2027-03-10", 2], ["2027-03-11", 2]]);
+});
+
+// This database runs one transaction at a time. e2e/ratings.spec.ts does the same in a real Postgres.
 test("two ratings at the same moment both count, but one card counts once", async () => {
   const { id, add, home, days } = await person();
   const [a, b] = await add(2, noon(10));
