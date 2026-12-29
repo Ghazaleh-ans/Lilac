@@ -6,5 +6,6 @@ import { Study } from "./study";
 export default async function StudyPage({ params }: PageProps<"/decks/[id]/study">) {
   const user = await requireUser();
   const deck = (await getStudyCards(user.id, (await params).id)) ?? notFound();
-  return <Study deck={deck} timeZone={user.timeZone} />;
+  // Another time zone can have other cards today, so the session starts again.
+  return <Study key={user.timeZone} deck={deck} timeZone={user.timeZone} />;
 }

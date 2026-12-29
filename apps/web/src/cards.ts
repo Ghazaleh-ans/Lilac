@@ -87,15 +87,18 @@ export async function restoreCard(userId: string, card: z.input<typeof deletedCa
 
 /** The deck and its cards that are ready today, in study order, or undefined when it doesn't exist or belongs to someone else. */
 export async function getStudyCards(userId: string, deckId: string, database: Database = db, now = new Date()) {
-  const deck = await getDeck(userId, deckId, database, now);
-  if (!deck) return;
-  // Every due card, and then the new ones that fit.
-  const ready = database.select().from(cards)
-    .where(and(eq(cards.deckId, deck.id), or(isNull(cards.lastReviewedOn), lte(cards.dueOn, deck.today))))
-    .orderBy(sql`${cards.lastReviewedOn} is null`, asc(cards.addedOrder)).limit(deck.ready).as("ready");
-  const { id, front, back, example, stage, intervalDays, lastReviewedOn } = ready;
-  const inOrder = await database.select({ id, front, back, example, stage, intervalDays, lastReviewedOn }).from(ready).orderBy(asc(stage), asc(ready.addedOrder));
-  return { id: deck.id, name: deck.name, cards: inOrder };
+  // Both reads see the same moment, so a rating in another tab can't let in one new card too many.
+  return database.transaction(async (tx) => {
+    const deck = await getDeck(userId, deckId, tx, now);
+    if (!deck) return;
+    // Every due card, and then the new ones that fit.
+    const ready = tx.select().from(cards)
+      .where(and(eq(cards.deckId, deck.id), or(isNull(cards.lastReviewedOn), lte(cards.dueOn, deck.today))))
+      .orderBy(sql`${cards.lastReviewedOn} is null`, asc(cards.addedOrder)).limit(deck.ready).as("ready");
+    const { id, front, back, example, stage, intervalDays, lastReviewedOn } = ready;
+    const inOrder = await tx.select({ id, front, back, example, stage, intervalDays, lastReviewedOn }).from(ready).orderBy(asc(stage), asc(ready.addedOrder));
+    return { id: deck.id, name: deck.name, cards: inOrder };
+  }, { isolationLevel: "repeatable read" });
 }
 
 const stageName = z.enum(stage.enumValues);

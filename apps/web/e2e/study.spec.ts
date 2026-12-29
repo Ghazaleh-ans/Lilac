@@ -102,3 +102,38 @@ test("a rating that isn't saved can be tried again, and one from another tab cou
   await other.getByRole("link", { name: "Leave session" }).click();
   await expect(other.getByText("1 of 2 words are Good or Easy")).toBeVisible();
 });
+
+test("a rating that was saved without an answer counts when it's tried again", async ({ page }) => {
+  await openDeck(page, [door, gate]);
+  await page.getByRole("link", { name: "Study 2 cards" }).click();
+  await page.getByRole("button", { name: "Show answer" }).click();
+  await page.route("**/study", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await route.fetch();
+    await route.abort();
+  });
+  await page.getByRole("button", { name: "Good" }).click();
+  await expect(page.getByText("We can't tell if your rating was saved.")).toBeVisible();
+  await page.unroute("**/study");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("article")).toHaveText("Hard1 card leftdas Tor");
+  await expect(page.getByText("5 XP")).toBeVisible();
+  await expect(page.getByRole("img", { name: "1 of 2 cards finished" })).toBeVisible();
+  await expect(page.getByText("we skipped it")).toBeHidden();
+});
+
+test("a session opened on a device in another time zone has the cards of that day", async ({ browser }) => {
+  const home = await (await browser.newContext({ timezoneId: "Pacific/Pago_Pago" })).newPage();
+  const saved = home.waitForResponse("**/api/auth/update-user");
+  await openDeck(home, [door]);
+  await saved;
+  await home.getByRole("link", { name: "Study 1 card" }).click();
+  await home.getByRole("button", { name: "Show answer" }).click();
+  await home.getByRole("button", { name: "Hard" }).click();
+  await expect(home.getByRole("heading", { name: "No cards left" })).toBeVisible();
+
+  // 25 hours ahead, so it's always at least the next day there, and the card is due.
+  const away = await (await browser.newContext({ timezoneId: "Pacific/Kiritimati", storageState: await home.context().storageState() })).newPage();
+  await away.goto(home.url());
+  await expect(away.getByRole("article")).toHaveText("Hard1 card leftdie Tür");
+});
