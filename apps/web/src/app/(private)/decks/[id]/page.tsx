@@ -14,7 +14,7 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
     <main className="mx-auto flex max-w-app flex-col items-start gap-1 px-4 pt-2 pb-8 wide:gap-3 wide:px-10 wide:pt-5 wide:pb-12">
       <BackLink href="/">All decks</BackLink>
       <div className="flex w-full flex-col gap-7 wide:flex-row wide:items-start wide:gap-8">
-        <DeckPanel name={deck.name} color={deck.color} counts={deck.counts} seed={deckSeed(deck.id)} editHref={`/decks/${deck.id}/edit`} addHref={deck.cards ? addHref : undefined}>
+        <DeckPanel name={deck.name} color={deck.color} counts={deck.counts} seed={deckSeed(deck.id)} editHref={`/decks/${deck.id}/edit`} addHref={deck.cards ? addHref : undefined} study={ready ? { href: `/decks/${deck.id}/study`, cards: ready } : undefined}>
           {deck.cards ? `${cardCount(deck.cards)}, ${deck.wordsADay} words a day` : "No cards yet"}
         </DeckPanel>
         {deck.cards ? (

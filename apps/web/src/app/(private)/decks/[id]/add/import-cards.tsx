@@ -107,7 +107,7 @@ export function ImportCards({ deck, changed, saving, onImport }: ImportCardsProp
         ))}
       </div>
       <FormError>{error}</FormError>
-      {rows ? <ImportTable rows={rows} onImport={add} loading={saving} imported={imported?.saved} /> : !error && <p role="status">Checking your deck…</p>}
+      {rows ? <ImportTable rows={rows} onImport={add} loading={saving} imported={imported?.saved} studyHref={`/decks/${deck}/study`} /> : !error && <p role="status">Checking your deck…</p>}
     </div>
   );
 }

@@ -24,9 +24,12 @@ export async function addDeck(userId: string, deck: z.input<typeof newDeck>, dat
 const inStages = stage.enumValues.map((s) => sql`count(*) filter (where ${cards.stage} = ${s})`);
 const counts = sql<StageCounts>`array[${sql.join(inStages, sql`, `)}]::int[]`;
 
-/** A deck's cards for today: the date at this moment in the user's time zone. Needs a join with user. */
+/** The date at this moment in the user's time zone. Needs a join with user. */
+export const todayAt = (now: Date) => sql`timezone(${user.timeZone}, ${now.toISOString()}::timestamptz)::date`;
+
+/** A deck's cards for today. Needs a join with user. */
 function cardsForToday(now: Date) {
-  const today = sql`timezone(${user.timeZone}, ${now.toISOString()}::timestamptz)::date`;
+  const today = todayAt(now);
   // Counts the id, because an empty deck still has one row, without a card.
   const cardsWith = (what: SQL) => sql<number>`count(${cards.id}) filter (where ${what})::int`;
   const practiced = cardsWith(sql`${cards.lastReviewedOn} = ${today}`);
