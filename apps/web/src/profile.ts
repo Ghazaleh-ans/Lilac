@@ -1,5 +1,5 @@
 // What a person can change on Profile.
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import * as z from "zod";
 import { db } from "./db/index.ts";
 import { studyDays, user } from "./db/schema.ts";
@@ -17,9 +17,10 @@ export async function updateLanguage(userId: string, newLanguage: Language, data
   await database.update(user).set({ language: z.enum(languages).parse(newLanguage) }).where(eq(user.id, userId));
 }
 
-/** Takes the device's language, but never over one that the person chose meanwhile on another device. */
+/** Takes the device's language, but never over one that the person chose meanwhile on another device. Returns the one the account has now. */
 export async function adoptLanguage(userId: string, language: Language, database: Database = db) {
-  await database.update(user).set({ language }).where(and(eq(user.id, userId), isNull(user.language)));
+  const [saved] = await database.update(user).set({ language: sql`coalesce(${user.language}, ${language})` }).where(eq(user.id, userId)).returning({ language: sql<Language>`${user.language}` });
+  return saved.language;
 }
 
 /** The new goal counts from today, and past days keep theirs. The table itself refuses anything but 10, 20 and 40. */

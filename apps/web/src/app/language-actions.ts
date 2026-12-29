@@ -23,5 +23,5 @@ export async function matchLanguage() {
   const { id, language } = await requireUser();
   if (language) return keepOnDevice(language);
   const chosen = await getDeviceLanguage();
-  if (chosen) await adoptLanguage(id, chosen);
+  if (chosen) await keepOnDevice(await adoptLanguage(id, chosen));
 }

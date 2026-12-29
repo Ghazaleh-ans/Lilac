@@ -108,10 +108,10 @@ test("a language is saved, and an unknown one is refused", async () => {
   const { id } = await person();
   const saved = async () => (await db.select({ language: user.language }).from(user).where(eq(user.id, id)))[0].language;
   assert.equal(await saved(), null);
-  await adoptLanguage(id, "de", db);
+  assert.equal(await adoptLanguage(id, "de", db), "de");
   assert.equal(await saved(), "de");
   await updateLanguage(id, "pt-BR", db);
-  await adoptLanguage(id, "de", db); // Never over a saved one.
+  assert.equal(await adoptLanguage(id, "de", db), "pt-BR"); // Never over a saved one.
   for (const wrong of ["", "xx", "pt", "DE"]) await assert.rejects(updateLanguage(id, wrong as "de", db));
   assert.equal(await saved(), "pt-BR");
 });
