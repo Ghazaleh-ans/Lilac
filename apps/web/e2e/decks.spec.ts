@@ -1,5 +1,9 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
+import pg from "pg";
+import { env } from "../playwright.config";
+
+test.use({ timezoneId: "UTC" }); // The zone a new account starts with, so the days in the tests are the same everywhere.
 
 // Signs up without the form, which account.spec.ts tests. Each person has their own address, because of the login limit.
 async function openHome(page: Page) {
@@ -131,6 +135,69 @@ test("add cards, undo one, and start a new deck from the list", async ({ page, b
   await openHome(max);
   expect((await max.goto(address))?.status()).toBe(404);
   await expect(max.getByRole("heading", { name: "Deck not found" })).toBeVisible();
+});
+
+const weekday = (daysFromToday: number, timeZone = "UTC") =>
+  new Date(Date.now() + daysFromToday * 86_400_000).toLocaleDateString("en", { weekday: "short", timeZone });
+
+test("a deck shows today's cards, its stages and the next reviews", async ({ page, browser }) => {
+  await openHome(page);
+  await page.getByRole("button", { name: "New deck" }).click();
+  await page.getByLabel("Deck name").fill("German");
+  await page.keyboard.press("Enter");
+  await page.getByRole("link", { name: "Open deck" }).click();
+  await page.getByRole("link", { name: "Add cards" }).click();
+  for (const front of ["die Tür", "das Tor"]) {
+    await page.getByLabel("Front").fill(front);
+    await page.getByLabel("Back", { exact: true }).fill("x");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: `Undo ${front}` })).toBeVisible();
+  }
+  await page.getByRole("link", { name: "Back to deck" }).click();
+  const today = page.getByRole("region", { name: "Today" });
+  const chart = (now: number, inTwoDays: number) =>
+    page.getByRole("img", { name: [`Today ${now}`, ...[0, inTwoDays, 0, 0, 0, 0].map((n, i) => `${weekday(i + 1)} ${n}`)].join(", ") });
+  await expect(page.getByText("0 of 2 words are Good or Easy")).toBeVisible();
+  const address = page.url();
+  await expect(today).toContainText("0 of 2words practiced today");
+  await expect(chart(2, 0)).toBeVisible();
+
+  await page.getByRole("link", { name: "Edit deck" }).click();
+  await page.getByRole("textbox", { name: "Words to practice each day" }).fill("1");
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(today).toContainText("0 of 1");
+  await expect(chart(1, 0)).toBeVisible();
+
+  // Nobody can study in the app yet, so the test saves the review itself.
+  const database = new pg.Client({ connectionString: env.DATABASE_URL });
+  await database.connect();
+  await database.query(
+    "update cards set stage = 'good', interval_days = 2, last_reviewed_on = timezone('UTC', now())::date where front = 'die Tür' and deck_id = $1",
+    [address.split("/").at(-1)],
+  );
+  await database.end();
+  await page.reload();
+  await expect(page.getByText("1 of 2 words are Good or Easy")).toBeVisible();
+  await expect(today).toContainText("1 of 1words practiced todayFinished for today");
+  await expect(chart(0, 1)).toBeVisible();
+  await page.getByRole("link", { name: "All decks" }).click();
+  await expect(page.getByRole("link", { name: "German 2 cards, 0 ready" })).toBeVisible();
+
+  // A device in another time zone changes the pages to its own day. If saving the zone fails, the next page tries again.
+  // One of these two always has another date than UTC.
+  const timezoneId = new Date().getUTCHours() < 11 ? "Pacific/Pago_Pago" : "Pacific/Kiritimati";
+  const away = await (await browser.newContext({ timezoneId, storageState: await page.context().storageState() })).newPage();
+  const chartIn = (timeZone: string) => away.getByRole("img", { name: new RegExp(`^Today \\d, ${weekday(1, timeZone)} `) });
+  await away.route("**/api/auth/update-user", (route) => route.fulfill({ status: 500 }), { times: 1 });
+  const failed = away.waitForResponse("**/api/auth/update-user");
+  await away.goto(address);
+  await failed;
+  await expect(chartIn("UTC")).toBeVisible();
+  const saved = away.waitForResponse("**/api/auth/update-user");
+  await away.getByRole("link", { name: "Edit deck" }).click();
+  await saved;
+  await away.goBack();
+  await expect(chartIn(timezoneId)).toBeVisible();
 });
 
 test("a deck picked while the first card of a new deck is saved stays picked", async ({ page }) => {
