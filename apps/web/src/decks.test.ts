@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { cards, studyDays, user } from "./db/schema.ts";
-import { addDeck, deleteDeck, getDeck, listDecks, updateDeck } from "./decks.ts";
+import { addDeck, deleteDeck, getDeck, listDecks, readyInAll, updateDeck } from "./decks.ts";
 
 const db = drizzle();
 await migrate(db, { migrationsFolder: fileURLToPath(new URL("../drizzle", import.meta.url)) });
@@ -35,8 +35,8 @@ test("the newest deck comes first, with its cards counted by stage", async () =>
     { ...reviewed, front: "einfach", stage: "easy" },
   ]);
   assert.deepEqual(await listDecks("lena", db, new Date("2027-01-31T12:00Z")), [
-    { id: french, name: "French", color: "plum", counts: [0, 0, 0, 0], ready: 0 },
-    { id: german, name: "German", color: "berry", counts: [1, 0, 1, 2], ready: 1 },
+    { id: french, name: "French", color: "plum", counts: [0, 0, 0, 0], ready: 0, readyCounts: [0, 0, 0, 0] },
+    { id: german, name: "German", color: "berry", counts: [1, 0, 1, 2], ready: 1, readyCounts: [1, 0, 0, 0] },
   ]);
   assert.deepEqual((await getDeck("lena", german, db))?.counts, [1, 0, 1, 2]);
   assert.deepEqual((await getDeck("lena", french, db))?.counts, [0, 0, 0, 0]);
@@ -122,6 +122,33 @@ test("other words a day change today's cards at once, but due cards stay", async
     await updateDeck("ines", id, { name: "Italian", wordsADay }, db);
     assert.deepEqual(await today(id), { practiced: 7, ready });
   }
+});
+
+test("Home adds up the ready cards of all decks, in all and in each stage", async () => {
+  await db.insert(user).values({ id: "noor", name: "Noor", email: "noor@example.com" });
+  const home = async () => readyInAll(await listDecks("noor", db, noon));
+  assert.deepEqual(await home(), { ready: 0, counts: [0, 0, 0, 0] });
+  const [german, french] = [await addDeck("noor", { name: "German", color: "plum" }, db), await addDeck("noor", { name: "French", color: "plum" }, db)];
+  await addDeck("noor", { name: "Empty", color: "plum" }, db);
+  await updateDeck("noor", german, { name: "German", wordsADay: 6 }, db);
+  const due = { deckId: german, back: "x", intervalDays: 2, lastReviewedOn: "2027-03-08" };
+  await db.insert(cards).values([
+    { ...due, front: "hard", stage: "hard" },
+    { ...due, front: "tricky", stage: "tricky" },
+    { ...due, front: "good", stage: "good" },
+    { ...due, front: "practiced", stage: "hard", lastReviewedOn: "2027-03-10" },
+    { ...due, front: "not due", stage: "easy", intervalDays: 9 },
+    ...["a", "b", "c"].map((front) => ({ deckId: german, front, back: "x" })), // One is practiced and three are due, so two fit.
+    { ...due, deckId: french, front: "good", stage: "good" },
+    { ...due, deckId: french, front: "easy", stage: "easy" },
+    { deckId: french, front: "new", back: "x" },
+  ]);
+  assert.deepEqual((await listDecks("noor", db, noon)).map((d) => [d.name, d.ready, d.readyCounts]), [
+    ["Empty", 0, [0, 0, 0, 0]],
+    ["French", 3, [1, 0, 1, 1]],
+    ["German", 5, [3, 1, 1, 0]],
+  ]);
+  assert.deepEqual(await home(), { ready: 8, counts: [4, 1, 2, 1] });
 });
 
 test("the six days after today show only their own reviews", async () => {

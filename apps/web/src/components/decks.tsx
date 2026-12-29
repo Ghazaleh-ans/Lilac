@@ -290,6 +290,27 @@ export function ImportTable({ rows, onImport, loading, imported, studyHref }: Im
   );
 }
 
+export type TodayPanelProps = {
+  /** Such as "42 cards are ready for you". */
+  title: string;
+  /** The line under it. */
+  text: string;
+  /** The stages and the button, when cards are ready. */
+  children?: ReactNode;
+};
+
+/** What there is to do today, on Home. */
+export function TodayPanel({ title, text, children }: TodayPanelProps) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="flex flex-col items-start gap-5 rounded-3xl bg-blush px-5 py-7 text-ink wide:p-12">
+      <h2 id={id} className="max-w-[460px] font-display text-title-name text-balance wide:text-display-hero">{title}</h2>
+      <p className="max-w-[420px] text-lead text-pretty">{text}</p>
+      {children}
+    </section>
+  );
+}
+
 /** Each button shows only when it has a page to open. */
 export type EmptyDeckProps = { addHref?: string; importHref?: string };
 

@@ -3,11 +3,18 @@ import { openHome } from "./open-home";
 
 test.use({ timezoneId: "UTC" }); // The zone a new account starts with.
 
-/** Opens the page of a new deck with these new cards. */
-async function openDeck(page: Page, cards: { front: string; back: string; example?: string }[]) {
+type Words = { front: string; back: string; example?: string };
+
+/** Opens the page of a new person's new deck with these new cards. */
+async function openDeck(page: Page, cards: Words[]) {
   await openHome(page);
+  await createDeck(page, "German", cards);
+}
+
+/** From Home to the new deck's page. */
+async function createDeck(page: Page, name: string, cards: Words[]) {
   await page.getByRole("button", { name: "New deck" }).click();
-  await page.getByLabel("Deck name").fill("German");
+  await page.getByLabel("Deck name").fill(name);
   await page.keyboard.press("Enter");
   await page.getByRole("link", { name: "Open deck" }).click();
   await page.getByRole("link", { name: "Add cards" }).click();
@@ -24,6 +31,54 @@ async function openDeck(page: Page, cards: { front: string; back: string; exampl
 const door = { front: "die Tür", back: "the door", example: "Die Tür ist offen." };
 const gate = { front: "das Tor", back: "the gate" };
 const window = { front: "das Fenster", back: "the window" };
+
+test("Home without cards has nothing to start, and one deck starts straight away", async ({ page }) => {
+  await openHome(page);
+  const start = page.getByText("Start studying");
+  await expect(page.getByRole("heading", { name: "Make your first deck" })).toBeVisible();
+  await expect(start).toHaveCount(0);
+  await createDeck(page, "German", []);
+  await page.getByRole("link", { name: "All decks" }).click();
+  await expect(page.getByRole("heading", { name: "Add your first cards" })).toBeVisible();
+  await expect(start).toHaveCount(0);
+  await createDeck(page, "French", [{ front: "la porte", back: "the door" }]);
+  await page.getByRole("link", { name: "All decks" }).click();
+  await expect(page.getByRole("region", { name: "1 card is ready for you" })).toContainText("1 Hard0 Tricky0 Good0 Easy");
+  await page.getByRole("link", { name: "Start studying" }).click();
+  await expect(page.getByRole("article")).toHaveText("Hard1 card leftla porte");
+
+  await page.getByRole("button", { name: "Show answer" }).click();
+  await page.getByRole("button", { name: "Good" }).click();
+  await page.getByRole("link", { name: "Back to deck" }).click();
+  await page.getByRole("link", { name: "All decks" }).click();
+  await expect(page.getByRole("heading", { name: "Finished for today" })).toBeVisible();
+  await expect(start).toHaveCount(0);
+});
+
+test("with two decks, Start studying asks which one, with only the keyboard", async ({ page }) => {
+  await openDeck(page, [door, gate]);
+  await page.getByRole("link", { name: "All decks" }).click();
+  await createDeck(page, "Empty", []);
+  await page.getByRole("link", { name: "All decks" }).click();
+  await createDeck(page, "French", [{ front: "la porte", back: "the door" }]);
+  await page.getByRole("link", { name: "All decks" }).click();
+  await expect(page.getByRole("region", { name: "3 cards are ready for you" })).toContainText("3 Hard");
+
+  const start = page.getByRole("button", { name: "Start studying" });
+  const choose = page.getByRole("dialog", { name: "Choose a deck" });
+  await start.press("Enter");
+  await expect(choose.getByRole("link")).toHaveText(["French 1 ready", "German 2 ready"]);
+  await expect(choose.getByRole("link", { name: "French" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(choose).toBeHidden();
+  await expect(start).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(choose.getByRole("link", { name: "French" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(choose.getByRole("link", { name: "German" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("article")).toHaveText("Hard2 cards leftdie Tür");
+});
 
 test("study a deck to the end with only the keyboard", async ({ page }) => {
   await openDeck(page, [door, gate]);

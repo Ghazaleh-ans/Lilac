@@ -172,6 +172,9 @@ XP needed to leave a level = 125 + 75 × (level − 1)
 - Home shows your newest deck first.
 - A deck's page never shows what's on its cards. You see them only while studying and in Edit deck.
 - Home shows how many cards are ready in each deck: the cards for the day that you haven't practiced yet. A deck without cards says "add some" instead.
+- Above the decks, Home says how many cards are ready in all of them together, and how many of those are Hard, Tricky, Good and Easy. New cards count as Hard.
+- "Start studying" on Home asks which deck to study and lists only the decks with ready cards. If only one deck has any, its session starts straight away.
+- When no cards are ready, there is no "Start studying". Home then says "Finished for today", or helps you make your first deck or add your first cards.
 - The page of a deck with cards shows how many of today's cards you practiced, as in "7 of 25 words practiced today". When none are left, it says "Finished for today".
 - "Reviews coming up" shows seven days. Today's bar has all cards that are left today, new ones included. The other days have only reviews.
 - "Good or Easy" is how known words are counted, as in "105 of 148 words are Good or Easy".
