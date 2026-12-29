@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Button, ConfirmDialog, DailyWordsStepper, FormError, TextField, dailyWordsError, deckNameError } from "../../../../../components";
+import type { SavedCard } from "../../../../../cards";
+import { Button, ConfirmDialog, DailyWordsStepper, FormError, TextField, dailyWordsError, deckNameError, type StageCounts } from "../../../../../components";
 import { removeDeck, saveDeck } from "../../../actions";
+import { DeckCards } from "./deck-cards";
 
-type Deck = { id: string; name: string; wordsADay: number; /** How many it has. */ cards: number };
+type Deck = { id: string; name: string; wordsADay: number; cards: SavedCard[]; counts: StageCounts };
 
-export function EditDeck({ id, name, wordsADay, cards }: Deck) {
+export function EditDeck({ id, name, wordsADay, cards, counts }: Deck) {
   const router = useRouter();
   const [draft, setDraft] = useState({ name, wordsADay });
   const [errors, setErrors] = useState<{ name?: string; words?: string; save?: string; delete?: string }>({});
@@ -45,19 +47,19 @@ export function EditDeck({ id, name, wordsADay, cards }: Deck) {
     }
   }
 
-  if (deleted) return <DeckDeleted name={name} cards={cards} />;
+  if (deleted) return <DeckDeleted name={name} cards={cards.length} />;
   return (
     <main className="mx-auto max-w-app px-4 pt-2 pb-8 wide:px-10 wide:pt-5 wide:pb-12">
-      <form onSubmit={save} noValidate className="flex flex-col gap-1 wide:gap-3">
-        <div className="flex items-center justify-between gap-4 py-3">
-          <h1 className="font-display text-title-page max-wide:text-[40px] wide:text-[48px]">Edit deck</h1>
-          <Button type="submit" size="md" loading={saving}>Done</Button>
-        </div>
-        <div className="flex flex-col gap-7 wide:w-80">
+      <div className="mb-1 flex items-center justify-between gap-4 py-3 wide:mb-3">
+        <h1 className="font-display text-title-page max-wide:text-[40px] wide:text-[48px]">Edit deck</h1>
+        <Button type="submit" form="edit-deck" size="md" loading={saving}>Done</Button>
+      </div>
+      <div className="flex flex-col gap-7 wide:flex-row wide:items-start wide:gap-8">
+        <form id="edit-deck" onSubmit={save} noValidate className="flex flex-col gap-7 wide:w-80 wide:shrink-0">
           <FormError>{errors.save}</FormError>
           <TextField label="Deck name" value={draft.name} error={errors.name} onChange={(e) => { setDraft({ ...draft, name: e.target.value }); setErrors({}); }} />
           <DailyWordsStepper value={draft.wordsADay} error={errors.words} onValueChange={(words) => { setDraft({ ...draft, wordsADay: words }); setErrors({}); }}>
-            {!cards && "This starts once the deck has cards."}
+            {!cards.length && "This starts once the deck has cards."}
           </DailyWordsStepper>
           <div className="flex flex-col gap-2.5 border-t border-lavender pt-6">
             <ConfirmDialog
@@ -70,18 +72,19 @@ export function EditDeck({ id, name, wordsADay, cards }: Deck) {
               onConfirm={destroy}
               loading={deleting}
             >
-              {cards ? `${cards === 1 ? "Its card" : `All ${cards} cards`} and your progress will be deleted.` : "It has no cards yet."} You can&apos;t undo this.
+              {cards.length ? `${cards.length === 1 ? "Its card" : `All ${cards.length} cards`} and your progress will be deleted.` : "It has no cards yet."} You can&apos;t undo this.
             </ConfirmDialog>
             <p className="text-small text-muted">You&apos;ll be asked to confirm first.</p>
             <FormError>{errors.delete}</FormError>
           </div>
-        </div>
-      </form>
+        </form>
+        <DeckCards deckId={id} cards={cards} counts={counts} />
+      </div>
     </main>
   );
 }
 
-function DeckDeleted({ name, cards }: Pick<Deck, "name" | "cards">) {
+function DeckDeleted({ name, cards }: { name: string; /** How many it had. */ cards: number }) {
   const link = useRef<HTMLAnchorElement>(null);
   useEffect(() => link.current?.focus(), []);
   return (

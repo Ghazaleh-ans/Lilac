@@ -5,7 +5,7 @@ import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { VisuallyHidden } from "radix-ui";
 import { Button } from "./button";
 import { focusRing } from "./focus";
-import { TextField, deckColor, type DeckColor } from "./forms";
+import { FormError, TextField, deckColor, type DeckColor } from "./forms";
 import { cardCount, stages, type Stage, type StageCounts } from "./florets";
 import { LilacCluster, StagePill, stageName } from "./flowers";
 
@@ -61,42 +61,54 @@ export function DeckPanel({ name, color, counts, seed, children, editHref, addHr
   );
 }
 
-export type Card = { id: string; front: string; back: string; example?: string; stage: Stage };
-type Words = Pick<Card, "front" | "back" | "example">;
+export type Card = { id: string; front: string; back: string; example?: string | null; stage: Stage };
+type Words = { front: string; back: string; example: string };
+type WordErrors = { front?: string; back?: string; form?: string };
 
-export type CardTableProps = {
+export type EditableCardsProps = {
   cards: Card[];
   /** Language of the fronts and examples, such as "de". */
   lang: string;
-  onSave: (id: string, words: Words) => void;
+  /** Gives back what to fix. Without it, the row closes. */
+  onSave: (id: string, words: Words) => Promise<WordErrors | undefined>;
   /** Removes at once. Offer Undo below the table. */
   onDelete: (id: string) => void;
+  /** The card that is being deleted. */
+  deleting?: string;
 };
-export type CardListProps = CardTableProps;
 
-function useRowEdit(onSave: CardTableProps["onSave"]) {
+function useRowEdit(onSave: EditableCardsProps["onSave"]) {
   const [id, setId] = useState<string | null>(null);
   // The card edited last. Its Edit button gets the focus back.
   const [last, setLast] = useState<string | null>(null);
-  const [tried, setTried] = useState(false);
-  const [draft, setDraft] = useState<Words>({ front: "", back: "" });
+  const [errors, setErrors] = useState<WordErrors>({});
+  const [saving, setSaving] = useState(false);
+  const [draft, setDraft] = useState<Words>({ front: "", back: "", example: "" });
   const stop = () => setId(null);
-  const save = () => {
+  const save = async () => {
     if (!id) return;
-    if (!draft.front.trim() || !draft.back.trim()) return setTried(true);
-    onSave(id, draft);
-    stop();
+    const empty = (words: string) => (words.trim() ? undefined : "Fill this in first.");
+    const missing = { front: empty(draft.front), back: empty(draft.back) };
+    if (missing.front || missing.back) return setErrors(missing);
+    setSaving(true);
+    const wrong = await onSave(id, draft);
+    setSaving(false);
+    if (wrong) setErrors(wrong);
+    else stop();
   };
   return {
-    id, last, stop, save,
-    start: (c: Card) => { setId(c.id); setLast(c.id); setTried(false); setDraft({ front: c.front, back: c.back, example: c.example }); },
+    id, last, stop, save, saving, formError: errors.form,
+    // So the Edit button takes the focus only once, and not again when a filter brings its row back.
+    focused: () => setLast(null),
+    start: (c: Card) => { setId(c.id); setLast(c.id); setErrors({}); setDraft({ front: c.front, back: c.back, example: c.example ?? "" }); },
     field: (key: keyof Words) => ({
-      value: draft[key] ?? "",
-      error: tried && key !== "example" && !draft[key].trim() ? "Fill this in first." : undefined,
-      onChange: (e: { target: { value: string } }) => setDraft({ ...draft, [key]: e.target.value }),
+      value: draft[key],
+      error: key === "example" ? undefined : errors[key],
+      readOnly: saving,
+      onChange: (e: { target: { value: string } }) => { setDraft({ ...draft, [key]: e.target.value }); setErrors({}); },
       onKeyDown: (e: KeyboardEvent) => {
         // These keys belong to the keyboard while it still composes a word, as in Japanese.
-        if (e.nativeEvent.isComposing) return;
+        if (e.nativeEvent.isComposing || saving) return;
         if (e.key === "Enter") save();
         if (e.key === "Escape") stop();
       },
@@ -104,17 +116,19 @@ function useRowEdit(onSave: CardTableProps["onSave"]) {
   };
 }
 
-function RowButtons({ card, edit, onDelete }: { card: Card; edit: ReturnType<typeof useRowEdit>; onDelete: (id: string) => void }) {
+type RowsProps = Pick<EditableCardsProps, "cards" | "lang" | "onDelete" | "deleting"> & { edit: ReturnType<typeof useRowEdit> };
+
+function RowButtons({ card, edit, onDelete, deleting }: { card: Card } & Pick<RowsProps, "edit" | "onDelete" | "deleting">) {
   // The keys make React add a new Edit button after an edit, so autoFocus works.
   return edit.id === card.id ? (
     <div key="editing" className="flex flex-wrap gap-1">
-      <Button size="sm" onClick={edit.save}>Save</Button>
-      <Button kind="text" onClick={edit.stop}>Cancel</Button>
+      <Button size="sm" loading={edit.saving} onClick={edit.save}>Save</Button>
+      <Button kind="text" disabled={edit.saving} onClick={edit.stop}>Cancel</Button>
     </div>
   ) : (
     <div key="reading" className="-ml-2.5 flex">
-      <Button kind="text" autoFocus={edit.last === card.id} aria-label={`Edit ${card.front}`} onClick={() => edit.start(card)}>Edit</Button>
-      <Button kind="text-danger" aria-label={`Delete ${card.front}`} onClick={() => onDelete(card.id)}>Delete</Button>
+      <Button kind="text" autoFocus={edit.last === card.id} aria-label={`Edit ${card.front}`} disabled={edit.saving} onFocus={edit.focused} onClick={() => edit.start(card)}>Edit</Button>
+      <Button kind="text-danger" aria-label={`Delete ${card.front}`} loading={deleting === card.id} onClick={() => onDelete(card.id)}>Delete</Button>
     </div>
   );
 }
@@ -123,8 +137,18 @@ const table = "w-full table-fixed border-separate border-spacing-0 overflow-clip
 const head = "px-3 wide:px-4 py-3 text-label text-muted";
 const cell = "border-t border-haze px-3 wide:px-4 py-2.5 wrap-anywhere";
 
-export function CardTable({ cards, lang, onSave, onDelete }: CardTableProps) {
+/** A table where there is room for one, and a list where there isn't. They share the row being edited. */
+export function EditableCards({ onSave, ...props }: EditableCardsProps) {
   const edit = useRowEdit(onSave);
+  return (
+    <div className="@container">
+      <div className="@max-[700px]:hidden"><CardTable {...props} edit={edit} /></div>
+      <div className="@min-[700px]:hidden"><CardList {...props} edit={edit} /></div>
+    </div>
+  );
+}
+
+function CardTable({ cards, lang, edit, ...buttons }: RowsProps) {
   return (
     <table className={table}>
       <thead>
@@ -142,14 +166,14 @@ export function CardTable({ cards, lang, onSave, onDelete }: CardTableProps) {
             <tr key={c.id} className={now ? "align-top" : "align-middle"}>
               <th scope="row" className={`${cell} font-normal`}>
                 {now ? (
-                  <div className="flex flex-col gap-2.5"><TextField label="Front" lang={lang} autoFocus {...edit.field("front")} /><TextField label="Example" lang={lang} {...edit.field("example")} /></div>
+                  <div className="flex flex-col gap-2.5"><TextField label="Front" lang={lang} autoFocus {...edit.field("front")} /><TextField label="Example" lang={lang} {...edit.field("example")} /><FormError>{edit.formError}</FormError></div>
                 ) : (
                   <div lang={lang} className="leading-[1.35]"><span className="block text-row-word">{c.front}</span><span className="text-[14px] text-muted">{c.example}</span></div>
                 )}
               </th>
               <td className={cell}>{now ? <TextField label="Back" {...edit.field("back")} /> : c.back}</td>
               <td className={cell}><StagePill stage={c.stage} /></td>
-              <td className={cell}><RowButtons card={c} edit={edit} onDelete={onDelete} /></td>
+              <td className={cell}><RowButtons card={c} edit={edit} {...buttons} /></td>
             </tr>
           );
         })}
@@ -158,8 +182,7 @@ export function CardTable({ cards, lang, onSave, onDelete }: CardTableProps) {
   );
 }
 
-export function CardList({ cards, lang, onSave, onDelete }: CardListProps) {
-  const edit = useRowEdit(onSave);
+function CardList({ cards, lang, edit, ...buttons }: RowsProps) {
   return (
     <ul className="divide-y divide-haze overflow-hidden rounded-xl border border-lavender bg-surface text-ink">
       {cards.map((c) => (
@@ -169,6 +192,7 @@ export function CardList({ cards, lang, onSave, onDelete }: CardListProps) {
               <TextField label="Front" lang={lang} autoFocus {...edit.field("front")} />
               <TextField label="Back" {...edit.field("back")} />
               <TextField label="Example" lang={lang} {...edit.field("example")} />
+              <FormError>{edit.formError}</FormError>
             </div>
           ) : (
             <div className="flex items-center justify-between gap-3">
@@ -176,7 +200,7 @@ export function CardList({ cards, lang, onSave, onDelete }: CardListProps) {
               <StagePill stage={c.stage} />
             </div>
           )}
-          <RowButtons card={c} edit={edit} onDelete={onDelete} />
+          <RowButtons card={c} edit={edit} {...buttons} />
         </li>
       ))}
     </ul>
