@@ -181,6 +181,29 @@ test("a finished deck shows the message of the day and the results, with the num
   await expect(page.getByText("1 day in a row")).toBeVisible();
 });
 
+test("8 cards in a row without a Hard earn a lucky flower, on Results and on Home, and a longer run no other", async ({ page }) => {
+  const asked: string[] = []; // The ratings that ask the server for a flower.
+  page.on("request", (request) => { if (request.postData()?.endsWith('"good",true]')) asked.push(request.url()); });
+  const words = Array.from({ length: 9 }, (_, i) => ({ front: `Wort ${i + 1}`, back: "word" }));
+  await openDeck(page, words);
+  await page.getByRole("link", { name: "Study 9 cards" }).click();
+  await rateAll(page, Array(8).fill("Good"), 9);
+  await expect(page.getByRole("article")).toContainText("Wort 9");
+  // Leaving after the 8th card keeps the flower.
+  const other = await page.context().newPage();
+  await other.goto("/");
+  const day = new Date().toLocaleDateString("en", { weekday: "long", timeZone: "UTC" });
+  await expect(other.getByText(`1 day in a row. ${day}'s flower has five petals. Lucky!`)).toBeVisible();
+  await expect(other.locator("[aria-current=date]").getByText("Lucky five petal flower")).toBeAttached();
+
+  await rateAll(page, ["Good"]);
+  await page.getByRole("button", { name: "See your results" }).click();
+  expect(asked).toHaveLength(1);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("You found a lucky flower");
+  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+  await expect(page.getByRole("main")).toContainText("How your 9 cards ended up0Hard0Tricky9Good0Easy");
+});
+
 test("a session that ends while the deck has another card shows the results without the message", async ({ page }) => {
   await openDeck(page, [door]);
   await page.getByRole("link", { name: "Study 1 card" }).click();

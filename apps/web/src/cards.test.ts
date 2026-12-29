@@ -173,9 +173,9 @@ test("a rating sets the stage and the next review, and a late one counts the ext
   await db.insert(cards).values({ ...good, deckId: deck.id, front: "spät", lastReviewedOn: "2027-02-23" }); // Five days late.
   await add(deck, "neu");
   const [unseen, late] = await study(deck);
-  assert.equal(await rateCard("lena", unseen, "hard", db, noon), true);
+  assert.deepEqual(await rateCard("lena", unseen, "hard", db, noon), { lucky: false });
   assert.deepEqual(await schedule(unseen.id), { stage: "hard", intervalDays: 1, lastReviewedOn: "2027-03-10", dueOn: "2027-03-11" });
-  assert.equal(await rateCard("lena", late, "good", db, noon), true);
+  assert.deepEqual(await rateCard("lena", late, "good", db, noon), { lucky: false });
   assert.deepEqual(await schedule(late.id), { stage: "good", intervalDays: 30, lastReviewedOn: "2027-03-10", dueOn: "2027-04-09" });
   assert.deepEqual(await study(deck), []);
 });
@@ -184,10 +184,10 @@ test("rating a card twice counts once, also from a page that was open since the 
   const deck = await newDeck();
   await add(deck, "neu");
   const [card] = await study(deck);
-  assert.deepEqual((await Promise.all([rateCard("lena", card, "hard", db, noon), rateCard("lena", card, "easy", db, noon)])).sort(), [false, true]);
+  assert.equal((await Promise.all([rateCard("lena", card, "hard", db, noon), rateCard("lena", card, "easy", db, noon)])).filter(Boolean).length, 1);
   const once = await schedule(card.id);
-  assert.equal(await rateCard("lena", card, "good", db, noon), false);
-  assert.equal(await rateCard("lena", card, "good", db, new Date("2027-03-20T12:00Z")), false); // Due again, but this page shows it as new.
+  assert.equal(await rateCard("lena", card, "good", db, noon), undefined);
+  assert.equal(await rateCard("lena", card, "good", db, new Date("2027-03-20T12:00Z")), undefined); // Due again, but this page shows it as new.
   assert.deepEqual(await schedule(card.id), once);
 });
 
@@ -197,12 +197,12 @@ test("a rating is refused for another person's card, a card that isn't due, and 
   const [{ id }] = await db.select({ id: cards.id }).from(cards).where(eq(cards.deckId, deck.id));
   const card = { id, lastReviewedOn: "2027-03-01" };
   const before = await schedule(id);
-  assert.equal(await rateCard("lena", card, "easy", db, noon), false);
+  assert.equal(await rateCard("lena", card, "easy", db, noon), undefined);
   const tomorrow = new Date("2027-03-11T12:00Z");
-  assert.equal(await rateCard("max", card, "easy", db, tomorrow), false);
+  assert.equal(await rateCard("max", card, "easy", db, tomorrow), undefined);
   await assert.rejects(rateCard("lena", card, "great" as "good", db, tomorrow));
   assert.deepEqual(await schedule(id), before);
-  assert.equal(await rateCard("lena", card, "easy", db, tomorrow), true);
+  assert.deepEqual(await rateCard("lena", card, "easy", db, tomorrow), { lucky: false });
 });
 
 test("a rating after midnight counts for the new day in the person's time zone", async () => {

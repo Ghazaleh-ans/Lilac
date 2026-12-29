@@ -57,12 +57,12 @@ export async function undoRemoveCard(card: SavedCard) {
   return errors;
 }
 
-/** Says if the rating counts. It doesn't when the card was rated since lastReviewedOn, or is gone. */
-export async function saveRating(cardId: string, lastReviewedOn: string | null, rating: Stage) {
+/** Says if the rating earned a lucky flower, or undefined when it doesn't count: the card was rated since lastReviewedOn, or is gone. */
+export async function saveRating(cardId: string, lastReviewedOn: string | null, rating: Stage, askLucky: boolean) {
   const { id } = await requireUser();
-  const counts = await rateCard(id, { id: cardId, lastReviewedOn }, rating);
+  const counted = await rateCard(id, { id: cardId, lastReviewedOn, askLucky }, rating);
   refresh(); // So going back shows the new numbers on the deck's page.
-  return counts;
+  return counted;
 }
 
 /** The numbers of Home, for the end of a session. */
