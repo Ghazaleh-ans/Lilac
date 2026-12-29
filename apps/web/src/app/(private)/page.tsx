@@ -21,7 +21,7 @@ export default async function HomePage() {
         </div>
         <div className="grid gap-4 wide:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]">
           {decks.map((deck) => (
-            <DeckCard key={deck.id} name={deck.name} color={deck.color} counts={deck.counts} href={`/decks/${deck.id}`} seed={deckSeed(deck.id)} />
+            <DeckCard key={deck.id} name={deck.name} color={deck.color} counts={deck.counts} ready={deck.ready} href={`/decks/${deck.id}`} seed={deckSeed(deck.id)} />
           ))}
         </div>
       </section>
