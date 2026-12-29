@@ -13,7 +13,8 @@ export default async function PrivateLayout({ children }: { children: ReactNode 
       <DeviceTimeZone />
       {(language ?? undefined) !== onDevice && <MatchLanguage />}
       {!emailVerified && <ConfirmBanner email={email} />}
-      {children}
+      {/* The language's corner starts below the banner. */}
+      <div className="relative">{children}</div>
     </>
   );
 }

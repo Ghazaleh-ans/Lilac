@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import type { NewCard, SavedCard } from "../../../../../cards";
 import { Button, EditableCards, FormError, Notice, StageFilter, stages, type StageCounts, type StageFilterProps } from "../../../../../components";
-import { useTexts } from "../../../../../texts/use-texts";
+import { useMessages, useTexts } from "../../../../../texts/use-texts";
 import { removeCard, saveCard, undoRemoveCard } from "../../../actions";
 
 type DeckCardsProps = { deckId: string; cards: SavedCard[] };
@@ -12,7 +12,7 @@ type DeckCardsProps = { deckId: string; cards: SavedCard[] };
 export function DeckCards({ deckId, cards }: DeckCardsProps) {
   const t = useTexts();
   const [stage, setStage] = useState<StageFilterProps["value"]>("all");
-  const [error, setError] = useState<string>();
+  const [error, setError] = useMessages<string | undefined>(undefined);
   const [deleting, setDeleting] = useState<string>();
   const [deleted, setDeleted] = useState<SavedCard>();
   const [undoing, setUndoing] = useState(false);

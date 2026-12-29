@@ -3,7 +3,7 @@ export const languages = ["en", "de", "pt-BR"] as const;
 export type Language = (typeof languages)[number];
 
 /** Each in its own language, so people find theirs. */
-export const languageNames: Record<Language, string> = { en: "English", de: "Deutsch", "pt-BR": "Português (Brasil)" };
+export const languageNames: Record<Language, string> = { en: "English", de: "Deutsch", "pt-BR": "Português" };
 
 /** Keeps the choice on this device, for the pages without a login. */
 export const languageCookie = "language";

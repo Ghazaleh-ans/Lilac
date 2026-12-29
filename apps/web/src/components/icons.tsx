@@ -14,6 +14,8 @@ export const ChevronDownIcon = (p: IconProps) => <Line d="M5 9l7 7 7-7" {...p} /
 export const CheckIcon = (p: IconProps) => <Line d="M5 12.5l4.5 4.5L19 7.5" {...p} />;
 export const UploadIcon = (p: IconProps) => <Line d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" {...p} />;
 
+export const GlobeIcon = (p: IconProps) => <Line d="M3 12a9 9 0 1018 0a9 9 0 10-18 0M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z" {...p} />;
+
 export function BoltIcon({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className="shrink-0 fill-eye">

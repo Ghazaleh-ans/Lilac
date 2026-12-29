@@ -16,7 +16,7 @@ Lilac is still being built, so most of the design isn't in the app yet.
 
 - You can sign up, log in and log out with an email and a password, or with Google if you add your own keys. Lilac sends you links to confirm your email and to set a new password.
 - You can create a deck, find it on Home, open its page and add cards one by one or from a CSV file. You can edit and delete its cards, change the deck's name and words a day, or delete the deck. Its page shows how many cards are waiting today, the reviews of the next days and how many words you know. "Study" goes through today's cards, and each rating picks the day you see the word next. When a deck is finished for today, you see a kind message and your results. Eight cards in a row without a Hard earn a lucky flower. Home adds up the cards that are ready in all your decks, and "Start studying" there leads to a session. Every rating earns XP and counts for the daily goal and the streak. Home shows your level, today's flower, the flowers of this week and your days in a row. Your profile shows what you have reached so far, and you can change your name and daily goal there.
-- Lilac speaks English, German and Brazilian Portuguese. It follows your browser until you choose one on Log in, Sign up or Profile.
+- Lilac speaks English, German and Brazilian Portuguese. It follows your browser until you choose one in the top-right corner of a page.
 - One command starts the app and its database with Docker.
 - The [database](docs/database/lilac-schema.md) is designed and tested.
 

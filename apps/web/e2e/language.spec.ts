@@ -66,9 +66,9 @@ test("the language changes on Profile, with the days, and decks and cards stay a
 
   await page.goto("/profile");
   await page.route("**/profile", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
-  await choose(page, "Language", "Português (Brasil)");
+  await choose(page, "Language", "Português");
   await expect(page.getByText("That didn't work.")).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Language" })).toHaveText("English");
+  await expect(page.getByRole("combobox", { name: "Language" })).toContainText("English");
   await page.unroute("**/profile");
 
   // A message that's already there changes too, and an older choice that fails late shows no error.
@@ -85,10 +85,10 @@ test("the language changes on Profile, with the days, and decks and cards stay a
   const german = page.waitForRequest((r) => r.method() === "POST");
   await choose(page, "Language", "Deutsch");
   await german;
-  await choose(page, "Language", "Português (Brasil)");
+  await choose(page, "Language", "Português");
   fail();
   await expect(page.getByRole("heading", { name: "Seu progresso" })).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Idioma" })).toHaveText("Português (Brasil)");
+  await expect(page.getByRole("combobox", { name: "Idioma" })).toContainText("Português");
   await expect(page.getByText("Digite um nome primeiro.")).toBeVisible();
   await expect(page.getByText("Não deu certo.")).toBeHidden();
   await expect(html(page)).toHaveAttribute("lang", "pt-BR");
@@ -102,12 +102,37 @@ test("the language changes on Profile, with the days, and decks and cards stay a
   await page.getByRole("link", { name: "Editar baralho" }).click();
   await expect(page.getByRole("button", { name: "Editar Hard" })).toBeVisible();
   await expect(page.getByText("difficult").filter({ visible: true })).toBeVisible();
+  await page.getByLabel("Nome do baralho").fill("");
+  await page.getByRole("button", { name: "Pronto" }).click();
+  await expect(page.getByText("Dê um nome ao seu baralho primeiro.")).toBeVisible();
+  await choose(page, "Idioma", "Deutsch");
+  await expect(page.getByRole("heading", { name: "Stapel bearbeiten" })).toBeVisible();
+  await expect(page.getByText("Dê um nome ao seu baralho primeiro.")).toBeHidden(); // It doesn't stay in the old language.
+  await expect(page.getByLabel("Name des Stapels")).toHaveValue(""); // What was typed stays.
+  await choose(page, "Sprache", "Português");
 
   await page.getByRole("link", { name: "Adicionar cartões" }).click();
   await page.getByLabel("Frente").fill("Hard");
   await page.getByLabel("Verso").fill("x");
   await page.keyboard.press("Enter");
   await expect(page.getByText("Esta frente já está no baralho.")).toBeVisible(); // Comes from the server.
+
+  // In the middle of a session, the card and its answer stay.
+  await page.getByRole("link", { name: "Voltar para o baralho" }).click();
+  await page.getByRole("link", { name: "Estudar 1 cartão" }).click();
+  await page.getByRole("button", { name: "Mostrar resposta" }).click();
+  await choose(page, "Idioma", "English");
+  await expect(page.getByRole("article")).toContainText("difficult");
+  await page.getByRole("button", { name: /^Good/ }).click();
+  await expect(page.getByRole("button", { name: "See your results" })).toBeVisible(); // Each page has its own list.
+  await choose(page, "Language", "Deutsch");
+  await page.getByRole("button", { name: "Dein Ergebnis ansehen" }).click();
+  await choose(page, "Sprache", "English");
+  await expect(page.getByRole("heading", { name: "How your 1 card ended up" })).toBeVisible();
+  await page.getByRole("link", { name: "Back to decks" }).click();
+  await expect(page.getByRole("heading", { name: "Your decks" })).toBeVisible();
+  await choose(page, "Language", "Deutsch");
+  await expect(page.getByRole("heading", { name: "Deine Stapel" })).toBeVisible();
 });
 
 test.describe("with a browser in Portuguese", () => {

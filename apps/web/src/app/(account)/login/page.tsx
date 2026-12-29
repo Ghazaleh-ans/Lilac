@@ -19,7 +19,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       question={t.account.newHere}
       link={t.account.createAnAccount}
       href="/signup"
-      footer={<LanguageChoice />}
+      corner={<LanguageChoice />}
     >
       {error && (
         <FormError>

@@ -3,6 +3,7 @@ import { getLanguage, getTexts } from "../../current-language";
 import { requireUser } from "../../current-user";
 import { getHome } from "../../rewards";
 import { weekday } from "../../texts/languages";
+import { LanguageChoice } from "../language-choice";
 import { createDeck } from "./actions";
 import { LogOutButton } from "./log-out-button";
 
@@ -26,6 +27,7 @@ export default async function HomePage() {
   );
   return (
     <main className="mx-auto flex max-w-app flex-col gap-8 px-4 pt-6 pb-8 wide:px-10 wide:pb-12">
+      <LanguageChoice className="-mb-3 flex justify-end wide:absolute wide:top-4 wide:right-4" />
       <AppHeader name={name} level={level} xp={xp} needed={needed} profileHref="/profile"><LogOutButton /></AppHeader>
       {ready ? (
         <TodayPanel progress={progress} title={t.home.ready(ready)} text={t.home.readyText}>

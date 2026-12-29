@@ -19,13 +19,14 @@ export type AccountPageProps = {
   question?: string;
   link?: string;
   href?: string;
-  /** Below everything, such as the list of languages. */
-  footer?: ReactNode;
+  /** For the top-right corner, such as the languages. */
+  corner?: ReactNode;
 };
 
-export function AccountPage({ art, title, intro, children, question, link, href, footer }: AccountPageProps) {
+export function AccountPage({ art, title, intro, children, question, link, href, corner }: AccountPageProps) {
   return (
-    <div className="flex min-h-dvh flex-col text-ink wide:flex-row">
+    <div className="relative flex min-h-dvh flex-col text-ink wide:flex-row">
+      {corner}
       {art}
       <main className="flex min-w-0 flex-1 flex-col justify-center p-6 wide:p-12">
         <div className="mx-auto flex w-full max-w-form flex-col gap-7">
@@ -39,7 +40,6 @@ export function AccountPage({ art, title, intro, children, question, link, href,
           </div>
           {children}
           {href && <p className="text-muted">{question} <Link href={href} className={`rounded-sm font-bold text-link underline ${focusRing}`}>{link}</Link></p>}
-          {footer}
         </div>
       </main>
     </div>
@@ -79,7 +79,7 @@ const firstReviews = [
 export function SignupArt() {
   const t = useTexts();
   return (
-    <section data-ground="dark" className="flex min-w-0 flex-col gap-6 bg-deck-berry p-6 text-on-deep wide:order-last wide:flex-[1.25] wide:px-14 wide:pt-12 wide:pb-14">
+    <section data-ground="dark" className="flex min-w-0 flex-col gap-6 bg-deck-berry p-6 text-on-deep max-wide:pt-19 wide:order-last wide:flex-[1.25] wide:px-14 wide:pt-12 wide:pb-14">
       <div className="relative hidden flex-1 wide:block">
         <svg viewBox="-19 -19 38 38" role="img" aria-label={t.account.promiseArt} textAnchor="middle" className="absolute inset-0 size-full">
           {firstReviews.map(({ x, y, days, petal, text }, i) => (

@@ -11,7 +11,7 @@ export const generateMetadata = async (): Promise<Metadata> => ({ title: (await 
 export default async function SignupPage() {
   const t = await getTexts();
   return (
-    <AccountPage art={<SignupArt />} title={t.account.createYourAccount} question={t.account.haveAccount} link={t.account.login} href="/login" footer={<LanguageChoice />}>
+    <AccountPage art={<SignupArt />} title={t.account.createYourAccount} question={t.account.haveAccount} link={t.account.login} href="/login" corner={<LanguageChoice />}>
       {auth.options.socialProviders.google && <GoogleLogin>{t.account.googleSignup}</GoogleLogin>}
       <SignupForm />
     </AccountPage>

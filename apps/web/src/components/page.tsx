@@ -25,7 +25,7 @@ export type AppHeaderProps = {
 export function AppHeader({ name, level, xp, needed, profileHref, children }: AppHeaderProps) {
   const t = useTexts();
   return (
-    <header className="flex flex-wrap items-center gap-x-3.5 text-ink wide:gap-x-6">
+    <header className="flex flex-wrap items-center gap-x-3.5 text-ink wide:gap-x-6 wide:pr-32">
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <PlainFlower />
         <span className="font-display text-logo">Lilac</span>

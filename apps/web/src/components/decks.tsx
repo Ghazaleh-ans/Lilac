@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { VisuallyHidden } from "radix-ui";
 import type { Texts } from "../texts";
-import { useTexts } from "../texts/use-texts";
+import { useMessages, useTexts } from "../texts/use-texts";
 import { Button } from "./button";
 import { focusRing } from "./focus";
 import { FormError, TextField, deckColor, type DeckColor } from "./forms";
@@ -91,7 +91,7 @@ function useRowEdit(onSave: EditableCardsProps["onSave"]) {
   const [id, setId] = useState<string | null>(null);
   // The card edited last. Its Edit button gets the focus back.
   const [last, setLast] = useState<string | null>(null);
-  const [errors, setErrors] = useState<WordErrors>({});
+  const [errors, setErrors] = useMessages<WordErrors>({});
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState<Words>({ front: "", back: "", example: "" });
   const stop = () => setId(null);

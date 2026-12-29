@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, CsvDropZone, FormError, ImportTable, SelectField } from "../../../../../components";
 import { checkCards, decode, maxFileSize, maxLines, parseCsv } from "../../../../../csv";
 import type { NewCard } from "../../../../../cards";
-import { useTexts } from "../../../../../texts/use-texts";
+import { useMessages, useTexts } from "../../../../../texts/use-texts";
 import { getFronts } from "../../../actions";
 
 type ImportCardsProps = {
@@ -23,7 +23,7 @@ export function ImportCards({ deck, changed, saving, onImport }: ImportCardsProp
   const [sides, setSides] = useState<number[]>([]);
   const [fronts, setFronts] = useState<{ file: unknown; deck: string; changed: unknown; list: string[] }>();
   const [done, setDone] = useState<{ deck: string; cards: NewCard[]; rows: ReturnType<typeof checkCards>; saved: number }>();
-  const [error, setError] = useState("");
+  const [error, setError] = useMessages("");
   const [closed, setClosed] = useState(false);
   const another = useRef<HTMLButtonElement>(null);
   const latest = useRef<File>(null);
@@ -46,7 +46,7 @@ export function ImportCards({ deck, changed, saving, onImport }: ImportCardsProp
       () => { if (!old) setError(t.csv.notChecked); },
     );
     return () => { old = true; };
-  }, [file, deck, changed, t]);
+  }, [file, deck, changed, t, setError]);
 
   async function open(chosen: File) {
     latest.current = chosen;

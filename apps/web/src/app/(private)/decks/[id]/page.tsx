@@ -4,6 +4,7 @@ import { getLanguage, getTexts } from "../../../../current-language";
 import { requireUser } from "../../../../current-user";
 import { getDeck } from "../../../../decks";
 import { weekday } from "../../../../texts/languages";
+import { LanguageChoice } from "../../../language-choice";
 
 export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
   const user = await requireUser();
@@ -14,8 +15,9 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
   const nameOf = (daysFromToday: number) => weekday(language, Date.parse(deck.today) + daysFromToday * 86_400_000, "short");
   const addHref = `/decks/${deck.id}/add`;
   return (
-    <main className="mx-auto flex max-w-app flex-col items-start gap-1 px-4 pt-2 pb-8 wide:gap-3 wide:px-10 wide:pt-5 wide:pb-12">
+    <main className="mx-auto flex max-w-app flex-col items-start gap-3 px-4 pt-2 pb-8 wide:px-10 wide:pt-5 wide:pb-12">
       <BackLink href="/">{t.deck.all}</BackLink>
+      <LanguageChoice />
       <div className="flex w-full flex-col gap-7 wide:flex-row wide:items-start wide:gap-8">
         <DeckPanel name={deck.name} color={deck.color} counts={deck.counts} seed={deckSeed(deck.id)} editHref={`/decks/${deck.id}/edit`} addHref={deck.cards ? addHref : undefined} study={ready ? { href: `/decks/${deck.id}/study`, cards: ready } : undefined}>
           {deck.cards ? t.deck.size(deck.cards, deck.wordsADay) : t.deck.noCards}
