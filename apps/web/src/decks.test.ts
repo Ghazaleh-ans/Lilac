@@ -143,11 +143,12 @@ test("Home adds up the ready cards of all decks, in all and in each stage", asyn
     { ...due, deckId: french, front: "easy", stage: "easy" },
     { deckId: french, front: "new", back: "x" },
   ]);
-  assert.deepEqual((await listDecks("noor", db, noon)).map((d) => [d.name, d.ready, d.readyCounts]), [
-    ["Empty", 0, [0, 0, 0, 0]],
-    ["French", 3, [1, 0, 1, 1]],
-    ["German", 5, [3, 1, 1, 0]],
-  ]);
+  // By name, because decks made in the same millisecond have no fixed order.
+  assert.deepEqual(Object.fromEntries((await listDecks("noor", db, noon)).map((d) => [d.name, [d.ready, d.readyCounts]])), {
+    Empty: [0, [0, 0, 0, 0]],
+    French: [3, [1, 0, 1, 1]],
+    German: [5, [3, 1, 1, 0]],
+  });
   assert.deepEqual(await home(), { ready: 8, counts: [4, 1, 2, 1] });
 });
 
