@@ -2,8 +2,7 @@
 
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { AddedCards, BackLink, Button, CardPreview, FormError, SegmentedControl, SelectField, TextField, deckNameError, type AddedCardsProps } from "../../../../../components";
-import { useMessages, useTexts } from "../../../../../texts/use-texts";
-import { LanguageChoice } from "../../../../language-choice";
+import { useTexts } from "../../../../../texts/use-texts";
 import { createCard, createCards, removeCard } from "../../../actions";
 import { ImportCards } from "./import-cards";
 
@@ -23,8 +22,8 @@ export function AddCards({ openedFrom, openedTab, decks }: AddCardsProps) {
   const [deckName, setDeckName] = useState("");
   const [tab, setTab] = useState<string>(openedTab);
   const [card, setCard] = useState(empty);
-  const [errors, setErrors] = useMessages<{ deckName?: string; front?: string; form?: string }>({});
-  const [note, setNote] = useMessages("");
+  const [errors, setErrors] = useState<{ deckName?: string; front?: string; form?: string }>({});
+  const [note, setNote] = useState("");
   const [adding, setAdding] = useState(false);
   const [unsure, setUnsure] = useState(false); // A new deck was sent, but its answer got lost.
   const [added, setAdded] = useState<AddedCardsProps["cards"]>([]);
@@ -111,7 +110,6 @@ export function AddCards({ openedFrom, openedTab, decks }: AddCardsProps) {
   return (
     <main className="mx-auto flex max-w-page flex-col items-stretch gap-5 px-4 pt-2 pb-8 wide:gap-6 wide:px-10 wide:pt-5 wide:pb-12">
       <div><BackLink href={`/decks/${isNew ? openedFrom : deck}`}>{t.addCards.backToDeck}</BackLink></div>
-      <LanguageChoice />
       <div className="flex flex-col justify-between gap-x-8 gap-y-4 wide:flex-row wide:items-end">
         <h1 className="font-display text-title-page max-wide:text-[40px]">{t.deck.addCards}</h1>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] items-start gap-3 wide:w-[560px]">

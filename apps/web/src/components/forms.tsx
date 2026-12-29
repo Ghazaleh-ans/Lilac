@@ -3,11 +3,10 @@
 import { useId, type ComponentProps, type ReactNode } from "react";
 import { Checkbox as RadixCheckbox, Label, RadioGroup, Select, Tabs, ToggleGroup } from "radix-ui";
 import type { Texts } from "../texts";
-import { languageNames, languages, type Language } from "../texts/languages";
 import { useTexts } from "../texts/use-texts";
 import { fewerWords, moreWords, readWords } from "./daily-words";
 import { focusRing } from "./focus";
-import { CheckIcon, ChevronDownIcon, GlobeIcon, UploadIcon } from "./icons";
+import { CheckIcon, ChevronDownIcon, UploadIcon } from "./icons";
 import { stages, type Stage, type StageCounts } from "./florets";
 
 const box = `w-full rounded-md border border-field-line bg-surface px-4 text-field-text ${focusRing}`;
@@ -75,64 +74,43 @@ export type SelectFieldProps = {
   onValueChange?: (value: string) => void;
   placeholder?: string;
   name?: string;
+  /** "dark-pill" is for a dark panel, such as the one on Profile. */
+  look?: "box" | "dark-pill";
+  /** In front of the choice, such as a globe. */
+  icon?: ReactNode;
 };
 
-/** The open list. Its className sets the width. */
-function SelectList({ options, className, align }: { options: SelectFieldProps["options"]; className: string; align?: "end" }) {
-  return (
-    <Select.Portal>
-      <Select.Content position="popper" align={align} sideOffset={4} className={`z-20 max-h-(--radix-select-content-available-height) overflow-hidden rounded-lg border border-lavender bg-surface p-1 text-ink ${className}`}>
-        <Select.Viewport>
-          {options.map((o) => (
-            <Select.Item key={o.value} value={o.value} lang={o.lang} className="flex min-h-11 cursor-pointer items-center justify-between gap-2.5 rounded-md px-3 outline-none data-[highlighted]:bg-haze data-[state=checked]:font-semibold">
-              <Select.ItemText>{o.label}</Select.ItemText>
-              <Select.ItemIndicator className="text-accent"><CheckIcon size={18} /></Select.ItemIndicator>
-            </Select.Item>
-          ))}
-        </Select.Viewport>
-      </Select.Content>
-    </Select.Portal>
-  );
-}
+const selectLooks = {
+  box: `${box} h-12 font-medium`,
+  "dark-pill": `h-12 min-w-50 rounded-full border-2 border-outline-on-deep bg-deep-raised px-4 text-button-md text-on-deep ${focusRing}`,
+};
 
-export function SelectField({ label, options, placeholder, ...props }: SelectFieldProps) {
+export function SelectField({ label, options, placeholder, look = "box", icon, ...props }: SelectFieldProps) {
   const t = useTexts();
   const id = useId();
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
+    <div className={`flex min-w-0 flex-col gap-1.5 ${look === "dark-pill" ? "items-center text-on-deep-muted" : ""}`}>
       <Label.Root htmlFor={id} className="text-label">{label}</Label.Root>
       <Select.Root {...props}>
-        <Select.Trigger id={id} className={`${box} flex h-12 cursor-pointer items-center justify-between gap-2.5 text-left font-medium`}>
-          <span className="truncate"><Select.Value placeholder={placeholder ?? t.chooseOne} /></span>
-          <Select.Icon className="text-ink"><ChevronDownIcon size={18} /></Select.Icon>
+        <Select.Trigger id={id} className={`flex cursor-pointer items-center justify-between gap-2.5 text-left ${selectLooks[look]}`}>
+          {icon}
+          <span className="flex-1 truncate"><Select.Value placeholder={placeholder ?? t.chooseOne} /></span>
+          <Select.Icon className={look === "box" ? "text-ink" : undefined}><ChevronDownIcon size={18} /></Select.Icon>
         </Select.Trigger>
-        <SelectList options={options} className="w-(--radix-select-trigger-width)" />
+        <Select.Portal>
+          <Select.Content position="popper" sideOffset={4} className="z-20 max-h-(--radix-select-content-available-height) w-(--radix-select-trigger-width) overflow-hidden rounded-lg border border-lavender bg-surface p-1 text-ink">
+            <Select.Viewport>
+              {options.map((o) => (
+                <Select.Item key={o.value} value={o.value} lang={o.lang} className="flex min-h-11 cursor-pointer items-center justify-between gap-2.5 rounded-md px-3 outline-none data-[highlighted]:bg-haze data-[state=checked]:font-semibold">
+                  <Select.ItemText>{o.label}</Select.ItemText>
+                  <Select.ItemIndicator className="text-accent"><CheckIcon size={18} /></Select.ItemIndicator>
+                </Select.Item>
+              ))}
+            </Select.Viewport>
+          </Select.Content>
+        </Select.Portal>
       </Select.Root>
     </div>
-  );
-}
-
-export type LanguageMenuProps = {
-  value: Language;
-  onValueChange: (language: Language) => void;
-  /** "dark" is for a dark page, such as Study. */
-  look?: "light" | "dark";
-};
-
-const languageOptions = languages.map((language) => ({ value: language, label: languageNames[language], lang: language }));
-
-/** A globe and the language, or only "DE" on a phone. */
-export function LanguageMenu({ value, onValueChange, look = "light" }: LanguageMenuProps) {
-  const t = useTexts();
-  return (
-    <Select.Root value={value} onValueChange={onValueChange}>
-      <Select.Trigger aria-label={t.language} className={`flex h-11 cursor-pointer items-center gap-2 rounded-full border pr-4 pl-3.5 text-small font-semibold ${look === "dark" ? "border-outline-on-deep bg-deep-raised text-on-deep" : "border-field-line bg-surface text-ink"} ${focusRing}`}>
-        <GlobeIcon size={18} width={2} className={look === "dark" ? undefined : "text-link"} />
-        <span lang={value} className="max-wide:hidden">{languageNames[value]}</span>
-        <span className="uppercase wide:hidden">{value.slice(0, 2)}</span>
-      </Select.Trigger>
-      <SelectList options={languageOptions} align="end" className="min-w-40" />
-    </Select.Root>
   );
 }
 

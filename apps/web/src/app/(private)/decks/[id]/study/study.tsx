@@ -7,7 +7,6 @@ import { Bloom, Button, Flashcard, LuckyFlower, Notice, RatingButtons, SessionRe
 import { hasLuckyRun } from "../../../../../lucky-flower";
 import { nextReview } from "../../../../../schedule";
 import { useTexts } from "../../../../../texts/use-texts";
-import { LanguageChoice } from "../../../../language-choice";
 import { getProgress, saveRating } from "../../../actions";
 
 type StudyProps = {
@@ -36,7 +35,7 @@ export function Study({ deck, timeZone }: StudyProps) {
     // Cards can be left, such as ones added in another tab.
     if (!seen && progress.decks.some((d) => d.id === deck.id && !d.ready)) {
       const [title, text] = bloomMessage(progress.today, t);
-      return <main><Bloom deck={deck.name} title={title} onResults={() => setSeen(true)}>{text}</Bloom><LanguageChoice /></main>;
+      return <main><Bloom deck={deck.name} title={title} onResults={() => setSeen(true)}>{text}</Bloom></main>;
     }
     return <Results cards={cards.map((c) => c.stage)} progress={progress} lucky={lucky} />;
   }
@@ -76,7 +75,6 @@ export function Study({ deck, timeZone }: StudyProps) {
   return (
     <main className="flex min-h-dvh flex-col gap-4 bg-deep px-4 pt-3 pb-4 wide:gap-6 wide:px-10 wide:py-6">
       <StudyHeader deck={deck.name} xp={finished * 5} leaveHref={deckHref} />
-      <LanguageChoice look="dark" />
       <SessionTrack cards={cards.map((c) => c.stage)} finished={finished} />
       <Flashcard front={card.front} back={card.back} example={card.example ?? undefined} stage={card.stage} cardsLeft={cards.length - finished} revealed={shownOn !== undefined} />
       {(failed || skipped) && (
@@ -127,7 +125,6 @@ function Results({ cards, progress, lucky }: { cards: Stage[]; progress: Progres
   const { level, xp, needed, done, goal, streak } = progress;
   return (
     <main data-ground="dark" className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-action px-5 py-8 text-on-deep wide:flex-row wide:gap-18 wide:px-14 wide:py-12">
-      <LanguageChoice />
       {lucky && <LuckyFlower look="found" className="size-45 wide:size-[min(460px,36vw)]" />}
       <div className={`flex w-full min-w-0 flex-col gap-7 ${lucky ? "max-w-[560px]" : "max-w-[600px]"}`}>
         <div id="results" className="flex flex-col gap-7">

@@ -203,7 +203,7 @@ XP needed to leave a level = 125 + 75 × (level − 1)
 
 ## Your account
 
-- **Profile:** "Hi, name" on Home opens it. It shows your name and email, your level, your days in a row, the lucky flowers you found, and how many words in all your decks are Good or Easy. You can change your name, with up to 40 characters, and your daily goal there.
+- **Profile:** "Hi, name" on Home opens it. It shows your name and email, your level, your days in a row, the lucky flowers you found, and how many words in all your decks are Good or Easy. You can change your name, with up to 40 characters, your daily goal and the language there.
 - **Confirming your email:** after you sign up, Lilac emails you a link. You can study straight away. A reminder stays at the top of the pages until you confirm, and it can send the link again.
 - **Google:** you can sign up and log in with Google instead of a password. If your email already has an account, Google is added to it, but only after that email is confirmed. Until then, Lilac asks you to log in or reset your password first. Lilac keeps you logged in, as with "Keep me logged in".
 - **A forgotten password:** Log in can email you a link to set a new one. The message is the same whether or not the email has an account.
@@ -215,9 +215,9 @@ XP needed to leave a level = 125 + 75 × (level − 1)
 
 Lilac speaks English, German and Brazilian Portuguese.
 
-- **Choosing one:** the globe in the top-right corner of nearly every page has the list. You can also use it in the middle of a study session. Lilac saves the choice in your account and on the device, so it stays after you log out.
+- **Choosing one:** Profile has a list of languages. Lilac saves the choice in your account and on the device, so it stays after you log out.
 - **Which one you see:** the one in your account comes first, on every device. Without a login, it's the last one used on this device. If nobody chose one yet, Lilac follows the browser's list of languages, or takes English if it has none of them.
-- **An account without a language** gets the one chosen on the device where you log in.
+- **An account without a language** gets the one last used on the device where you log in, if someone chose one there.
 - **Regions don't count:** a browser in Portuguese from Portugal gets Brazilian Portuguese.
 - **Emails** are in the language of your account. If it has none, they follow the device that asked for the email.
 - **Numbers and the names of days** follow the language, as in "5,000" and "5.000".

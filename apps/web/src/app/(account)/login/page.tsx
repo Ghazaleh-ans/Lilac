@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { auth } from "../../../auth";
 import { AccountPage, FormError, LoginArt } from "../../../components";
 import { getTexts } from "../../../current-language";
-import { LanguageChoice } from "../../language-choice";
 import { GoogleLogin } from "../google-login";
 import { LoginForm } from "./login-form";
 
@@ -19,7 +18,6 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       question={t.account.newHere}
       link={t.account.createAnAccount}
       href="/signup"
-      corner={<LanguageChoice />}
     >
       {error && (
         <FormError>

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { texts } from ".";
 import type { Language } from "./languages";
 
@@ -15,11 +15,3 @@ export function LanguageProvider({ language, children }: { language: Language; c
 export const useTexts = () => texts[useContext(Current)];
 
 export const useLanguage = () => useContext(Current);
-
-/** useState for messages that are already written, such as an error. They go away when the language changes, so none stays in the old one. */
-export function useMessages<T>(none: T) {
-  const language = useLanguage();
-  const [said, setSaid] = useState({ language, messages: none });
-  const say = useCallback((messages: T) => setSaid({ language, messages }), [language]);
-  return [said.language === language ? said.messages : none, say] as const;
-}

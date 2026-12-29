@@ -126,7 +126,7 @@ export type StudyHeaderProps = {
 export function StudyHeader({ deck, xp, leaveHref }: StudyHeaderProps) {
   const t = useTexts();
   return (
-    <header data-ground="dark" className="flex items-center gap-4 pr-24 text-on-deep wide:pr-38">
+    <header data-ground="dark" className="flex items-center gap-4 text-on-deep">
       <Link href={leaveHref} aria-label={t.study.leave} className={`-ml-2.5 grid size-11 shrink-0 place-items-center rounded-full ${focusRing}`}><CloseIcon size={24} /></Link>
       <h1 className="min-w-0 flex-1 font-display text-title-card wrap-anywhere">{deck}</h1>
       <span className="flex shrink-0 items-center gap-2 font-bold"><BoltIcon />{t.progress.xp(xp)}</span>

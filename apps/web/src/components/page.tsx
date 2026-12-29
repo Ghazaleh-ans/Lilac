@@ -25,7 +25,7 @@ export type AppHeaderProps = {
 export function AppHeader({ name, level, xp, needed, profileHref, children }: AppHeaderProps) {
   const t = useTexts();
   return (
-    <header className="flex flex-wrap items-center gap-x-3.5 text-ink wide:gap-x-6 wide:pr-32">
+    <header className="flex flex-wrap items-center gap-x-3.5 text-ink wide:gap-x-6">
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <PlainFlower />
         <span className="font-display text-logo">Lilac</span>
@@ -44,9 +44,11 @@ export type ProfileCardProps = {
   email: string;
   /** Saves the name. */
   onSave: (name: string) => Promise<void>;
+  /** Below "Edit name", such as the languages. */
+  children?: ReactNode;
 };
 
-export function ProfileCard({ name, email, onSave }: ProfileCardProps) {
+export function ProfileCard({ name, email, onSave, children }: ProfileCardProps) {
   const t = useTexts();
   const [draft, setDraft] = useState<string | null>(null);
   const [note, setNote] = useState<"noName" | "longName" | "nameSaved" | "notWorked">();
@@ -81,6 +83,7 @@ export function ProfileCard({ name, email, onSave }: ProfileCardProps) {
             <p className="wrap-anywhere text-on-deep-muted">{email}</p>
           </div>
           <Button kind="outline-on-dark" autoFocus={edited} onClick={() => { setDraft(name); setNote(undefined); setEdited(true); }}>{t.profile.editName}</Button>
+          {children}
         </>
       ) : (
         <form onSubmit={save} onKeyDown={(e) => e.key === "Escape" && !e.nativeEvent.isComposing && !saving && stop()} className="flex w-full max-w-80 flex-col gap-3.5 text-left">

@@ -5,8 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { SavedCard } from "../../../../../cards";
 import { Button, ConfirmDialog, DailyWordsStepper, FormError, TextField, dailyWordsError, deckNameError } from "../../../../../components";
-import { useMessages, useTexts } from "../../../../../texts/use-texts";
-import { LanguageChoice } from "../../../../language-choice";
+import { useTexts } from "../../../../../texts/use-texts";
 import { removeDeck, saveDeck } from "../../../actions";
 import { DeckCards } from "./deck-cards";
 
@@ -16,7 +15,7 @@ export function EditDeck({ id, name, wordsADay, cards }: Deck) {
   const t = useTexts();
   const router = useRouter();
   const [draft, setDraft] = useState({ name, wordsADay });
-  const [errors, setErrors] = useMessages<{ name?: string; words?: string; save?: string; delete?: string }>({});
+  const [errors, setErrors] = useState<{ name?: string; words?: string; save?: string; delete?: string }>({});
   const [saving, setSaving] = useState(false);
   const [asking, setAsking] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -52,8 +51,7 @@ export function EditDeck({ id, name, wordsADay, cards }: Deck) {
 
   if (deleted) return <DeckDeleted name={name} cards={cards.length} />;
   return (
-    <main className="mx-auto max-w-app px-4 pt-14 pb-8 wide:px-10 wide:pt-19 wide:pb-12">
-      <LanguageChoice />
+    <main className="mx-auto max-w-app px-4 pt-2 pb-8 wide:px-10 wide:pt-5 wide:pb-12">
       <div className="mb-1 flex items-center justify-between gap-4 py-3 wide:mb-3">
         <h1 className="font-display text-title-page max-wide:text-[min(40px,11vw)] wide:text-[48px]">{t.deck.edit}</h1>
         <Button type="submit" form="edit-deck" size="md" loading={saving}>{t.done}</Button>
