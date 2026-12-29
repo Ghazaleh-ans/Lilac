@@ -185,8 +185,10 @@ XP needed to leave a level = 125 + 75 × (level − 1)
 ### Importing a CSV
 
 - One card per line: front, back, example. You can match the columns yourself.
-- Commas, semicolons and tabs all work as separators. Accepted files are .csv, .tsv and .txt.
-- A line is skipped if its front or back is empty, or if the front is already in the deck or earlier in the file. The other lines are still imported.
+- Commas, semicolons and tabs all work as separators. Accepted files are .csv, .tsv and .txt, with up to 5,000 lines and 2 MB. Older Excel files keep their ä, ö and ü.
+- A first line with column names, such as "front, back, example" or "Wort, Übersetzung", isn't a card. Lilac uses it to match the columns.
+- You see every line and its result before anything is saved. A line is skipped if its front or back is empty, if its front has more than 500 characters, or if the front is already in the deck or earlier in the file. The other lines are still imported, in the order of the file.
+- Importing the same file twice doesn't add its cards twice. With "New deck" in the deck list, the cards go into a new Purple deck.
 - Imported cards start as Hard, like any new card.
 
 ## Your account

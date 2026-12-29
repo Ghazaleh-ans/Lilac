@@ -14,7 +14,7 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
         <DeckPanel name={deck.name} color={deck.color} counts={deck.counts} seed={deckSeed(deck.id)} editHref={`/decks/${deck.id}/edit`} addHref={deck.cards ? addHref : undefined}>
           {deck.cards ? `${cardCount(deck.cards)}, ${deck.wordsADay} words a day` : "No cards yet"}
         </DeckPanel>
-        {!deck.cards && <div className="flex-1"><EmptyDeck addHref={addHref} /></div>}
+        {!deck.cards && <div className="flex-1"><EmptyDeck addHref={addHref} importHref={`${addHref}?tab=csv`} /></div>}
       </div>
     </main>
   );
