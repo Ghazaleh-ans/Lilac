@@ -53,7 +53,7 @@ export function Study({ deck, timeZone }: StudyProps) {
     try {
       const completesRun = (last: Stage) => hasLuckyRun([...cards.slice(0, finished).map((c) => c.stage), last]);
       const counted = await saveRating(card.id, card.lastReviewedOn, rating, !lucky && completesRun(rating));
-      // shortcut: a refusal after a failed try means that try was saved and only its answer got lost. It's wrong if another tab rated the card, but only on this page, because the server counts each rating once. Give each try an id if this page's XP has to be exact.
+      // shortcut: a refusal after a failed try means that try was saved and only its answer got lost. It's wrong if another tab rated the card, but only on this page, because the server counts each rating once. A lost answer of a run over midnight can also show a lucky flower that the server refused. Give each try an id if this page has to be exact.
       const saved = counted ? rating : failed;
       const rated = saved ? finished + 1 : finished;
       const nextCards = saved ? cards.map((c) => (c === card ? { ...c, stage: saved } : c)) : cards.filter((c) => c !== card);

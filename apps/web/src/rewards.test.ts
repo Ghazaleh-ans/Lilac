@@ -162,7 +162,7 @@ test("a lucky flower needs 8 rated cards today, and asking again doesn't add ano
   assert.deepEqual(await ask(all[8], 9), { lucky: false });
   assert.deepEqual(await flowers(), [1]);
   await rate(all.slice(9, 15), noon(9));
-  assert.deepEqual(await ask(all[15], 9), { lucky: true }); // The 16th card, so another session can earn one too.
+  assert.deepEqual(await ask(all[15], 9), { lucky: true }); // The 16th card of the day. That a session asks only once is up to the study page.
   assert.deepEqual(await ask(all[16], 10), { lucky: false }); // Yesterday's cards don't count.
   assert.deepEqual(await flowers(), [2, 0]);
   assert.deepEqual((await home(noon(10))).week.filter((d) => d.lucky).map((d) => d.day), ["Tuesday"]);
