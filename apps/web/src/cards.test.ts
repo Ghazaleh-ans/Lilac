@@ -5,9 +5,9 @@ import { fileURLToPath } from "node:url";
 import { asc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
-import { addCard, deleteCard } from "./cards.ts";
+import { addCard, deleteCard, getStudyCards, rateCard } from "./cards.ts";
 import { cards, user } from "./db/schema.ts";
-import { addDeck, listDecks } from "./decks.ts";
+import { addDeck, listDecks, updateDeck } from "./decks.ts";
 
 const db = drizzle();
 await migrate(db, { migrationsFolder: fileURLToPath(new URL("../drizzle", import.meta.url)) });
@@ -69,4 +69,79 @@ test("a new deck is Purple, and isn't made when its first card fails", async () 
   const card = await add({ name: " French " }, "la porte", "the door", "", "max");
   assert.ok("deckId" in card);
   assert.deepEqual(await listDecks("max", db), [{ id: card.deckId, name: "French", color: "purple", counts: [1, 0, 0, 0], ready: 1 }]);
+});
+
+const noon = new Date("2027-03-10T12:00Z");
+const good = { back: "x", stage: "good" as const, intervalDays: 10 };
+const study = async (deck: { id: string }, now = noon) => (await getStudyCards("lena", deck.id, db, now))?.cards ?? [];
+const schedule = async (id: string) =>
+  (await db.select({ stage: cards.stage, intervalDays: cards.intervalDays, lastReviewedOn: cards.lastReviewedOn, dueOn: cards.dueOn }).from(cards).where(eq(cards.id, id)))[0];
+
+test("a session has today's cards, Hard first, and each stage in the order they were added", async () => {
+  const deck = await newDeck();
+  assert.deepEqual(await study(deck), []);
+  const due = { deckId: deck.id, back: "x", intervalDays: 2, lastReviewedOn: "2027-03-08" };
+  await db.insert(cards).values([
+    { ...due, front: "easy", stage: "easy" },
+    { deckId: deck.id, front: "new 1", back: "x" },
+    { ...due, front: "good 1", stage: "good" },
+    { ...due, front: "good 2", stage: "good" },
+    { ...due, front: "tricky", stage: "tricky" },
+    { ...due, front: "hard", stage: "hard" },
+    { ...due, front: "not due", stage: "hard", lastReviewedOn: "2027-03-10" },
+    { deckId: deck.id, front: "new 2", back: "x" },
+    { deckId: deck.id, front: "new 3", back: "x" },
+  ]);
+  await updateDeck("lena", deck.id, { name: "German", wordsADay: 8 }, db); // One is practiced and five are due, so two new ones fit.
+  assert.deepEqual((await study(deck)).map((c) => c.front), ["new 1", "hard", "new 2", "tricky", "good 1", "good 2", "easy"]);
+  assert.equal(await getStudyCards("max", deck.id, db, noon), undefined);
+});
+
+test("a rating sets the stage and the next review, and a late one counts the extra days", async () => {
+  const deck = await newDeck();
+  await db.insert(cards).values({ ...good, deckId: deck.id, front: "spät", lastReviewedOn: "2027-02-23" }); // Five days late.
+  await add(deck, "neu");
+  const [unseen, late] = await study(deck);
+  assert.equal(await rateCard("lena", unseen, "hard", db, noon), true);
+  assert.deepEqual(await schedule(unseen.id), { stage: "hard", intervalDays: 1, lastReviewedOn: "2027-03-10", dueOn: "2027-03-11" });
+  assert.equal(await rateCard("lena", late, "good", db, noon), true);
+  assert.deepEqual(await schedule(late.id), { stage: "good", intervalDays: 30, lastReviewedOn: "2027-03-10", dueOn: "2027-04-09" });
+  assert.deepEqual(await study(deck), []);
+});
+
+test("rating a card twice counts once, also from a page that was open since the day before", async () => {
+  const deck = await newDeck();
+  await add(deck, "neu");
+  const [card] = await study(deck);
+  assert.deepEqual((await Promise.all([rateCard("lena", card, "hard", db, noon), rateCard("lena", card, "easy", db, noon)])).sort(), [false, true]);
+  const once = await schedule(card.id);
+  assert.equal(await rateCard("lena", card, "good", db, noon), false);
+  assert.equal(await rateCard("lena", card, "good", db, new Date("2027-03-20T12:00Z")), false); // Due again, but this page shows it as new.
+  assert.deepEqual(await schedule(card.id), once);
+});
+
+test("a rating is refused for another person's card, a card that isn't due, and an unknown rating", async () => {
+  const deck = await newDeck();
+  await db.insert(cards).values({ ...good, deckId: deck.id, front: "gut", lastReviewedOn: "2027-03-01" }); // Due on March 11.
+  const [{ id }] = await db.select({ id: cards.id }).from(cards).where(eq(cards.deckId, deck.id));
+  const card = { id, lastReviewedOn: "2027-03-01" };
+  const before = await schedule(id);
+  assert.equal(await rateCard("lena", card, "easy", db, noon), false);
+  const tomorrow = new Date("2027-03-11T12:00Z");
+  assert.equal(await rateCard("max", card, "easy", db, tomorrow), false);
+  await assert.rejects(rateCard("lena", card, "great" as "good", db, tomorrow));
+  assert.deepEqual(await schedule(id), before);
+  assert.equal(await rateCard("lena", card, "easy", db, tomorrow), true);
+});
+
+test("a rating after midnight counts for the new day in the person's time zone", async () => {
+  const deck = await newDeck();
+  for (const front of ["vorher", "nachher"]) await add(deck, front);
+  await db.update(user).set({ timeZone: "America/New_York" }).where(eq(user.id, "lena"));
+  const midnight = Date.parse("2027-03-11T05:00Z");
+  const [before, after] = await study(deck, new Date(midnight - 1));
+  await rateCard("lena", before, "good", db, new Date(midnight - 1));
+  await rateCard("lena", after, "good", db, new Date(midnight));
+  assert.equal((await schedule(before.id)).lastReviewedOn, "2027-03-10");
+  assert.equal((await schedule(after.id)).lastReviewedOn, "2027-03-11");
 });

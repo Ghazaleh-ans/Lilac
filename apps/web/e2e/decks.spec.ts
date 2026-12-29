@@ -1,17 +1,7 @@
-import { randomInt, randomUUID } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
-import pg from "pg";
-import { env } from "../playwright.config";
+import { expect, test } from "@playwright/test";
+import { openHome } from "./open-home";
 
 test.use({ timezoneId: "UTC" }); // The zone a new account starts with, so the days in the tests are the same everywhere.
-
-// Signs up without the form, which account.spec.ts tests. Each person has their own address, because of the login limit.
-async function openHome(page: Page) {
-  await page.context().setExtraHTTPHeaders({ "x-forwarded-for": `10.${randomInt(256)}.${randomInt(256)}.${randomInt(256)}` });
-  const data = { name: "Lena", email: `${randomUUID()}@example.com`, password: "lilac-petal" };
-  expect((await page.request.post("/api/auth/sign-up/email", { data })).status()).toBe(200);
-  await page.goto("/");
-}
 
 test("create a deck and open it, and nobody else can", async ({ page, browser }) => {
   await openHome(page);
@@ -168,17 +158,13 @@ test("a deck shows today's cards, its stages and the next reviews", async ({ pag
   await expect(today).toContainText("0 of 1");
   await expect(chart(1, 0)).toBeVisible();
 
-  // Nobody can study in the app yet, so the test saves the review itself.
-  const database = new pg.Client({ connectionString: env.DATABASE_URL });
-  await database.connect();
-  await database.query(
-    "update cards set stage = 'good', interval_days = 2, last_reviewed_on = timezone('UTC', now())::date where front = 'die Tür' and deck_id = $1",
-    [address.split("/").at(-1)],
-  );
-  await database.end();
-  await page.reload();
+  await page.getByRole("link", { name: "Study 1 card" }).click();
+  await page.getByRole("button", { name: "Show answer" }).click();
+  await page.getByRole("button", { name: "Good 2 days" }).click();
+  await page.getByRole("link", { name: "Back to deck" }).click();
   await expect(page.getByText("1 of 2 words are Good or Easy")).toBeVisible();
   await expect(today).toContainText("1 of 1words practiced todayFinished for today");
+  await expect(page.getByRole("link", { name: /^Study/ })).toHaveCount(0);
   await expect(chart(0, 1)).toBeVisible();
   await page.getByRole("link", { name: "All decks" }).click();
   await expect(page.getByRole("link", { name: "German 2 cards, 0 ready" })).toBeVisible();

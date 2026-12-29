@@ -26,7 +26,8 @@ A new day starts at midnight (00:00) in the user's own time zone.
 
 ## A study session
 
-- **Order:** Hard cards come first, then Tricky, Good and Easy.
+- **One deck:** a session is for one deck and has its cards that are ready when it starts. Leaving it ends the session. Rated cards stay rated, and coming back starts a new session with the rest.
+- **Order:** Hard cards come first, then Tricky, Good and Easy. Cards of the same stage come in the order they were added.
 - **Once per session:** each card appears once. Nothing repeats in the same session, not even a Hard card.
 - **Words a day:** each deck has its own number, from 1 to 200, set in Edit deck. A deck you create starts at 25.
 - **Reviews never wait:** every card that is due comes that day. If more are due than the deck's words a day, the number goes up for that day only.

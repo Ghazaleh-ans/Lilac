@@ -1,8 +1,8 @@
 "use server";
 
 import { refresh } from "next/cache";
-import type { DeckColor } from "../../components";
-import { addCard, deleteCard, type NewCard } from "../../cards";
+import type { DeckColor, Stage } from "../../components";
+import { addCard, deleteCard, rateCard, type NewCard } from "../../cards";
 import { requireUser } from "../../current-user";
 import { addDeck, deleteDeck, updateDeck } from "../../decks";
 
@@ -25,6 +25,14 @@ export async function removeCard(cardId: string) {
   const { id } = await requireUser();
   await deleteCard(id, cardId);
   refresh();
+}
+
+/** Says if the rating counts. It doesn't when the card was rated since lastReviewedOn, or is gone. */
+export async function saveRating(cardId: string, lastReviewedOn: string | null, rating: Stage) {
+  const { id } = await requireUser();
+  const counts = await rateCard(id, { id: cardId, lastReviewedOn }, rating);
+  refresh(); // So going back shows the new numbers on the deck's page.
+  return counts;
 }
 
 export async function saveDeck(deckId: string, name: string, wordsADay: number) {
