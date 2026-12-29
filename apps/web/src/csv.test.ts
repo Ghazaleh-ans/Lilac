@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkCards, decode, parseCsv } from "./csv.ts";
 
-const lines = (text: string) => parseCsv(text).lines;
+function lines(text: string) {
+  const file = parseCsv(text);
+  assert.ok(file.lines);
+  return file.lines;
+}
 
 test("commas, semicolons and tabs separate the columns", () => {
   for (const separator of [",", ";", "\t"]) {
@@ -19,6 +23,19 @@ test("text in quotes keeps its separators, quotes and line breaks", () => {
   assert.deepEqual(lines('ja, "yes, sure"\n"das ""Tor""","the\r\ngate",""\n5" lang,long'), [["ja", "yes, sure"], ['das "Tor"', "the\ngate", ""], ['5" lang', "long"]]);
 });
 
+test("quotes and line breaks decide between two separators", () => {
+  assert.deepEqual(lines('front,back\nja,"yes; sure\nindeed; absolutely"'), [["ja", "yes; sure\nindeed; absolutely"]]);
+});
+
+test("a file that can't be right is refused", () => {
+  const error = (text: string) => parseCsv(text).error;
+  assert.match(error('wort,"word,ex\nhund,dog,dog ex\nkatze,cat,cat ex') || "", /^A text in quotes doesn't end/);
+  for (const empty of ["", " \n", "front,back\n"]) assert.equal(error(empty), "This file has no cards.");
+  assert.equal(lines(`front,back\n${"\na,b\n".repeat(5000)}`).length, 5000);
+  for (const names of ["", "front,back\n"]) assert.match(error(names + "a,b\n".repeat(5001)) || "", /^This file has more than 5,000 lines/);
+  assert.match(error(`a${",".repeat(50)}`) || "", /^This file has more than 50 columns/);
+});
+
 test("a first line with column names isn't a card, and says which column is which", () => {
   assert.deepEqual(parseCsv("Example,Back,Front\nJa!,yes,ja"), { lines: [["Ja!", "yes", "ja"]], columns: ["Example", "Back", "Front"], sides: [2, 1, 0] });
   assert.deepEqual(parseCsv("Wort;Übersetzung;\nja;yes;Ja!"), { lines: [["ja", "yes", "Ja!"]], columns: ["Wort", "Übersetzung", "Column 3"], sides: [0, 1, -1] });
@@ -27,7 +44,6 @@ test("a first line with column names isn't a card, and says which column is whic
 
 test("empty lines are left out", () => {
   assert.deepEqual(lines("\n\nja,yes\n \n,,\nnein,no\n\n"), [["ja", "yes"], ["nein", "no"]]);
-  assert.deepEqual(parseCsv(" \n"), { lines: [], columns: [], sides: [-1, -1, -1] });
 });
 
 test("old Excel files, UTF-16 and UTF-8 all keep ä, ö and ü", () => {

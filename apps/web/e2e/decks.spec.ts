@@ -449,6 +449,29 @@ test("a second import after a lost answer adds nothing twice", async ({ page }) 
   await expect(page.getByText("7 cards, 25 words a day")).toBeVisible();
 });
 
+test("a new deck whose answer got lost isn't made twice, also from the other tab", async ({ page }) => {
+  await openImport(page, "German");
+  await page.getByRole("button", { name: "Try it with an example file" }).click();
+  await page.getByRole("combobox", { name: "Deck" }).click();
+  await page.getByRole("option", { name: "New deck" }).click();
+  await page.getByLabel("Name of the new deck").fill("French");
+  await page.route("**/add?tab=csv", async (route) => {
+    await route.fetch();
+    await route.abort();
+  }, { times: 1 });
+  await page.getByRole("button", { name: "Import 7 cards" }).click();
+  const warning = page.getByText("We can't tell if your deck was created.");
+  await expect(warning).toBeVisible();
+  await page.getByRole("tab", { name: "One by one" }).click();
+  await page.getByLabel("Front", { exact: true }).fill("la porte");
+  await page.getByLabel("Back", { exact: true }).fill("the door");
+  await expect(warning).toBeHidden();
+  await page.keyboard.press("Enter");
+  await expect(warning).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: /^French/ })).toHaveCount(1);
+});
+
 test("5,000 long lines can be imported, and other files are refused", async ({ page }) => {
   await openImport(page, "German");
   const choose = page.getByLabel("Choose a CSV file");
@@ -459,7 +482,7 @@ test("5,000 long lines can be imported, and other files are refused", async ({ p
     [csv("words.xlsx", "x"), "Choose a .csv, .tsv or .txt file."],
     [csv("words.csv", "PK\0\0"), "We can't read this file."],
     [csv("words.csv", "front,back\n"), "This file has no cards."],
-    [csv("words.csv", "a,b\n".repeat(5001)), "This file has 5,001 lines."],
+    [csv("words.csv", "a,b\n".repeat(5001)), "This file has more than 5,000 lines."],
     [csv("words.csv", list + list), "This file is too large."],
   ] as const) {
     await choose.setInputFiles(file);

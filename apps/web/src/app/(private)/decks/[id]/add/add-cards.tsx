@@ -23,6 +23,7 @@ export function AddCards({ openedFrom, openedTab, decks }: AddCardsProps) {
   const [errors, setErrors] = useState<{ deckName?: string; front?: string; form?: string }>({});
   const [note, setNote] = useState("");
   const [adding, setAdding] = useState(false);
+  const [unsure, setUnsure] = useState(false); // A new deck was sent, but its answer got lost.
   const [added, setAdded] = useState<AddedCardsProps["cards"]>([]);
   const [undoing, setUndoing] = useState<string>();
   const front = useRef<HTMLInputElement>(null);
@@ -41,8 +42,14 @@ export function AddCards({ openedFrom, openedTab, decks }: AddCardsProps) {
     onChange: (e: ChangeEvent<HTMLInputElement>) => { setCard({ ...card, [key]: e.target.value }); say({}); },
   });
 
+  const sayUnsure = () => say({ errors: { form: "We can't tell if your deck was created. Reload the page to check before you try again." } });
+
   /** Saves to the picked deck, or to a new one. Gives back undefined when that didn't work, and says why. */
   async function save<Saved extends { deckId: string }>(send: (to: { id: string } | { name: string }) => Promise<Saved | { errors: typeof errors }>, what: string): Promise<Saved | undefined> {
+    if (isNew && unsure) {
+      sayUnsure();
+      return;
+    }
     const wrong = isNew && deckNameError(deckName);
     if (wrong) {
       say({ errors: { deckName: wrong } });
@@ -64,9 +71,10 @@ export function AddCards({ openedFrom, openedTab, decks }: AddCardsProps) {
       return result;
     } catch {
       // The cards can be saved even when the answer gets lost. A second try finds them, but it would make a second new deck.
-      say({ errors: { form: isNew
-        ? "We can't tell if your deck was created. Reload the page to check before you try again."
-        : `We can't tell if your ${what} added. Check your connection and try again.` } });
+      if (isNew) {
+        setUnsure(true);
+        sayUnsure();
+      } else say({ errors: { form: `We can't tell if your ${what} added. Check your connection and try again.` } });
     } finally {
       setAdding(false);
     }

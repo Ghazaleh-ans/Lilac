@@ -28,19 +28,21 @@ type ImportCardsProps = {
 };
 
 export function ImportCards({ deck, changed, saving, onImport }: ImportCardsProps) {
-  const [file, setFile] = useState<ReturnType<typeof parseCsv> & { name: string }>();
+  const [file, setFile] = useState<Extract<ReturnType<typeof parseCsv>, { lines: unknown }> & { name: string }>();
   const [sides, setSides] = useState<number[]>([]);
-  const [fronts, setFronts] = useState<{ deck: string; list: string[] }>();
+  const [fronts, setFronts] = useState<{ file: unknown; deck: string; changed: unknown; list: string[] }>();
   const [done, setDone] = useState<{ deck: string; cards: NewCard[]; rows: ReturnType<typeof checkCards>; saved: number }>();
   const [error, setError] = useState("");
   const [closed, setClosed] = useState(false);
   const another = useRef<HTMLButtonElement>(null);
+  const latest = useRef<File>(null);
 
   const cards = useMemo(() => file?.lines.map((line) => {
     const [front, back, example] = sides.map((column) => line[column] ?? "");
     return { front, back, example };
   }) ?? [], [file, sides]);
-  const known = deck === "new" ? [] : fronts?.deck === deck ? fronts.list : undefined;
+  // An older check doesn't count, because it can have a card that is gone now.
+  const known = deck === "new" ? [] : fronts?.file === file && fronts?.deck === deck && fronts.changed === changed ? fronts.list : undefined;
   // Until another deck or column is picked, the table stays as it was imported.
   const imported = done?.deck === deck && done.cards === cards ? done : undefined;
   const rows = imported?.rows ?? (known && checkCards(cards, known));
@@ -49,22 +51,22 @@ export function ImportCards({ deck, changed, saving, onImport }: ImportCardsProp
     if (!file || deck === "new") return;
     let old = false;
     getFronts(deck).then(
-      (list) => { if (!old) { setFronts({ deck, list }); setError(""); } },
+      (list) => { if (!old) { setFronts({ file, deck, changed, list }); setError(""); } },
       () => { if (!old) setError("We can't check your deck. Check your connection and choose the file again."); },
     );
     return () => { old = true; };
   }, [file, deck, changed]);
 
   async function open(chosen: File) {
+    latest.current = chosen;
     setError("");
     if (!/\.(csv|tsv|txt)$/i.test(chosen.name)) return setError("Choose a .csv, .tsv or .txt file.");
     if (chosen.size > maxFileSize) return setError(`This file is too large. Use at most ${maxLines.toLocaleString("en")} lines and 2 MB.`);
     const text = await chosen.arrayBuffer().then(decode, () => "\0");
+    if (latest.current !== chosen) return; // Another file was chosen in the meantime.
     if (text.includes("\0")) return setError("We can't read this file. Save it as a CSV file and try again."); // Not a text file.
     const parsed = parseCsv(text);
-    const { length } = parsed.lines;
-    if (!length) return setError("This file has no cards.");
-    if (length > maxLines) return setError(`This file has ${length.toLocaleString("en")} lines. Split it into files with at most ${maxLines.toLocaleString("en")}.`);
+    if (parsed.error !== undefined) return setError(parsed.error);
     setFile({ ...parsed, name: chosen.name });
     setSides(parsed.sides);
   }

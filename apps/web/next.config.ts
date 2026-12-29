@@ -5,7 +5,7 @@ export default {
   output: "standalone",
   // The rules for coding agents are in the root AGENTS.md; without these, next dev writes another one here.
   agentRules: false,
-  // Three times maxFileSize in csv.ts, and some room for the rest of the request.
-  experimental: { agentUpgrade: false, serverActions: { bodySizeLimit: "7mb" } },
+  // Six times maxFileSize in csv.ts: one column can fill all three sides, and an "ü" from an old Excel file takes two bytes here.
+  experimental: { agentUpgrade: false, serverActions: { bodySizeLimit: "12mb" } },
   turbopack: { rules: { "*.css": { loaders: ["@tailwindcss/turbopack"] } } },
 } satisfies NextConfig;

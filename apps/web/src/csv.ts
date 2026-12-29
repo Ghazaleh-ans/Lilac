@@ -2,7 +2,7 @@ import type { NewCard } from "./cards.ts";
 
 /** The most lines in one import. */
 export const maxLines = 5000;
-/** In bytes. The app takes three times as much in one request, as one column can fill all three sides (next.config.ts). */
+/** In bytes. bodySizeLimit in next.config.ts depends on it. */
 export const maxFileSize = 2_000_000;
 
 /** Why a card can't be saved, or undefined when it's fine. */
@@ -29,8 +29,9 @@ function split(text: string, separator: string) {
   const lines: string[][] = [];
   let line: string[] = [], cell = "", quoted = false;
   const endCell = () => { line.push(cell.trim()); cell = ""; };
-  const endLine = () => { endCell(); lines.push(line); line = []; };
-  for (let i = 0; i < text.length; i++) {
+  const endLine = () => { endCell(); if (line.some(Boolean)) lines.push(line); line = []; };
+  // Stops when there are too many lines, even if the first one has column names.
+  for (let i = 0; i < text.length && lines.length < maxLines + 2; i++) {
     const c = text[i];
     if (quoted) {
       if (c !== '"') cell += c;
@@ -42,7 +43,9 @@ function split(text: string, separator: string) {
     else cell += c;
   }
   endLine();
-  return lines.filter((l) => l.some(Boolean));
+  // How much of the file this separator divides. A quote that never ends would take the rest of the file into one cell.
+  const divided = quoted ? 0 : lines.filter((l) => l.length > 1).length / (lines.length || 1);
+  return { lines, quoted, divided };
 }
 
 // For the front, the back and the example.
@@ -52,19 +55,23 @@ const columnNames = [
   /^(example|sentence|example sentence|beispiel|beispielsatz)$/i,
 ];
 
-/** The lines of a CSV file without empty ones, the names of its columns, and which columns are the front, back and example. -1 is none. */
+/** The lines of a CSV file without empty ones, the names of its columns, and which columns are the front, back and example. -1 is none. Or what's wrong with the file. */
 export function parseCsv(text: string) {
   const clean = text.replace(/\r\n?/g, "\n");
-  // The separator that divides the most lines. Commas are last, because they are also in sentences.
-  const [lines] = ["\t", ";", ","]
-    .map((separator) => split(clean, separator))
-    .sort((a, b) => b.filter((l) => l.length > 1).length - a.filter((l) => l.length > 1).length);
+  // Commas are last, because they are also in sentences.
+  const found = ["\t", ";", ","].map((separator) => split(clean, separator)).sort((a, b) => b.divided - a.divided);
+  const [{ lines, divided }] = found;
+  if (!divided && found.some((f) => f.quoted)) return { error: "A text in quotes doesn't end in this file. Add the missing quote and try again." };
   const named = columnNames.map((name) => (lines[0] ?? []).findIndex((cell) => name.test(cell)));
   // Both, so a card such as "Wort, word" isn't lost.
   const hasNames = named[0] >= 0 && named[1] >= 0;
   const width = lines.reduce((most, l) => Math.max(most, l.length), 0);
+  const cards = hasNames ? lines.slice(1) : lines;
+  if (!cards.length) return { error: "This file has no cards." };
+  if (cards.length > maxLines) return { error: `This file has more than ${maxLines.toLocaleString("en")} lines. Split it into smaller files.` };
+  if (width > 50) return { error: "This file has more than 50 columns. Keep only the ones for your cards." };
   return {
-    lines: hasNames ? lines.slice(1) : lines,
+    lines: cards,
     columns: Array.from({ length: width }, (_, i) => (hasNames && lines[0][i]) || `Column ${i + 1}`),
     sides: hasNames ? named : [0, 1, 2].map((i) => (i < width ? i : -1)),
   };
