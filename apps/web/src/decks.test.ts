@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { cards, studyDays, user } from "./db/schema.ts";
@@ -9,7 +10,7 @@ import { addDeck, deleteDeck, getDeck, listDecks, updateDeck } from "./decks.ts"
 
 const db = drizzle();
 await migrate(db, { migrationsFolder: fileURLToPath(new URL("../drizzle", import.meta.url)) });
-await db.insert(user).values(["lena", "max"].map((id) => ({ id, name: id, email: `${id}@example.com` })));
+await db.insert(user).values(["lena", "max", "ines"].map((id) => ({ id, name: id, email: `${id}@example.com` })));
 const german = await addDeck("lena", { name: " German ", color: "berry" }, db);
 
 test("a deck belongs to its user, and nobody else can read it", async () => {
@@ -33,9 +34,9 @@ test("the newest deck comes first, with its cards counted by stage", async () =>
     { ...reviewed, front: "leicht", stage: "easy" },
     { ...reviewed, front: "einfach", stage: "easy" },
   ]);
-  assert.deepEqual(await listDecks("lena", db), [
-    { id: french, name: "French", color: "plum", counts: [0, 0, 0, 0] },
-    { id: german, name: "German", color: "berry", counts: [1, 0, 1, 2] },
+  assert.deepEqual(await listDecks("lena", db, new Date("2027-01-31T12:00Z")), [
+    { id: french, name: "French", color: "plum", counts: [0, 0, 0, 0], ready: 0 },
+    { id: german, name: "German", color: "berry", counts: [1, 0, 1, 2], ready: 1 },
   ]);
   assert.deepEqual((await getDeck("lena", german, db))?.counts, [1, 0, 1, 2]);
   assert.deepEqual((await getDeck("lena", french, db))?.counts, [0, 0, 0, 0]);
@@ -82,4 +83,61 @@ test("deleting a deck deletes only its own cards, and the rewards stay", async (
   assert.equal(await getDeck("lena", german, db), undefined);
   assert.deepEqual((await db.select().from(cards)).map((card) => card.front), ["ciao"]);
   assert.deepEqual(await db.select().from(studyDays), rewards);
+});
+
+const noon = new Date("2027-03-10T12:00Z");
+/** Ines's deck for one test, with this many new cards and with cards last reviewed on a day, due some days later. */
+async function deckWith({ unseen = 0, reviewed = [] as [count: number, lastReviewedOn: string, intervalDays: number][] }) {
+  const id = await addDeck("ines", { name: "Italian", color: "plum" }, db);
+  const rows = [
+    ...Array.from({ length: unseen }, () => ({})),
+    ...reviewed.flatMap(([count, lastReviewedOn, intervalDays]) => Array.from({ length: count }, () => ({ stage: "good" as const, lastReviewedOn, intervalDays }))),
+  ];
+  if (rows.length) await db.insert(cards).values(rows.map((row, i) => ({ ...row, deckId: id, front: `${i}`, back: "x" })));
+  return id;
+}
+const today = async (id: string, now = noon) => {
+  const deck = await getDeck("ines", id, db, now);
+  assert.equal((await listDecks("ines", db, now)).find((d) => d.id === id)?.ready, deck?.ready); // Home says the same.
+  return deck && { practiced: deck.practiced, ready: deck.ready };
+};
+
+test("new cards fill the places that reviews leave free", async () => {
+  for (const [due, ready] of [[0, 25], [18, 25], [25, 25], [40, 40]]) {
+    assert.deepEqual(await today(await deckWith({ unseen: 60, reviewed: [[due, "2027-03-08", 2]] })), { practiced: 0, ready });
+  }
+  assert.deepEqual(await today(await deckWith({ unseen: 3 })), { practiced: 0, ready: 3 });
+  assert.deepEqual(await today(await deckWith({})), { practiced: 0, ready: 0 });
+});
+
+test("cards practiced today count, and late cards are still due", async () => {
+  assert.deepEqual(await today(await deckWith({ unseen: 60, reviewed: [[7, "2027-03-10", 2], [4, "2027-03-08", 2], [2, "2027-01-01", 5]] })), { practiced: 7, ready: 18 });
+  assert.deepEqual(await today(await deckWith({ unseen: 60, reviewed: [[10, "2027-03-10", 2], [30, "2027-03-09", 1]] })), { practiced: 10, ready: 30 });
+  assert.deepEqual(await today(await deckWith({ unseen: 60, reviewed: [[25, "2027-03-10", 2]] })), { practiced: 25, ready: 0 });
+});
+
+test("other words a day change today's cards at once, but due cards stay", async () => {
+  const id = await deckWith({ unseen: 60, reviewed: [[7, "2027-03-10", 2], [10, "2027-03-08", 2]] });
+  for (const [wordsADay, ready] of [[30, 23], [17, 10], [1, 10]]) {
+    await updateDeck("ines", id, { name: "Italian", wordsADay }, db);
+    assert.deepEqual(await today(id), { practiced: 7, ready });
+  }
+});
+
+test("the six days after today show only their own reviews", async () => {
+  const id = await deckWith({ unseen: 60, reviewed: [[5, "2027-03-01", 3], [2, "2027-03-10", 1], [1, "2027-03-09", 2], [4, "2027-03-10", 6], [9, "2027-03-10", 7]] });
+  assert.deepEqual((await getDeck("ines", id, db, noon))?.nextReviews, [3, 0, 0, 0, 0, 4]);
+});
+
+test("a new day starts at midnight in the user's time zone", async () => {
+  const id = await deckWith({ reviewed: [[1, "2027-03-10", 1]] });
+  const done = { practiced: 1, ready: 0 };
+  const dueAgain = { practiced: 0, ready: 1 };
+  // The end of March 10, behind UTC and ahead of it.
+  for (const [timeZone, midnight] of [["America/New_York", "2027-03-11T05:00Z"], ["Asia/Tokyo", "2027-03-10T15:00Z"]]) {
+    await db.update(user).set({ timeZone }).where(eq(user.id, "ines"));
+    assert.deepEqual(await today(id, new Date(Date.parse(midnight) - 1)), done);
+    assert.deepEqual(await today(id, new Date(midnight)), dueAgain);
+    assert.equal((await getDeck("ines", id, db, new Date(midnight)))?.today, "2027-03-11");
+  }
 });

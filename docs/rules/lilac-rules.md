@@ -31,6 +31,7 @@ A new day starts at midnight (00:00) in the user's own time zone.
 - **Words a day:** each deck has its own number, from 1 to 200, set in Edit deck. A deck you create starts at 25.
 - **Reviews never wait:** every card that is due comes that day. If more are due than the deck's words a day, the number goes up for that day only.
 - **New cards fill the free places:** if fewer reviews are due than the deck's words a day, new cards make up the difference, in the order they were added. The other new cards wait until the next day.
+- **During the day:** cards you already practiced today keep their places, so new cards don't fill them again. Changing the words a day changes today's number at once, but every due card stays.
 - **How new cards start:** a new card starts as Hard, so you see it early in the session. Its last interval counts as 0.
 
 ### Cards for the day
@@ -169,6 +170,9 @@ XP needed to leave a level = 125 + 75 × (level − 1)
 - Only you can open your decks. For anyone else, the page says that the deck isn't found.
 - Home shows your newest deck first.
 - A deck's page never shows what's on its cards. You see them only while studying and in Edit deck.
+- Home shows how many cards are ready in each deck: the cards for the day that you haven't practiced yet.
+- A deck's page shows how many of today's cards you practiced, as in "7 of 25 words practiced today". When none are left, it says "Finished for today".
+- "Reviews coming up" shows seven days. Today's bar has all cards that are left today, new ones included. The other days have only reviews.
 - "Good or Easy" is how known words are counted, as in "105 of 148 words are Good or Easy".
 - In Edit deck you can change the name and the words a day. Done saves them. If you leave the page another way, nothing changes.
 - Deleting a deck deletes its cards and progress. Your XP, streak and lucky flowers stay. The app asks first, and it can't be undone.

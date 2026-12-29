@@ -68,5 +68,5 @@ test("a new deck is Purple, and isn't made when its first card fails", async () 
   assert.deepEqual(await listDecks("max", db), before);
   const card = await add({ name: " French " }, "la porte", "the door", "", "max");
   assert.ok("deckId" in card);
-  assert.deepEqual(await listDecks("max", db), [{ id: card.deckId, name: "French", color: "purple", counts: [1, 0, 0, 0] }]);
+  assert.deepEqual(await listDecks("max", db), [{ id: card.deckId, name: "French", color: "purple", counts: [1, 0, 0, 0], ready: 1 }]);
 });

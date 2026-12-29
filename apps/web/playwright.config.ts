@@ -8,7 +8,7 @@ const { POSTGRES_PASSWORD, POSTGRES_PORT } = process.env;
 const baseURL = "http://localhost:3100"; // Not 3000, so the tests never open a running dev server.
 
 // The tests play the proxy, so each one can have its own address.
-const env = {
+export const env = {
   // Always a database of their own, also when DATABASE_URL in .env points to another one.
   DATABASE_URL: `postgres://lilac:${POSTGRES_PASSWORD}@localhost:${POSTGRES_PORT || 5432}/lilac_e2e`,
   BETTER_AUTH_URL: baseURL,
