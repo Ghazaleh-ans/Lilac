@@ -297,16 +297,21 @@ export type TodayPanelProps = {
   text: string;
   /** The stages and the button, when cards are ready. */
   children?: ReactNode;
+  /** Beside it, or below on a phone: today's flower, the week and the streak. */
+  progress: ReactNode;
 };
 
-/** What there is to do today, on Home. */
-export function TodayPanel({ title, text, children }: TodayPanelProps) {
+/** What there is to do today and what is done, on Home. Its title is the page's title. */
+export function TodayPanel({ title, text, children, progress }: TodayPanelProps) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="flex flex-col items-start gap-5 rounded-3xl bg-blush px-5 py-7 text-ink wide:p-12">
-      <h2 id={id} className="max-w-[460px] font-display text-title-name text-balance wide:text-display-hero">{title}</h2>
-      <p className="max-w-[420px] text-lead text-pretty">{text}</p>
-      {children}
+    <section aria-labelledby={id} className="flex flex-wrap items-center gap-x-12 gap-y-8 rounded-3xl bg-blush px-5 pt-7 pb-6 text-ink wide:px-12 wide:py-11">
+      <div className="flex min-w-0 flex-[1_1_440px] flex-col items-start gap-5">
+        <h1 id={id} className="max-w-[460px] font-display text-title-name text-balance wide:text-display-hero">{title}</h1>
+        <p className="max-w-[420px] text-lead text-pretty">{text}</p>
+        {children}
+      </div>
+      <div className="flex min-w-0 flex-[1_1_340px] flex-col items-center gap-5">{progress}</div>
     </section>
   );
 }

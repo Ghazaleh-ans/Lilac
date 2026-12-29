@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { bloom } from "./bloom";
 import { Button } from "./button";
 import { focusRing } from "./focus";
@@ -11,19 +11,28 @@ import { LevelBar } from "./progress";
 
 const link = `inline-flex min-h-11 items-center rounded-sm font-semibold text-link underline ${focusRing}`;
 
-export type AppHeaderProps = { name: string; level: number; xp: number; needed: number; profileHref: string; logoutHref: string };
+export type AppHeaderProps = {
+  name: string;
+  level: number;
+  xp: number;
+  needed: number;
+  /** Makes the name a link. Leave it out while there is no profile page. */
+  profileHref?: string;
+  /** The button that logs out. */
+  children: ReactNode;
+};
 
-export function AppHeader({ name, level, xp, needed, profileHref, logoutHref }: AppHeaderProps) {
+export function AppHeader({ name, level, xp, needed, profileHref, children }: AppHeaderProps) {
+  const hi = <span className="truncate">Hi, {name}</span>;
   return (
-    <header className="flex items-center gap-3.5 text-ink wide:gap-6">
+    <header className="flex flex-wrap items-center gap-x-3.5 text-ink wide:gap-x-6">
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <PlainFlower />
         <span className="font-display text-logo">Lilac</span>
-        <Link href={profileHref} aria-label={`Hi, ${name}, open your profile`} className={`${link} ml-1 min-w-0 wide:ml-3`}><span className="truncate">Hi, {name}</span></Link>
+        {profileHref ? <Link href={profileHref} aria-label={`Hi, ${name}, open your profile`} className={`${link} ml-1 min-w-0 wide:ml-3`}>{hi}</Link> : <p className="ml-1 flex min-w-0 font-semibold wide:ml-3">{hi}</p>}
       </div>
       <LevelBar level={level} xp={xp} needed={needed} />
-      {/* Not a Link: Next.js opens those early, which would log the person out. */}
-      <a href={logoutHref} className={`${link} shrink-0 text-small`}>Log out</a>
+      {children}
     </header>
   );
 }

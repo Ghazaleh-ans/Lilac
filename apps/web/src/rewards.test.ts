@@ -1,0 +1,155 @@
+// Runs the real queries on an in-memory Postgres, so it needs no database server.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { asc, eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+import { rateCard } from "./cards.ts";
+import { cards, studyDays, user } from "./db/schema.ts";
+import { addDeck, deleteDeck, listDecks, readyInAll, updateDeck } from "./decks.ts";
+import { getRewards, levelFor } from "./rewards.ts";
+
+const db = drizzle();
+await migrate(db, { migrationsFolder: fileURLToPath(new URL("../drizzle", import.meta.url)) });
+
+// March 10, 2027 is a Wednesday.
+const noon = (day: number) => new Date(`2027-03-${String(day).padStart(2, "0")}T12:00Z`);
+
+/** A new person with a deck, and what a test does with them. */
+async function person(settings: { dailyGoal?: number; timeZone?: string } = {}) {
+  const id = crypto.randomUUID();
+  await db.insert(user).values({ id, name: "Lena", email: `${id}@example.com`, ...settings });
+  const deckId = await addDeck(id, { name: "German", color: "plum" }, db);
+  await updateDeck(id, deckId, { name: "German", wordsADay: 200 }, db);
+  /** Adds new cards on this day and gives back what rateCard needs. */
+  const add = async (count: number, now: Date) =>
+    (await db.insert(cards).values(Array.from({ length: count }, () => ({ deckId, front: crypto.randomUUID(), back: "x", createdAt: now }))).returning()).map((c) => ({ id: c.id, lastReviewedOn: c.lastReviewedOn }));
+  const rate = async (toRate: { id: string; lastReviewedOn: string | null }[], now: Date, rating: "hard" | "easy" = "easy") => {
+    for (const card of toRate) assert.equal(await rateCard(id, card, rating, db, now), true);
+  };
+  const home = async (now: Date) => getRewards(id, readyInAll(await listDecks(id, db, now)).ready, db, now);
+  const days = () => db.select({ day: studyDays.day, cardsRated: studyDays.cardsRated, goal: studyDays.goal, streak: studyDays.streak }).from(studyDays).where(eq(studyDays.userId, id)).orderBy(asc(studyDays.day));
+  return { id, deckId, add, rate, home, days };
+}
+
+test("every row of the levels table", () => {
+  for (const [level, needed, total] of [[1, 125, 125], [2, 200, 325], [3, 275, 600], [4, 350, 950], [5, 425, 1375], [6, 500, 1875], [10, 800, 4625], [20, 1550, 16750]]) {
+    assert.deepEqual(levelFor(total / 5 - 1), { level, xp: needed - 5, needed });
+    assert.deepEqual(levelFor(total / 5), { level: level + 1, xp: 0, needed: needed + 75 });
+  }
+  assert.deepEqual(levelFor(0), { level: 1, xp: 0, needed: 125 });
+});
+
+test("a new person has nothing yet", async () => {
+  const { home } = await person();
+  const { week, ...rest } = await home(noon(10));
+  assert.deepEqual(rest, { level: 1, xp: 0, needed: 125, done: 0, goal: 0, streak: 0 });
+  assert.deepEqual(week, ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => ({ day, open: 0, today: day === "Wed" })));
+});
+
+test("the goal is lower with fewer cards, follows them during the day, and past days keep theirs", async () => {
+  const { deckId, id, add, rate, home, days } = await person({ dailyGoal: 10 });
+  const goal = async (now = noon(8)) => {
+    const { done, goal } = await home(now);
+    return [done, goal];
+  };
+  const [first, second, ...rest] = await add(4, noon(8));
+  assert.deepEqual(await goal(), [0, 4]);
+  await rate([first, second], noon(8));
+  assert.deepEqual(await goal(), [2, 4]);
+  const more = await add(20, noon(8));
+  assert.deepEqual(await goal(), [2, 10]);
+  await rate([rest[0]], noon(8));
+  assert.deepEqual(await days(), [{ day: "2027-03-08", cardsRated: 3, goal: 10, streak: 1 }]);
+
+  await rate(more.slice(0, 1), noon(9));
+  await db.update(user).set({ dailyGoal: 20 }).where(eq(user.id, id));
+  await rate(more.slice(1, 2), noon(10));
+  assert.deepEqual((await days()).map((d) => d.goal), [10, 10, 20]);
+  await deleteDeck(id, deckId, db);
+  assert.deepEqual(await goal(noon(10)), [1, 1]); // The card from today still counts.
+  assert.deepEqual((await home(noon(10))).week.map((d) => d.open), [1, 0, 4, 0, 0, 0, 0]);
+});
+
+test("a new card that didn't fit today can still be rated", async () => {
+  const { id, deckId, add, rate, days } = await person();
+  const [first, second] = await add(2, noon(10));
+  await updateDeck(id, deckId, { name: "German", wordsADay: 1 }, db);
+  await rate([first, second], noon(10));
+  assert.deepEqual(await days(), [{ day: "2027-03-10", cardsRated: 2, goal: 2, streak: 1 }]);
+});
+
+test("each day with a rating adds one to the streak, and a day with cards and no rating ends it", async () => {
+  const { add, rate, home, days } = await person();
+  const streak = async (day: number) => (await home(noon(day))).streak;
+  const [a, b, c, d] = await add(5, noon(1)); // One stays new, so every day has cards.
+  await rate([a], noon(1));
+  assert.equal(await streak(1), 1);
+  await rate([b], noon(2));
+  assert.equal(await streak(2), 2);
+  assert.equal(await streak(3), 2); // Today isn't over yet.
+  assert.equal(await streak(4), 0); // March 3 was missed, also before the next rating.
+  await rate([c, d], noon(4));
+  assert.equal(await streak(4), 1);
+  assert.deepEqual((await days()).map((d) => d.streak), [1, 2, 1]);
+});
+
+test("a day without any cards leaves the streak as it is", async () => {
+  const { add, rate, home } = await person();
+  const streak = async (day: number) => (await home(noon(day))).streak;
+  const [card] = await add(1, noon(1));
+  await rate([card], noon(1)); // Easy, so it's due on March 6.
+  assert.equal(await streak(6), 1);
+  assert.equal(await streak(7), 0); // It was due on March 6.
+  const [added] = await add(1, noon(5));
+  assert.equal(await streak(5), 1); // Added today, so no day was missed.
+  assert.equal(await streak(6), 0); // March 5 had this card.
+  await rate([added], noon(5));
+  assert.equal(await streak(5), 2);
+  await rate([{ ...card, lastReviewedOn: "2027-03-01" }], noon(6), "hard");
+  assert.equal(await streak(6), 3);
+});
+
+test("a card due on the missed day ends the streak, also when it's the one that is rated next", async () => {
+  const { add, rate, days } = await person();
+  const [card] = await add(1, noon(1));
+  await rate([card], noon(1), "hard"); // Due on March 2.
+  await rate([{ ...card, lastReviewedOn: "2027-03-01" }], noon(3));
+  assert.deepEqual((await days()).map((d) => d.streak), [1, 1]);
+});
+
+test("a day ends at midnight in the person's time zone", async () => {
+  for (const [timeZone, midnight] of [["America/New_York", "2027-03-11T05:00Z"], ["Asia/Tokyo", "2027-03-10T15:00Z"]]) {
+    const { add, rate, home, days } = await person({ timeZone });
+    const after = new Date(midnight);
+    const before = new Date(after.getTime() - 1);
+    const [a, b] = await add(3, before);
+    await rate([a], before);
+    assert.equal((await home(before)).done, 1);
+    assert.equal((await home(after)).done, 0);
+    await rate([b], after);
+    assert.deepEqual(await days(), [{ day: "2027-03-10", cardsRated: 1, goal: 3, streak: 1 }, { day: "2027-03-11", cardsRated: 1, goal: 2, streak: 2 }]);
+    const nextMidnight = after.getTime() + 86_400_000;
+    assert.equal((await home(new Date(nextMidnight + 86_400_000 - 1))).streak, 2);
+    assert.equal((await home(new Date(nextMidnight + 86_400_000))).streak, 0);
+  }
+});
+
+test("two ratings at the same moment both count, but one card counts once", async () => {
+  const { id, add, home, days } = await person();
+  const [a, b] = await add(2, noon(10));
+  assert.deepEqual((await Promise.all([a, b, b].map((card) => rateCard(id, card, "good", db, noon(10))))).sort(), [false, true, true]);
+  assert.deepEqual(await days(), [{ day: "2027-03-10", cardsRated: 2, goal: 2, streak: 1 }]);
+  assert.equal((await home(noon(10))).xp, 10);
+});
+
+test("a rating is saved together with its day, or not at all", async () => {
+  const { id, add, days } = await person();
+  const [card] = await add(1, noon(10));
+  await db.execute(`alter table study_days add constraint broken check (user_id <> '${id}')`);
+  await assert.rejects(rateCard(id, card, "good", db, noon(10)));
+  await db.execute("alter table study_days drop constraint broken");
+  assert.equal((await db.select().from(cards).where(eq(cards.id, card.id)))[0].lastReviewedOn, null);
+  assert.deepEqual(await days(), []);
+});

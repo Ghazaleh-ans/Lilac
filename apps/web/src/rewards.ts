@@ -1,0 +1,71 @@
+// XP, levels, the daily goal and the streak, by "Rewards" in docs/rules/lilac-rules.md.
+import { and, desc, eq, exists, gte, isNull, lt, or, sql } from "drizzle-orm";
+import { dailyPetals } from "./components/florets.ts";
+import { db } from "./db/index.ts";
+import { cards, decks, studyDays, user } from "./db/schema.ts";
+import { listDecks, readyInAll, todayAt, type Database } from "./decks.ts";
+
+/** The level, the XP since it started, and the XP needed to leave it. */
+export function levelFor(cardsRated: number) {
+  let level = 1;
+  let xp = cardsRated * 5;
+  let needed = 125;
+  while (xp >= needed) {
+    xp -= needed;
+    needed += 75;
+    level++;
+  }
+  return { level, xp, needed };
+}
+
+/** The days in a row until now, or 0 when a day with cards passed without a rating. */
+export async function getStreak(userId: string, database: Database = db, now = new Date()) {
+  const today = todayAt(now);
+  const addedOn = sql`timezone(${user.timeZone}, ${cards.createdAt})::date`;
+  // shortcut: cards deleted after a missed day can't be seen here, so the streak goes on. Save the days with cards if that matters.
+  const cardsBeforeToday = database.select({ id: cards.id }).from(cards).innerJoin(decks, eq(decks.id, cards.deckId))
+    .where(and(eq(decks.userId, user.id), or(lt(cards.dueOn, today), and(isNull(cards.lastReviewedOn), lt(addedOn, today)))));
+  const [last] = await database
+    .select({ streak: sql<number>`case when ${studyDays.day} < ${today} - 1 and ${exists(cardsBeforeToday)} then 0 else ${studyDays.streak} end` })
+    .from(studyDays)
+    .innerJoin(user, eq(user.id, studyDays.userId))
+    .where(eq(user.id, userId))
+    .orderBy(desc(studyDays.day))
+    .limit(1);
+  return last?.streak ?? 0;
+}
+
+/** Counts one rating for today, after its card is saved. The streak is the one from before that. */
+export async function countRating(userId: string, rating: { today: string; dailyGoal: number; streak: number }, database: Database, now: Date) {
+  const { today, dailyGoal, streak } = rating;
+  const { ready } = readyInAll(await listDecks(userId, database, now));
+  await database.insert(studyDays)
+    .values({ userId, day: today, cardsRated: 1, goal: Math.min(dailyGoal, 1 + ready), streak: streak + 1 })
+    .onConflictDoUpdate({
+      target: [studyDays.userId, studyDays.day],
+      set: { cardsRated: sql`${studyDays.cardsRated} + 1`, goal: sql`least(${dailyGoal}::int, ${studyDays.cardsRated} + 1 + ${ready}::int)` },
+    });
+}
+
+/** What Home shows of this person's rewards. Ready is the number of cards that all their decks still have for today. */
+export async function getRewards(userId: string, ready: number, database: Database = db, now = new Date()) {
+  const [{ today, dailyGoal, cardsRated }] = await database
+    .select({ today: sql<string>`${todayAt(now)}::text`, dailyGoal: user.dailyGoal, cardsRated: sql<number>`coalesce(sum(${studyDays.cardsRated}), 0)::int` })
+    .from(user)
+    .leftJoin(studyDays, eq(studyDays.userId, user.id))
+    .where(eq(user.id, userId))
+    .groupBy(user.id);
+  const sinceMonday = (new Date(today).getUTCDay() + 6) % 7;
+  const dates = Array.from({ length: 7 }, (_, i) => new Date(Date.parse(today) + (i - sinceMonday) * 86_400_000));
+  const studied = await database.select().from(studyDays).where(and(eq(studyDays.userId, userId), gte(studyDays.day, dates[0].toISOString().slice(0, 10))));
+  const done = studied.find((d) => d.day === today)?.cardsRated ?? 0;
+  // Cards rated today also count when their deck was deleted since.
+  const goal = Math.min(dailyGoal, done + ready);
+  const week = dates.map((date) => {
+    const day = date.toISOString().slice(0, 10);
+    const saved = studied.find((d) => d.day === day);
+    const open = day === today ? dailyPetals(done, goal) : saved ? dailyPetals(saved.cardsRated, saved.goal) : 0;
+    return { day: date.toLocaleDateString("en", { weekday: "short", timeZone: "UTC" }), open, today: day === today };
+  });
+  return { ...levelFor(cardsRated), done, goal, week, streak: await getStreak(userId, database, now) };
+}

@@ -31,7 +31,7 @@ export function Study({ deck, timeZone }: StudyProps) {
     setSaving(true);
     try {
       const counts = await saveRating(card.id, card.lastReviewedOn, rating);
-      // shortcut: a refusal after a failed try means that try was saved and only its answer got lost. It's wrong if another tab rated the card, so give each try an id when XP is saved from here.
+      // shortcut: a refusal after a failed try means that try was saved and only its answer got lost. It's wrong if another tab rated the card, but only on this page, because the server counts each rating once. Give each try an id if this page's XP has to be exact.
       const saved = counts ? rating : failed;
       setCards(saved ? cards.map((c) => (c === card ? { ...c, stage: saved } : c)) : cards.filter((c) => c !== card));
       if (saved) setFinished(finished + 1);

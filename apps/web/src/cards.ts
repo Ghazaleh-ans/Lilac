@@ -4,6 +4,7 @@ import { cardProblem, maxLines } from "./csv.ts";
 import { db } from "./db/index.ts";
 import { cards, decks, stage, user } from "./db/schema.ts";
 import { addDeck, getDeck, todayAt, type Database } from "./decks.ts";
+import { countRating, getStreak } from "./rewards.ts";
 import { nextReview } from "./schedule.ts";
 
 const text = z.string().trim();
@@ -130,7 +131,7 @@ const stageName = z.enum(stage.enumValues);
 const ratedCard = z.object({ id: z.uuid(), lastReviewedOn: z.iso.date().nullable() });
 
 /**
- * Saves the rating and the next review, and says if it did. It doesn't when the card isn't due, belongs to someone else,
+ * Saves the rating and the next review, counts it for today, and says if it did. It doesn't when the card isn't due, belongs to someone else,
  * or was rated since this person saw it: lastReviewedOn is the one they saw. A new card can always be rated.
  */
 export async function rateCard(userId: string, card: z.input<typeof ratedCard>, rating: z.input<typeof stageName>, database: Database = db, now = new Date()) {
@@ -138,16 +139,24 @@ export async function rateCard(userId: string, card: z.input<typeof ratedCard>, 
   const newStage = stageName.parse(rating);
   const today = todayAt(now);
   const asSeen = and(eq(cards.id, id), sql`${cards.lastReviewedOn} is not distinct from ${lastReviewedOn}::date`);
-  const [due] = await database
-    .select({ stage: cards.stage, intervalDays: cards.intervalDays, lastReviewedOn: cards.lastReviewedOn, today: sql<string>`${today}::text` })
-    .from(cards)
-    .innerJoin(decks, eq(decks.id, cards.deckId))
-    .innerJoin(user, eq(user.id, decks.userId))
-    .where(and(asSeen, eq(user.id, userId), or(isNull(cards.lastReviewedOn), sql`${cards.dueOn} <= ${today}`)));
-  if (!due) return false;
-  // Asks again if it's as seen, so only one of two ratings at the same moment counts.
-  const saved = await database.update(cards)
-    .set({ stage: newStage, intervalDays: nextReview(due, newStage, due.today).intervalDays, lastReviewedOn: due.today })
-    .where(asSeen).returning({ id: cards.id });
-  return saved.length > 0;
+  // Together, so a card is never saved without its XP.
+  return database.transaction(async (tx) => {
+    const [due] = await tx
+      .select({ stage: cards.stage, intervalDays: cards.intervalDays, lastReviewedOn: cards.lastReviewedOn, today: sql<string>`${today}::text`, dailyGoal: user.dailyGoal })
+      .from(cards)
+      .innerJoin(decks, eq(decks.id, cards.deckId))
+      .innerJoin(user, eq(user.id, decks.userId))
+      .where(and(asSeen, eq(user.id, userId), or(isNull(cards.lastReviewedOn), sql`${cards.dueOn} <= ${today}`)))
+      // One rating of a person at a time, so each one sees the cards that the others left for today.
+      .for("no key update", { of: user });
+    if (!due) return false;
+    const streak = await getStreak(userId, tx, now); // Before the card is saved, because then it isn't due anymore.
+    // Asks again if it's as seen, so only one of two ratings at the same moment counts.
+    const saved = await tx.update(cards)
+      .set({ stage: newStage, intervalDays: nextReview(due, newStage, due.today).intervalDays, lastReviewedOn: due.today })
+      .where(asSeen).returning({ id: cards.id });
+    if (!saved.length) return false;
+    await countRating(userId, { today: due.today, dailyGoal: due.dailyGoal, streak }, tx, now);
+    return true;
+  });
 }
