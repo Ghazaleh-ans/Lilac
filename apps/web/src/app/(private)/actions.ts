@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import type { DeckColor } from "../../components";
-import { addCard, deleteCard, importCards, listFronts, type NewCard } from "../../cards";
+import { addCard, deleteCard, importCards, listFronts, restoreCard, updateCard, type NewCard, type SavedCard } from "../../cards";
 import { requireUser } from "../../current-user";
 import { addDeck, deleteDeck, updateDeck } from "../../decks";
 
@@ -34,10 +34,26 @@ export async function createCards(deck: { id: string } | { name: string }, lines
   return imported;
 }
 
+export async function saveCard(cardId: string, card: NewCard) {
+  const { id } = await requireUser();
+  const errors = await updateCard(id, cardId, card);
+  if (!errors) refresh();
+  return errors;
+}
+
+/** Gives back the deleted card, for undoRemoveCard. */
 export async function removeCard(cardId: string) {
   const { id } = await requireUser();
-  await deleteCard(id, cardId);
+  const deleted = await deleteCard(id, cardId);
   refresh();
+  return deleted;
+}
+
+export async function undoRemoveCard(card: SavedCard) {
+  const { id } = await requireUser();
+  const errors = await restoreCard(id, card);
+  if (!errors) refresh();
+  return errors;
 }
 
 export async function saveDeck(deckId: string, name: string, wordsADay: number) {
