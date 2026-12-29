@@ -45,12 +45,34 @@ test("the profile has the numbers of Home and the deck, and changes the name and
   await expect(page.getByRole("alert").getByText("That didn't work.")).toBeVisible();
   await expect(page.getByRole("radio", { name: "20" })).toBeChecked();
   await page.unroute("**/profile");
+
+  // Slow saves, each one waiting for release().
+  const waiting: (() => void)[] = [];
+  await page.route("**/profile", async (route) => {
+    if (route.request().method() === "POST") await new Promise<void>((go) => waiting.push(go));
+    await route.continue();
+  });
+  const release = async () => {
+    await expect.poll(() => waiting.length).toBe(1);
+    waiting.pop()!();
+  };
   await page.getByRole("button", { name: "Save" }).click();
+  await expect(name).not.toBeEditable();
+  await expect(page.getByRole("button", { name: "Cancel" })).toBeDisabled();
+  await name.press("Escape");
+  await expect(name).toHaveValue("Lena Maria");
+  await release();
   await expect(page.getByText("Name saved")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Lena Maria" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Edit name" })).toBeFocused();
 
+  await page.getByRole("radio", { name: "40" }).click();
   await page.getByRole("radio", { name: "10" }).click();
+  await release();
+  await expect.poll(() => waiting.length).toBe(1); // The first choice is saved, and the second isn't yet.
+  await expect(page.getByRole("radio", { name: "10" })).toBeChecked();
+  await expect(page.getByText("Daily goal saved.")).toBeHidden();
+  await release();
   await expect(page.getByText("Daily goal saved.")).toBeVisible();
   await expect(page.getByRole("radio", { name: "10" })).toBeChecked();
   await page.getByRole("link", { name: "Home" }).click();

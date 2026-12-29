@@ -80,11 +80,11 @@ export function ProfileCard({ name, email, onSave }: ProfileCardProps) {
           <Button kind="outline-on-dark" autoFocus={edited} onClick={() => { setDraft(name); setNote(""); setEdited(true); }}>Edit name</Button>
         </>
       ) : (
-        <form onSubmit={save} onKeyDown={(e) => e.key === "Escape" && !e.nativeEvent.isComposing && stop()} className="flex w-full max-w-80 flex-col gap-3.5 text-left">
-          <TextField label="Name" large autoFocus autoComplete="name" maxLength={40} value={draft} onChange={(e) => { setDraft(e.target.value); setNote(""); }} />
+        <form onSubmit={save} onKeyDown={(e) => e.key === "Escape" && !e.nativeEvent.isComposing && !saving && stop()} className="flex w-full max-w-80 flex-col gap-3.5 text-left">
+          <TextField label="Name" large autoFocus autoComplete="name" maxLength={40} value={draft} readOnly={saving} onChange={(e) => { setDraft(e.target.value); setNote(""); }} />
           <div className="grid grid-cols-2 gap-2.5">
             <Button type="submit" size="md" loading={saving}>Save</Button>
-            <Button kind="outline-on-dark" onClick={stop}>Cancel</Button>
+            <Button kind="outline-on-dark" disabled={saving} onClick={stop}>Cancel</Button>
           </div>
         </form>
       )}

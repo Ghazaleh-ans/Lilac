@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useOptimistic, useState } from "react";
+import { startTransition, useOptimistic, useRef, useState } from "react";
 import { FormError, GoalPicker, ProfileCard } from "../../../components";
 import { saveDailyGoal, saveName } from "../actions";
 
@@ -13,11 +13,14 @@ export function Details({ name, email }: { name: string; email: string }) {
 export function DailyGoal({ saved }: { saved: number }) {
   const [goal, setGoal] = useOptimistic(saved); // Goes back to the saved one when saving fails.
   const [result, setResult] = useState<"saved" | "failed">();
+  const choices = useRef(0);
   const choose = (next: number) => {
+    const choice = ++choices.current;
     setResult(undefined);
     startTransition(async () => {
       setGoal(next);
-      setResult(await saveDailyGoal(next).then(() => "saved" as const, () => "failed" as const));
+      const done = await saveDailyGoal(next).then(() => "saved" as const, () => "failed" as const);
+      if (choice === choices.current) setResult(done); // A newer choice is still being saved.
     });
   };
   return (
