@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { isolate } from "../texts/languages";
 import { useTexts } from "../texts/use-texts";
 import { bloom } from "./bloom";
 import { Button } from "./button";
@@ -29,7 +30,7 @@ export function AppHeader({ name, level, xp, needed, profileHref, children }: Ap
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <PlainFlower />
         <span className="font-display text-logo">Lilac</span>
-        <Link href={profileHref} aria-label={t.home.openProfile(name)} className={`${link} ml-1 min-w-0 wide:ml-3`}><span className="truncate">{t.home.hi(name)}</span></Link>
+        <Link href={profileHref} aria-label={t.home.openProfile(name)} className={`${link} ms-1 min-w-0 wide:ms-3`}><span className="truncate">{t.home.hi(name)}</span></Link>
       </div>
       <LevelBar level={level} xp={xp} needed={needed} />
       {children}
@@ -79,14 +80,14 @@ export function ProfileCard({ name, email, onSave, children }: ProfileCardProps)
       {draft === null ? (
         <>
           <div className="w-full">
-            <h1 className="font-display text-title-name text-balance wrap-anywhere">{name}</h1>
+            <h1 dir="auto" className="font-display text-title-name rtl:leading-tight text-balance wrap-anywhere">{name}</h1>
             <p className="wrap-anywhere text-on-deep-muted">{email}</p>
           </div>
           <Button kind="outline-on-dark" autoFocus={edited} onClick={() => { setDraft(name); setNote(undefined); setEdited(true); }}>{t.profile.editName}</Button>
           {children}
         </>
       ) : (
-        <form onSubmit={save} onKeyDown={(e) => e.key === "Escape" && !e.nativeEvent.isComposing && !saving && stop()} className="flex w-full max-w-80 flex-col gap-3.5 text-left">
+        <form onSubmit={save} onKeyDown={(e) => e.key === "Escape" && !e.nativeEvent.isComposing && !saving && stop()} className="flex w-full max-w-80 flex-col gap-3.5 text-start">
           <TextField label={t.name} large autoFocus autoComplete="name" maxLength={40} value={draft} readOnly={saving} onChange={(e) => { setDraft(e.target.value); setNote(undefined); }} />
           <div className="grid grid-cols-2 gap-2.5">
             <Button type="submit" size="md" loading={saving}>{t.save}</Button>
@@ -130,7 +131,7 @@ export function Bloom({ deck, title, children, onResults, className = "min-h-dvh
 
   return (
     <section ref={page} className={`relative flex items-center justify-center overflow-hidden bg-blush px-6 py-8 text-center text-ink wide:p-12 ${className}`}>
-      <svg width={box.w} height={box.h} aria-hidden="true" className="pointer-events-none absolute top-0 left-0">
+      <svg width={box.w} height={box.h} aria-hidden="true" className="pointer-events-none absolute start-0 top-0">
         {florets.map((f, i) => (
           <g key={i} transform={f.move}>
             <g className="origin-center animate-open [transform-box:fill-box] motion-reduce:animate-none" style={{ animationDelay: `${f.wait}ms` }}>
@@ -141,8 +142,8 @@ export function Bloom({ deck, title, children, onResults, className = "min-h-dvh
         ))}
       </svg>
       <div ref={text} id={message} className="relative flex max-w-[600px] flex-col items-center gap-4.5 wide:gap-6">
-        <p className="text-[17px] font-semibold text-balance wrap-anywhere">{t.study.deckFinished(deck)}</p>
-        <h1 className="font-display text-[50px] leading-none font-extrabold tracking-[-0.03em] text-balance wide:text-[80px]">{title}</h1>
+        <p className="text-[17px] font-semibold text-balance wrap-anywhere">{t.study.deckFinished(isolate(deck))}</p>
+        <h1 className="font-display text-[50px] leading-none rtl:leading-tight font-extrabold tracking-[-0.03em] text-balance wide:text-[80px]">{title}</h1>
         {children && <p className="max-w-[460px] text-[18px] leading-[1.45] text-balance wide:text-[20px]">{children}</p>}
         {/* It has the focus, so it also reads the message to screen readers. */}
         <Button size="xl" autoFocus aria-describedby={message} onClick={onResults}>{t.study.seeResults}</Button>

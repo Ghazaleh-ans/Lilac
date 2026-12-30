@@ -57,7 +57,7 @@ function insertCards(userId: string, deck: DeckChoice, newCards: z.output<typeof
     const deckId = "id" in deck ? (await getDeck(userId, deck.id, tx))?.id : await addDeck(userId, { name: deck.name, color: "purple" }, tx);
     if (!deckId) return;
     const saved = await tx.insert(cards).values(newCards.map((words) => ({ deckId, ...words })))
-      .onConflictDoNothing({ target: [cards.deckId, cards.front] }).returning({ id: cards.id });
+      .onConflictDoNothing().returning({ id: cards.id });
     return { deckId, saved };
   });
 }

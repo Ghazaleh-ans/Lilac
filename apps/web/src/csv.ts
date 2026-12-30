@@ -5,6 +5,9 @@ export const maxLines = 5000;
 /** In bytes. bodySizeLimit in next.config.ts depends on it. */
 export const maxFileSize = 2_000_000;
 
+/** A front in the form that decides if two are the same: one letter form (NFC), and "ی" and "ک" for their Arabic look-alikes. The unique index on cards does the same. */
+const sameFront = (front: string) => front.trim().normalize("NFC").replaceAll("ي", "ی").replaceAll("ك", "ک");
+
 /** Why a card can't be saved, or undefined when it's fine. */
 export function cardProblem({ front, back }: Pick<NewCard, "front" | "back">): "no-front" | "no-back" | "too-long" | undefined {
   if (!front.trim()) return "no-front";
@@ -50,9 +53,9 @@ function split(text: string, separator: string) {
 
 // For the front, the back and the example.
 const columnNames = [
-  /^(front|word|term|question|vorderseite|wort|frente|palavra|termo|pergunta)$/i,
-  /^(back|translation|meaning|definition|answer|rückseite|übersetzung|bedeutung|verso|tradução|significado|definição|resposta)$/i,
-  /^(example|sentence|example sentence|beispiel|beispielsatz|exemplo|frase|frase de exemplo)$/i,
+  /^(front|word|term|question|vorderseite|wort|frente|palavra|termo|pergunta|رو|روی کارت|کلمه|واژه|لغت|عبارت|پرسش|سوال|سؤال)$/i,
+  /^(back|translation|meaning|definition|answer|rückseite|übersetzung|bedeutung|verso|tradução|significado|definição|resposta|پشت|پشت کارت|ترجمه|معنی|معنا|تعریف|پاسخ|جواب)$/i,
+  /^(example|sentence|example sentence|beispiel|beispielsatz|exemplo|frase|frase de exemplo|مثال|نمونه|جمله|جمله مثال|جملهٔ مثال|جمله نمونه)$/i,
 ];
 
 /** The lines of a CSV file without empty ones, the names of its columns, and which columns are the front, back and example. -1 is none, and a column without a name has an empty one. Or what's wrong with the file. */
@@ -62,7 +65,7 @@ export function parseCsv(text: string) {
   const found = ["\t", ";", ","].map((separator) => split(clean, separator)).sort((a, b) => b.divided - a.divided);
   const [{ lines, divided }] = found;
   if (!divided && found.some((f) => f.quoted)) return { error: "openQuote" as const };
-  const named = columnNames.map((name) => (lines[0] ?? []).findIndex((cell) => name.test(cell)));
+  const named = columnNames.map((name) => (lines[0] ?? []).findIndex((cell) => name.test(sameFront(cell))));
   // Both, so a card such as "Wort, word" isn't lost.
   const hasNames = named[0] >= 0 && named[1] >= 0;
   const width = lines.reduce((most, l) => Math.max(most, l.length), 0);
@@ -79,9 +82,9 @@ export function parseCsv(text: string) {
 
 /** Each card with its result. "in-deck" is also for a front that is earlier in the file. */
 export function checkCards(cards: NewCard[], fronts: Iterable<string>) {
-  const taken = new Set(fronts);
+  const taken = new Set(Array.from(fronts, sameFront));
   return cards.map((card) => {
-    const front = card.front.trim().normalize("NFC");
+    const front = sameFront(card.front);
     const result = cardProblem(card) ?? (taken.has(front) ? "in-deck" as const : "ready" as const);
     if (result === "ready") taken.add(front);
     return { ...card, result };

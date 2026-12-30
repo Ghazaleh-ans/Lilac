@@ -6,6 +6,7 @@ import type { getStudyCards } from "../../../../../cards";
 import { Bloom, Button, Flashcard, LuckyFlower, Notice, RatingButtons, SessionResult, SessionTrack, StudyHeader, bloomMessage, dailyPetals, stages, studyWordId, type Stage, type StageCounts } from "../../../../../components";
 import { hasLuckyRun } from "../../../../../lucky-flower";
 import { nextReview } from "../../../../../schedule";
+import { isolate } from "../../../../../texts/languages";
 import { useTexts } from "../../../../../texts/use-texts";
 import { getProgress, saveRating } from "../../../actions";
 
@@ -111,7 +112,7 @@ function SessionOver({ name, deckHref, onRetry, loading }: { name: string; deckH
     <main className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 py-8 text-center">
       <div role="status" className="flex max-w-[420px] flex-col gap-4">
         <h1 className="font-display text-title-name">{t.study.over}</h1>
-        <p className="wrap-anywhere">{t.study.overText(name)}</p>
+        <p className="wrap-anywhere">{t.study.overText(isolate(name))}</p>
         {onRetry && <p>{t.study.noResults}</p>}
       </div>
       {onRetry && <Button autoFocus className="mt-2" loading={loading} onClick={onRetry}>{t.tryAgain}</Button>}
@@ -136,7 +137,7 @@ function Results({ cards, progress, lucky }: { cards: Stage[]; progress: Progres
           )}
           <SessionResult asTitle={!lucky} counts={stages.map((stage) => cards.filter((c) => c === stage).length) as StageCounts} />
           <ul className="flex flex-col gap-2 text-[17px]">
-            <li><strong>+{t.progress.xp(cards.length * 5)}</strong>{t.results.xpLeft(needed - xp, level + 1)}</li>
+            <li><strong>{t.results.earned(cards.length * 5)}</strong>{t.results.xpLeft(needed - xp, level + 1)}</li>
             {goal > 0 && <li><strong>{t.of(done, goal)}</strong>{t.results.goal[dailyPetals(done, goal)](goal)}</li>}
             <li><strong>{t.days(streak)}</strong> {t.progress.inARow(streak)}</li>
           </ul>

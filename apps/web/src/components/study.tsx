@@ -35,12 +35,12 @@ export function Flashcard({ front, back, example, translation, stage, cardsLeft,
         <StagePill stage={stage} />
         <span className="text-label text-muted">{t.study.left(cardsLeft)}</span>
       </div>
-      <p id={studyWordId} lang={lang} className="flex flex-1 items-center justify-center text-center font-display text-[40px] leading-[1.08] font-extrabold tracking-[-0.02em] text-balance wrap-anywhere wide:text-[68px]">{front}</p>
+      <p id={studyWordId} lang={lang} dir="auto" className="flex flex-1 items-center justify-center text-center font-display text-[40px] leading-[1.08] rtl:leading-tight font-extrabold tracking-[-0.02em] text-balance wrap-anywhere wide:text-[68px]">{front}</p>
       {revealed && (
         <div ref={focus} tabIndex={-1} className={`flex flex-col gap-2 border-t-2 border-haze pt-6 text-center text-lead text-balance wrap-anywhere ${focusRing}`}>
-          <p className="text-[26px] leading-[1.2] font-bold text-action wide:text-[34px]">{back}</p>
-          {example && <p lang={lang}>{example}</p>}
-          {translation && <p className="text-muted">{translation}</p>}
+          <p dir="auto" className="text-[26px] leading-[1.2] font-bold text-action wide:text-[34px]">{back}</p>
+          {example && <p lang={lang} dir="auto">{example}</p>}
+          {translation && <p dir="auto" className="text-muted">{translation}</p>}
         </div>
       )}
     </article>
@@ -55,9 +55,9 @@ export function CardPreview({ front, back, example }: CardPreviewProps) {
   return (
     <section aria-label={t.addCards.preview} className="flex min-h-[280px] flex-col rounded-3xl bg-deep p-6">
       <div className="flex flex-1 flex-col justify-center gap-2 rounded-xl bg-surface px-5 py-6 text-center text-ink wrap-anywhere">
-        <p className="font-display text-[40px] leading-[1.1] font-extrabold tracking-[-0.02em] text-balance">{front}</p>
-        <p className="mt-3 border-t-2 border-haze pt-4 text-[22px] font-bold text-action">{back}</p>
-        {example && <p className="text-muted">{example}</p>}
+        <p dir="auto" className="font-display text-[40px] leading-[1.1] rtl:leading-tight font-extrabold tracking-[-0.02em] text-balance">{front}</p>
+        <p dir="auto" className="mt-3 border-t-2 border-haze pt-4 text-[22px] font-bold text-action">{back}</p>
+        {example && <p dir="auto" className="text-muted">{example}</p>}
       </div>
     </section>
   );
@@ -127,8 +127,8 @@ export function StudyHeader({ deck, xp, leaveHref }: StudyHeaderProps) {
   const t = useTexts();
   return (
     <header data-ground="dark" className="flex items-center gap-4 text-on-deep">
-      <Link href={leaveHref} aria-label={t.study.leave} className={`-ml-2.5 grid size-11 shrink-0 place-items-center rounded-full ${focusRing}`}><CloseIcon size={24} /></Link>
-      <h1 className="min-w-0 flex-1 font-display text-title-card wrap-anywhere">{deck}</h1>
+      <Link href={leaveHref} aria-label={t.study.leave} className={`-ms-2.5 grid size-11 shrink-0 place-items-center rounded-full ${focusRing}`}><CloseIcon size={24} /></Link>
+      <h1 className="min-w-0 flex-1 font-display text-title-card wrap-anywhere"><bdi>{deck}</bdi></h1>
       <span className="flex shrink-0 items-center gap-2 font-bold"><BoltIcon />{t.progress.xp(xp)}</span>
     </header>
   );

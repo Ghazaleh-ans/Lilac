@@ -9,7 +9,7 @@ test("the buttons go to the next multiple of five, from 1 to 200", () => {
 });
 
 test("the field reads digits only, and the buttons fix a number a deck can't have", () => {
-  assert.deepEqual(["", "0", "1", "201", "2a5", "-7"].map(readWords), [0, 0, 1, 201, 25, 7]);
+  assert.deepEqual(["", "0", "1", "201", "2a5", "-7", "۱۲۰", "٤٥"].map(readWords), [0, 0, 1, 201, 25, 7, 120, 45]);
   assert.deepEqual([0, 201, 999].map(fewerWords), [1, 200, 200]);
   assert.deepEqual([0, 201, 999].map(moreWords), [5, 200, 200]);
 });

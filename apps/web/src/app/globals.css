@@ -44,8 +44,8 @@
   --color-google-line: #747775;
   --color-google-text: #1f1f1f;
 
-  --font-display: var(--font-bricolage), "Trebuchet MS", sans-serif;
-  --font-body: var(--font-figtree), "Segoe UI", sans-serif;
+  --font-display: var(--font-bricolage), var(--font-vazirmatn), "Trebuchet MS", sans-serif;
+  --font-body: var(--font-figtree), var(--font-vazirmatn), "Segoe UI", sans-serif;
   --font-google: "Google Sans", Roboto, Arial, sans-serif;
 
   --text-display-bloom: 5rem;
@@ -180,3 +180,6 @@
 @layer base {
   body { @apply bg-page font-body text-ink; }
 }
+
+/* Persian letters join, so moving them closer breaks the words. Also for a Persian card in an English Lilac. */
+:dir(rtl) { letter-spacing: 0 !important; }

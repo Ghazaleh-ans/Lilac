@@ -26,11 +26,13 @@ export function TextField({ label, error, large = false, id, className = "", ...
     <div className={`flex flex-col gap-1.5 ${className}`}>
       <Label.Root htmlFor={field} className="text-label">{label}</Label.Root>
       <input
+        dir="auto"
+        placeholder=" " // So an empty field always counts as one, and follows the page until something is typed.
         {...props}
         id={field}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${field}-error` : undefined}
-        className={`${box} font-medium placeholder:text-muted placeholder:opacity-100 ${large ? "h-13 text-[18px]" : "h-12"}`}
+        className={`${box} font-medium placeholder-shown:[direction:inherit] placeholder:text-muted placeholder:[unicode-bidi:plaintext] placeholder:opacity-100 ${large ? "h-13 text-[18px]" : "h-12"}`}
       />
       {error && <p id={`${field}-error`} role="alert" className="text-small font-semibold text-error">{error}</p>}
     </div>
@@ -95,7 +97,7 @@ export function SelectField({ label, options, placeholder, look = "box", icon, s
     <div className={`flex min-w-0 flex-col gap-1.5 ${look === "dark-pill" ? "items-center text-on-deep-muted" : ""}`}>
       <Label.Root htmlFor={id} className={look === "pill" ? "sr-only" : "text-label"}>{label}</Label.Root>
       <Select.Root {...props}>
-        <Select.Trigger id={id} className={`flex cursor-pointer items-center justify-between gap-2.5 text-left ${selectLooks[look]}`}>
+        <Select.Trigger id={id} className={`flex cursor-pointer items-center justify-between gap-2.5 text-start ${selectLooks[look]}`}>
           {icon}
           <span className="flex-1 truncate"><Select.Value placeholder={placeholder ?? t.chooseOne}>{shown}</Select.Value></span>
           <Select.Icon className={look === "dark-pill" ? undefined : "text-ink"}><ChevronDownIcon size={18} /></Select.Icon>
@@ -105,7 +107,7 @@ export function SelectField({ label, options, placeholder, look = "box", icon, s
             <Select.Viewport>
               {options.map((o) => (
                 <Select.Item key={o.value} value={o.value} lang={o.lang} className="flex min-h-11 cursor-pointer items-center justify-between gap-2.5 rounded-md px-3 outline-none data-[highlighted]:bg-haze data-[state=checked]:font-semibold">
-                  <Select.ItemText>{o.label}</Select.ItemText>
+                  <Select.ItemText><bdi>{o.label}</bdi></Select.ItemText>
                   <Select.ItemIndicator className="text-accent"><CheckIcon size={18} /></Select.ItemIndicator>
                 </Select.Item>
               ))}
@@ -133,7 +135,7 @@ export function Checkbox({ children, onCheckedChange, ...props }: CheckboxProps)
       <RadixCheckbox.Root {...props} id={id} onCheckedChange={(c) => onCheckedChange?.(c === true)} className={`grid size-5 shrink-0 cursor-pointer place-items-center rounded-xs border border-field-line bg-surface data-[state=checked]:border-accent data-[state=checked]:bg-accent ${focusRing}`}>
         <RadixCheckbox.Indicator className="text-on-deep"><CheckIcon size={16} width={3} /></RadixCheckbox.Indicator>
       </RadixCheckbox.Root>
-      <Label.Root htmlFor={id} className="flex min-h-11 cursor-pointer items-center pl-2.5 text-small font-semibold">{children}</Label.Root>
+      <Label.Root htmlFor={id} className="flex min-h-11 cursor-pointer items-center ps-2.5 text-small font-semibold">{children}</Label.Root>
     </div>
   );
 }
@@ -152,11 +154,11 @@ export function GoalPicker({ goals = [10, 20, 40], value, onValueChange }: GoalP
       <p id={id} className="mb-2 text-label">{t.profile.goal}</p>
       <RadioGroup.Root aria-labelledby={id} value={String(value)} onValueChange={(v) => onValueChange(Number(v))} className="grid grid-cols-3 gap-2">
         {goals.map((goal) => (
-          <RadioGroup.Item key={goal} value={String(goal)} className={`group flex min-h-16 cursor-pointer flex-wrap content-center items-center gap-x-2 gap-y-1 rounded-md border-2 border-choice-line bg-surface px-3 py-2.5 text-left text-[14px] leading-[1.2] data-[state=checked]:border-accent data-[state=checked]:bg-haze ${focusRing}`}>
+          <RadioGroup.Item key={goal} value={String(goal)} className={`group flex min-h-16 cursor-pointer flex-wrap content-center items-center gap-x-2 gap-y-1 rounded-md border-2 border-choice-line bg-surface px-3 py-2.5 text-start text-[14px] leading-[1.2] data-[state=checked]:border-accent data-[state=checked]:bg-haze ${focusRing}`}>
             <span className="grid size-4.5 shrink-0 place-items-center rounded-full border border-field-line bg-surface group-data-[state=checked]:border-accent">
               <RadioGroup.Indicator className="size-2.5 rounded-full bg-accent" />
             </span>
-            <span><strong className="block text-[18px]">{goal}</strong>{t.profile.goalCards}</span>
+            <span><strong className="block text-[18px]">{t.num(goal)}</strong>{t.profile.goalCards}</span>
           </RadioGroup.Item>
         ))}
       </RadioGroup.Root>
@@ -221,7 +223,7 @@ export function DailyWordsStepper({ value, onValueChange, error, children }: Dai
           inputMode="numeric"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          value={value || ""}
+          value={value ? t.num(value) : ""}
           onChange={(e) => onValueChange(readWords(e.target.value))}
           className={`h-14 w-full rounded-lg border border-field-line bg-surface text-center font-display text-[28px] font-extrabold text-ink ${focusRing}`}
         />

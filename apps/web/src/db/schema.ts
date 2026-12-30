@@ -8,7 +8,7 @@
 // "Today" is always the date in user.time_zone.
 import { sql } from "drizzle-orm";
 import {
-  bigint, boolean, check, date, index, integer, pgEnum, pgTable, primaryKey, smallint, text, timestamp, unique, uuid,
+  bigint, boolean, check, date, index, integer, pgEnum, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
 import { languages } from "../texts/languages.ts";
 
@@ -115,7 +115,8 @@ export const cards = pgTable("cards", {
   addedOrder: bigint("added_order", { mode: "number" }).generatedByDefaultAsIdentity().notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [
-  unique("cards_deck_id_front_unique").on(t.deckId, t.front),
+  // The Arabic ي and ك count as the Persian ی and ک, which look almost the same. csv.ts does it too.
+  uniqueIndex("cards_deck_id_front_unique").on(t.deckId, sql`translate(front, 'يك', 'یک')`),
   // No spaces around it and only composed letters (NFC), so they can't hide a duplicate.
   // The length keeps it within the unique index's limit.
   check("cards_front_check", sql`front ~ '^${visible}(.*${visible})?$' and front is nfc normalized and length(front) <= 500`),

@@ -8,7 +8,7 @@ function Line({ d, size = 20, width = 2.25, className }: IconProps & { d: string
   );
 }
 
-export const BackIcon = (p: IconProps) => <Line d="M15 5l-7 7 7 7" {...p} />;
+export const BackIcon = (p: IconProps) => <Line d="M15 5l-7 7 7 7" {...p} className={`rtl:-scale-x-100 ${p.className ?? ""}`} />;
 export const CloseIcon = (p: IconProps) => <Line d="M5 5l14 14M19 5L5 19" {...p} />;
 export const ChevronDownIcon = (p: IconProps) => <Line d="M5 9l7 7 7-7" {...p} />;
 export const CheckIcon = (p: IconProps) => <Line d="M5 12.5l4.5 4.5L19 7.5" {...p} />;

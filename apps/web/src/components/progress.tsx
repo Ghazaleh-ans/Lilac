@@ -34,7 +34,7 @@ export function LevelBar({ level, xp, needed, look = "small" }: LevelBarProps) {
   return (
     <section aria-label={t.progress.levelTitle} className="flex flex-col gap-4 rounded-3xl bg-blush px-5 py-6 text-ink wide:px-8 wide:py-7">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <p className="font-display text-title-page leading-none">{t.progress.level(level)}</p>
+        <p className="font-display text-title-page leading-none rtl:leading-tight">{t.progress.level(level)}</p>
         <p className="font-semibold">{t.progress.xpLeft(needed - xp, level + 1)}</p>
       </div>
       {bar}
@@ -61,7 +61,7 @@ export function StageBar({ counts }: StageBarProps) {
             <div className={`mb-2.5 h-5 min-w-11 rounded-sm ${ground[stage]}`} />
             <StageFlower stage={stage} size={34} />
             <strong className="block font-display text-number">{t.num(counts[i])}</strong>
-            <span className="pr-1 text-[15px]">{t.stages[stage]}</span>
+            <span className="pe-1 text-[15px]">{t.stages[stage]}</span>
           </div>
         ))}
       </div>
@@ -80,7 +80,7 @@ export function ReviewsChart({ days }: ReviewsChartProps) {
   return (
     <section className="rounded-3xl border border-lavender bg-surface px-6 py-5 text-ink">
       <h3 className="mb-3 font-bold">{t.progress.reviews}</h3>
-      <div role="img" aria-label={days.map((d) => `${d.day} ${t.num(d.reviews)}`).join(", ")} className="grid grid-cols-7 gap-1 text-center wide:gap-2 text-[14px] leading-[1.4]">
+      <div role="img" aria-label={days.map((d) => `${d.day} ${t.num(d.reviews)}`).join(t.comma)} className="grid grid-cols-7 gap-1 text-center wide:gap-2 text-[14px] leading-[1.4]">
         {days.map((d, i) => (
           <div key={d.day} className={i === 0 ? "font-bold" : ""}>
             <div className="mb-1 flex h-[104px] flex-col items-center justify-end border-b border-choice-line font-semibold">

@@ -37,6 +37,17 @@ test("a front is in a deck only once, also with other spaces or another letter f
   assert.ok("id" in await add(await newDeck(), "über")); // Another deck can have it too.
 });
 
+test("the Arabic ي and ك count as the Persian ی and ک, but a card keeps the ones it was written with", async () => {
+  const deck = await newDeck();
+  const words = await add(deck, "كتابي");
+  assert.ok("id" in words);
+  assert.deepEqual(await add(deck, "کتابی"), { errors: { front: "taken" } });
+  const imported = await importCards("lena", deck, ["کتابی", "می\u200cروم", "يك", "یک"].map((front) => ({ front, back: "x", example: "" })), db);
+  assert.ok("saved" in imported && imported.saved === 2);
+  assert.deepEqual((await saved(deck)).map((c) => c.front), ["كتابي", "می\u200cروم", "يك"]);
+  assert.equal(await updateCard("lena", words.id, { front: "کتابی", back: "x", example: "" }, db), undefined); // Its own look-alike isn't a duplicate.
+});
+
 test("an empty side and a front over 500 characters are refused", async () => {
   const deck = await newDeck();
   const missing = { errors: { form: "empty" } };
