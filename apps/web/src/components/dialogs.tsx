@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { AlertDialog, Dialog } from "radix-ui";
+import { isolate } from "../texts/languages";
 import { useTexts } from "../texts/use-texts";
 import { Button } from "./button";
 import { DeckColorPicker, TextField, deckColor, deckNameError, type DeckColor } from "./forms";
@@ -70,7 +71,7 @@ function Created({ name, color, href, focusLink = false }: CreatedDeck & { focus
       <div className={`rounded-xl p-5 ${deckColor[color]}`}><LilacCluster counts={[0, 0, 0, 0]} seed={9} className="h-[180px] w-full" /></div>
       <div role="status">
         <Dialog.Title className="mb-2 font-display text-title-dialog">{t.deck.created}</Dialog.Title>
-        <Dialog.Description className="text-balance wrap-anywhere">{t.deck.createdText(name)}</Dialog.Description>
+        <Dialog.Description className="text-balance wrap-anywhere">{t.deck.createdText(isolate(name))}</Dialog.Description>
       </div>
       <div className="flex flex-wrap gap-2.5">
         <Dialog.Close asChild><Button kind="outline" size="dialog" className="flex-[1_1_130px]">{t.done}</Button></Dialog.Close>
@@ -179,7 +180,7 @@ export function StartStudying({ decks }: StartStudyingProps) {
               {decks.map((deck) => (
                 <li key={deck.href}>
                   <Link href={deck.href} className={`flex min-h-15 items-center justify-between gap-4 rounded-lg px-5 py-3 text-on-deep ${deckColor[deck.color]} ${focusRing}`}>
-                    <span className="min-w-0 font-display text-title-card wrap-anywhere">{deck.name}</span>{" "}
+                    <span className="min-w-0 font-display text-title-card wrap-anywhere"><bdi>{deck.name}</bdi></span>{" "}
                     <span className="shrink-0 text-small text-on-deep-muted">{t.home.readyInDeck(deck.ready)}</span>
                   </Link>
                 </li>

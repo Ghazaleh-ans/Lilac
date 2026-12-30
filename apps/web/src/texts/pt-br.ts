@@ -13,6 +13,7 @@ export const ptBR: Texts = {
   cards,
   days,
   num,
+  comma: ", ",
   of: (part, all) => `${num(part)} de ${num(all)}`,
   stages: { hard: "Difícil", tricky: "Médio", good: "Bom", easy: "Fácil" },
   front: "Frente",
@@ -349,6 +350,7 @@ die Voraussetzung,o requisito,Das ist eine Voraussetzung.
   results: {
     lucky: "Você achou uma flor da sorte",
     luckyText: "Os lilases têm quatro pétalas. Uma flor rara tem cinco, e ela aparece quando você passa por 8 cartões seguidos sem nenhum Difícil.",
+    earned: (xp) => `+${num(xp)} XP`,
     cards: (n) => (n === 1 ? "Como ficou seu cartão" : `Como ficaram seus ${cards(n)}`),
     xpLeft: (xp, level) => `, ${plural(xp, "falta", "faltam")} ${num(xp)} para o nível ${num(level)}`,
     goal: ["nenhuma pétala está aberta", "uma pétala está aberta", "duas pétalas estão abertas", "três pétalas estão abertas", "todas as quatro pétalas estão abertas"].map((petals) => (goal) => ` ${plural(goal, "cartão", "cartões")} hoje, então ${petals}`),

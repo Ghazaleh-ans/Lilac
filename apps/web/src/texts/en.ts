@@ -13,6 +13,8 @@ export const en = {
   cards,
   days,
   num,
+  // Between two parts of a line, with its space.
+  comma: ", ",
   of: (part: number, all: number) => `${num(part)} of ${num(all)}`,
   stages: { hard: "Hard", tricky: "Tricky", good: "Good", easy: "Easy" },
   front: "Front",
@@ -351,6 +353,7 @@ die Voraussetzung,the requirement,Das ist eine Voraussetzung.
   results: {
     lucky: "You found a lucky flower",
     luckyText: "Lilacs have four petals. A rare one grows five, and it turns up when you go 8 cards in a row without a Hard.",
+    earned: (xp: number) => `+${num(xp)} XP`,
     cards: (n: number) => `How your ${cards(n)} ended up`,
     // Each line goes on after the number in bold.
     xpLeft: (xp: number, level: number) => `, ${num(xp)} to go until level ${num(level)}`,

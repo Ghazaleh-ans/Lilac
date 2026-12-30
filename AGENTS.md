@@ -40,6 +40,7 @@ Build every page from the components in `apps/web/src/components`, and import th
 - Before you write a button, field, dialog, card, flower or header, look for it there. If something is missing, add it there, or give the existing one a new prop.
 - Style with Tailwind and the names in `apps/web/src/app/globals.css`, such as `bg-action`, `text-title-page` and `wide:` for desktop. Don't write color codes in a page.
 - Write no text in a page or component. Put it in every language in `apps/web/src/texts`, and get it with `getTexts()` on the server or `useTexts()` in the browser. Decks and cards are never translated.
+- Persian goes from right to left, so use classes that follow the direction, such as `ms-2` and `text-start`, not `ml-2` and `text-left`. Show text that people write in a `<bdi>` or with `dir="auto"`, and use `isolate()` when it's inside a sentence.
 - Every page needs a login, except Log in, Sign up and the two that open from an email (`reset-password` and `confirm-email`): put it in `apps/web/src/app/(private)`. Pages, server actions and routes each get the person from `requireUser()` or `getUser()` in `apps/web/src/current-user.ts`, because the layout's check doesn't protect their data.
 - Send email with `sendEmail()` in `apps/web/src/email.ts`. In development and in the tests, Mailpit from `compose.yaml` catches it.
 - For dialogs, menus and other controls that need keyboard support, use `radix-ui`.

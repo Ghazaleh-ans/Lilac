@@ -15,13 +15,13 @@ Every page of the design works, on phone and desktop. Lilac isn't online yet, bu
 **What works now**
 
 - **Your account:** sign up, log in and log out with an email and a password, or with Google if you add your own keys. Lilac sends you links to confirm your email and to set a new password.
-- **Decks and cards:** create a deck and add cards one by one or from a CSV file. You can edit and delete cards, change a deck's name and words a day, or delete the deck. Its page shows how many cards are waiting today, the reviews of the next days and how many words you know.
+- **Decks and cards:** create a deck and add cards one by one or from a CSV file. A card can mix languages that are written in different directions, such as German and Persian. You can edit and delete cards, change a deck's name and words a day, or delete the deck. Its page shows how many cards are waiting today, the reviews of the next days and how many words you know.
 - **Studying:** go through today's cards from Home or from a deck's page. Each rating picks the day you see the word next. When a deck is finished for today, you see a kind message and your results.
 - **Rewards:** every rating earns XP and counts for the daily goal and the streak. Eight cards in a row without a Hard earn a lucky flower. Home shows your level, today's flower, the flowers of this week and your days in a row.
 - **Profile:** see what you have reached so far, and change your name, daily goal and language. You can also delete your account with everything in it.
-- **Languages:** Lilac speaks English, German and Brazilian Portuguese. It follows your browser until you choose one on Log in, Sign up or Profile. Your choice stays with your account and on the device, also after you log out.
+- **Languages:** Lilac speaks English, German, Brazilian Portuguese and Persian, with every page laid out from right to left in Persian. It follows your browser until you choose one on Log in, Sign up or Profile. Your choice stays with your account and on the device, also after you log out.
 
-**What comes next** is putting Lilac online, then Persian and help from AI. The plan is in the [milestones](https://github.com/Ghazaleh-ans/Lilac/milestones).
+**What comes next** is putting Lilac online, then help from AI. The plan is in the [milestones](https://github.com/Ghazaleh-ans/Lilac/milestones).
 
 ## Run it yourself
 
@@ -34,6 +34,12 @@ docker compose up
 ```
 
 Then open <http://localhost:3000>. Your data is still there after `docker compose down`. After you get new code, run `docker compose up --build`. If it says that `BETTER_AUTH_SECRET` is missing, run the second command above first.
+
+If your Lilac is from before it spoke Persian, a deck can have the same front twice, once with the Arabic "ي" or "ك" and once with the Persian "ی" or "ک". The new version doesn't start with those. Find them before you get the new code, and delete one of each in the app:
+
+```bash
+docker compose exec postgres psql -U lilac -c "select decks.name, array_agg(front) from cards join decks on decks.id = deck_id group by decks.id, translate(front, 'يك', 'یک') having count(*) > 1"
+```
 
 The settings are in `.env`. The second command adds `BETTER_AUTH_SECRET`, a random text that protects the logins. Keep it private, and don't change it later, because that logs everyone out. If port 3000 or 5432 is already in use, change `APP_PORT` or `POSTGRES_PORT` there. With another `APP_PORT`, open that port in the browser instead of 3000.
 

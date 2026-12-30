@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { SavedCard } from "../../../../../cards";
 import { Button, ConfirmDialog, DailyWordsStepper, FormError, TextField, dailyWordsError, deckNameError } from "../../../../../components";
+import { isolate } from "../../../../../texts/languages";
 import { useTexts } from "../../../../../texts/use-texts";
 import { removeDeck, saveDeck } from "../../../actions";
 import { DeckCards } from "./deck-cards";
@@ -68,7 +69,7 @@ export function EditDeck({ id, name, wordsADay, cards }: Deck) {
               trigger={<Button kind="danger-outline" disabled={saving}>{t.editDeck.delete}</Button>}
               open={asking}
               onOpenChange={setAsking}
-              title={t.editDeck.askDelete(name)}
+              title={t.editDeck.askDelete(isolate(name))}
               keep={t.editDeck.keep}
               confirm={t.editDeck.confirmDelete}
               onConfirm={destroy}
@@ -94,7 +95,7 @@ function DeckDeleted({ name, cards }: { name: string; /** How many it had. */ ca
     <main className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 py-8 text-center">
       <div role="status" className="flex max-w-[420px] flex-col gap-4">
         <h1 className="font-display text-title-name">{t.editDeck.deleted}</h1>
-        <p className="wrap-anywhere">{t.editDeck.deletedText(name, cards)}</p>
+        <p className="wrap-anywhere">{t.editDeck.deletedText(isolate(name), cards)}</p>
       </div>
       <Button asChild className="mt-2"><Link ref={link} href="/">{t.editDeck.backToDecks}</Link></Button>
     </main>

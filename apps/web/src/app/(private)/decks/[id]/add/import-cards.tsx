@@ -85,7 +85,7 @@ export function ImportCards({ deck, changed, saving, onImport }: ImportCardsProp
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
-        <p className="min-w-0 text-lead wrap-anywhere"><strong>{file.name}</strong>, {t.cards(cards.length)}</p>
+        <p className="min-w-0 text-lead wrap-anywhere"><strong><bdi>{file.name}</bdi></strong>{t.comma}{t.cards(cards.length)}</p>
         {/* The part of the page that had the focus is gone. */}
         <Button kind="text" ref={another} autoFocus onClick={() => { setFile(undefined); setError(""); setClosed(true); }}>{t.csv.useAnother}</Button>
       </div>

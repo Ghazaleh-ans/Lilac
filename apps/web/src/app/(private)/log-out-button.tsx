@@ -17,7 +17,7 @@ export function LogOutButton() {
   }
   return (
     <>
-      <Button kind="text" className="-mr-2.5 shrink-0 underline" loading={state === "sending"} onClick={logOut}>{t.home.logOut}</Button>
+      <Button kind="text" className="-me-2.5 shrink-0 underline" loading={state === "sending"} onClick={logOut}>{t.home.logOut}</Button>
       <div className="basis-full"><FormError>{state === "failed" && t.home.logOutFailed}</FormError></div>
     </>
   );
