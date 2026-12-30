@@ -114,6 +114,10 @@ export const ptBR: Texts = {
       subject: "Confirme seu e-mail no Lilac",
       text: (url) => `Abra este link para confirmar que este é o seu endereço de e-mail:\n\n${url}\n\nEle vale por uma hora. Se você não criou uma conta no Lilac, não o abra.\n`,
     },
+    delete: {
+      subject: "Exclua sua conta do Lilac",
+      text: (url) => `Abra este link onde você está conectado ao Lilac para excluir sua conta:\n\n${url}\n\nO Lilac pergunta mais uma vez antes de excluir qualquer coisa. O link funciona uma vez e vale por uma hora. Se você não pediu isso, ignore este e-mail. Sua conta continua como está.\n`,
+    },
   },
 
   home: {
@@ -177,6 +181,18 @@ export const ptBR: Texts = {
     goal: "Meta diária",
     goalCards: "cartões",
     goalSaved: "Meta diária salva. Ela vale a partir de hoje.",
+  },
+  deleteAccount: {
+    delete: "Excluir conta",
+    ask: "Excluir sua conta?",
+    whatGoes: "Seus baralhos, cartões, XP, dias seguidos e flores da sorte serão excluídos, e você sairá da conta em todos os seus dispositivos. Não é possível desfazer isso.",
+    linkFirst: "Primeiro vamos enviar um link por e-mail para confirmar que é você.",
+    keep: "Manter conta",
+    sendLink: "Enviar o link",
+    linkSent: "Um link para excluir sua conta deve chegar em breve. Abra-o onde você está conectado ao Lilac. Se nada chegar, olhe a pasta de spam ou tente de novo.",
+    wrongPassword: "Esta senha está errada. Se você a esqueceu, saia da sua conta e escolha “Esqueceu sua senha?” na página de login.",
+    linkBroken: "Este link não funciona mais, por isso precisamos confirmar de novo que é você.",
+    unsure: "Não sabemos se sua conta foi excluída. Recarregue a página para verificar antes de tentar de novo.",
   },
 
   deck: {

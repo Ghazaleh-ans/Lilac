@@ -1,5 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
+import pg from "pg";
+import { env } from "../playwright.config";
 import { isolate } from "../src/texts/languages.ts";
 
 const password = "lilac-petal";
@@ -8,8 +10,7 @@ const password = "lilac-petal";
 const ownAddress = () => ({ "x-forwarded-for": `10.${randomInt(256)}.${randomInt(256)}.${randomInt(256)}` });
 test.beforeEach(({ context }) => context.setExtraHTTPHeaders(ownAddress()));
 
-async function signUp(page: Page) {
-  const email = `${randomUUID()}@example.com`;
+async function signUp(page: Page, email = `${randomUUID()}@example.com`) {
   await page.goto("/signup");
   await page.getByLabel("Name").fill("Lena");
   await page.getByLabel("Email").fill(email);
@@ -193,6 +194,65 @@ test("set a new password with the link, which logs out the other devices and con
   await expect(phone.getByText("log out first")).toBeVisible();
   await phone.getByRole("link", { name: "Open Lilac" }).click();
   await expect(phone.getByRole("button", { name: "Log out" })).toBeVisible();
+});
+
+test("delete the account with the password, and the old login stops working", async ({ page, browser }) => {
+  const email = await signUp(page);
+  const phone = await (await browser.newContext({ extraHTTPHeaders: ownAddress() })).newPage();
+  await phone.goto("/login");
+  await logIn(phone, email, password);
+  await expect(phone.getByText(`Hi, ${isolate("Lena")}`)).toBeVisible();
+
+  await page.getByRole("link", { name: "Hi, Lena" }).click();
+  const open = page.getByRole("button", { name: "Delete account" });
+  await open.click();
+  const dialog = page.getByRole("alertdialog", { name: "Delete your account?" });
+  await expect(dialog).toContainText("You can't undo this.");
+  await dialog.getByLabel("Password").fill(password);
+  await dialog.getByRole("button", { name: "Keep account" }).click();
+  await expect(dialog).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "Lena" })).toBeVisible();
+
+  await open.click();
+  const field = dialog.getByLabel("Password");
+  const confirm = dialog.getByRole("button", { name: "Delete account" });
+  await confirm.click();
+  await expect(dialog.getByText("Enter your password first.")).toBeVisible();
+  await field.fill("wrong-password");
+  await confirm.click();
+  await expect(dialog.getByText("This password is wrong.")).toBeVisible();
+  await field.fill(password);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/login");
+
+  await phone.reload();
+  await expect(phone).toHaveURL("/login");
+  await logIn(page, email, password);
+  await expect(page.getByText("The email or password is wrong.")).toBeVisible();
+  expect(await signUp(page, email)).toBe(email);
+  await expect(page.getByText("Make your first deck")).toBeVisible();
+});
+
+test("without a password, the link in the email deletes the account", async ({ page }) => {
+  const email = await signUp(page);
+  // Like someone who only uses Google, which the tests can't reach.
+  const client = new pg.Client({ connectionString: env.DATABASE_URL });
+  await client.connect();
+  await client.query(`UPDATE account SET provider_id = 'google', password = NULL WHERE user_id = (SELECT id FROM "user" WHERE email = $1)`, [email]);
+  await client.end();
+
+  await page.goto("/profile?delete=broken");
+  const dialog = page.getByRole("alertdialog", { name: "Delete your account?" });
+  await dialog.getByRole("button", { name: "Delete account" }).click();
+  await expect(dialog.getByText("This link doesn't work anymore")).toBeVisible();
+  await dialog.getByRole("button", { name: "Email me the link" }).click();
+  await expect(page.getByText("A link to delete your account should arrive soon.")).toBeVisible();
+
+  await page.goto(await emailedLink(page, email, "Delete your Lilac account"));
+  await dialog.getByRole("button", { name: "Delete account" }).click();
+  await expect(page).toHaveURL("/login");
+  await signUp(page, email);
 });
 
 test.describe("on a device in Tokyo", () => {

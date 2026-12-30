@@ -117,6 +117,10 @@ export const en = {
       subject: "Confirm your email for Lilac",
       text: (url: string) => `Open this link to confirm that this is your email address:\n\n${url}\n\nIt works for one hour. If you didn't sign up for Lilac, don't open it.\n`,
     },
+    delete: {
+      subject: "Delete your Lilac account",
+      text: (url: string) => `Open this link where you're logged in to Lilac to delete your account:\n\n${url}\n\nLilac asks you once more before anything is deleted. The link works once, for one hour. If you didn't ask for it, ignore this email. Your account stays as it is.\n`,
+    },
   },
 
   home: {
@@ -176,6 +180,18 @@ export const en = {
     goal: "Daily goal",
     goalCards: "cards",
     goalSaved: "Daily goal saved. It counts from today.",
+  },
+  deleteAccount: {
+    delete: "Delete account",
+    ask: "Delete your account?",
+    whatGoes: "Your decks, cards, XP, streak and lucky flowers will be deleted, and you'll be logged out on all your devices. You can't undo this.",
+    linkFirst: "First we'll email you a link, to check that it's you.",
+    keep: "Keep account",
+    sendLink: "Email me the link",
+    linkSent: "A link to delete your account should arrive soon. Open it where you're logged in to Lilac. If nothing comes, check your spam folder or try again.",
+    wrongPassword: "This password is wrong. If you forgot it, log out and choose “Forgot your password?” on the Log in page.",
+    linkBroken: "This link doesn't work anymore, so we have to check again that it's you.",
+    unsure: "We can't tell if your account was deleted. Reload the page to check before you try again.",
   },
 
   deck: {

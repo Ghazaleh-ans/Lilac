@@ -82,7 +82,7 @@ erDiagram
         timestamp updated_at
     }
 
-    %% Password reset links. It has no foreign key to user.
+    %% Links to set a new password or delete the account, and logins with Google that are under way. It has no foreign key to user.
     verification {
         text id PK
         text identifier
