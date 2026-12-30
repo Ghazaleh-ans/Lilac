@@ -16,7 +16,7 @@ export default async function ProfilePage() {
     <main className="mx-auto flex max-w-page flex-col items-start gap-3 px-4 pt-2 pb-8 wide:px-10 wide:pt-5 wide:pb-12">
       <BackLink href="/">{t.home.title}</BackLink>
       <div className="flex w-full flex-col gap-7 wide:flex-row wide:gap-10">
-        <ProfileCard name={name} email={email} onSave={saveName}><LanguageChoice /></ProfileCard>
+        <ProfileCard name={name} email={email} onSave={saveName}><LanguageChoice look="dark-pill" /></ProfileCard>
         <div className="flex min-w-0 flex-1 flex-col gap-5">
           <h2 className="font-display text-title-section">{t.profile.progress}</h2>
           <LevelBar look="panel" level={level} xp={xp} needed={needed} />

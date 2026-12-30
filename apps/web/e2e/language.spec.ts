@@ -11,18 +11,18 @@ async function choose(page: Page, label: string, language: string) {
 
 const html = (page: Page) => page.locator("html");
 
-test("a language chosen on Profile stays after logging out, and the next account on the device has it in its emails and on another device", async ({ page, browser }) => {
+test("a language chosen before signing up is in the emails, stays after logging out, and is on another device", async ({ page, browser }) => {
   const ownAddress = () => ({ "x-forwarded-for": `10.${randomInt(256)}.${randomInt(256)}.${randomInt(256)}` });
-  await openHome(page);
-  await expect(html(page)).toHaveAttribute("lang", "en");
-  await page.getByRole("link", { name: "Hi, Lena" }).click();
-  await choose(page, "Language", "Deutsch");
-  await page.getByRole("link", { name: "Start" }).click();
-  await page.getByRole("button", { name: "Abmelden" }).click();
+  await page.context().setExtraHTTPHeaders(ownAddress());
   const email = `${randomUUID()}@example.com`;
+  await page.goto("/login");
+  await expect(html(page)).toHaveAttribute("lang", "en");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await choose(page, "Language", "Deutsch");
   await expect(page.getByRole("heading", { name: "Willkommen zurück" })).toBeVisible();
   await expect(html(page)).toHaveAttribute("lang", "de");
   await expect(page).toHaveTitle("Bei Lilac anmelden");
+  await expect(page.getByText("Gib zuerst deine E-Mail-Adresse ein.")).toBeVisible(); // The message that was already there.
 
   await page.getByRole("link", { name: "Konto erstellen" }).click();
   await page.getByLabel("Name").fill("Lena");
@@ -118,10 +118,9 @@ test.describe("with a browser in Portuguese", () => {
     await expect(html(page)).toHaveAttribute("lang", "pt-BR");
     await page.goto("/nowhere");
     await expect(page.getByRole("heading", { name: "Página não encontrada" })).toBeVisible();
-    await openHome(page);
-    await page.goto("/profile");
+    await page.goto("/signup");
     await choose(page, "Idioma", "English");
-    await expect(page.getByRole("heading", { name: "Your progress" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
     await page.reload();
     await expect(html(page)).toHaveAttribute("lang", "en");
   });

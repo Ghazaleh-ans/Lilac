@@ -74,31 +74,34 @@ export type SelectFieldProps = {
   onValueChange?: (value: string) => void;
   placeholder?: string;
   name?: string;
-  /** "dark-pill" is for a dark panel, such as the one on Profile. */
-  look?: "box" | "dark-pill";
+  /** "pill" hides the label, except for screen readers. "dark-pill" is for a dark panel, such as the one on Profile. */
+  look?: "box" | "pill" | "dark-pill";
   /** In front of the choice, such as a globe. */
   icon?: ReactNode;
+  /** What the closed field shows instead of the label of the choice, such as "DE" on a phone. */
+  shown?: ReactNode;
 };
 
 const selectLooks = {
   box: `${box} h-12 font-medium`,
+  pill: `h-11 rounded-full border border-field-line bg-surface px-3.5 text-small font-semibold text-ink ${focusRing}`,
   "dark-pill": `h-12 min-w-50 rounded-full border-2 border-outline-on-deep bg-deep-raised px-4 text-button-md text-on-deep ${focusRing}`,
 };
 
-export function SelectField({ label, options, placeholder, look = "box", icon, ...props }: SelectFieldProps) {
+export function SelectField({ label, options, placeholder, look = "box", icon, shown, ...props }: SelectFieldProps) {
   const t = useTexts();
   const id = useId();
   return (
     <div className={`flex min-w-0 flex-col gap-1.5 ${look === "dark-pill" ? "items-center text-on-deep-muted" : ""}`}>
-      <Label.Root htmlFor={id} className="text-label">{label}</Label.Root>
+      <Label.Root htmlFor={id} className={look === "pill" ? "sr-only" : "text-label"}>{label}</Label.Root>
       <Select.Root {...props}>
         <Select.Trigger id={id} className={`flex cursor-pointer items-center justify-between gap-2.5 text-left ${selectLooks[look]}`}>
           {icon}
-          <span className="flex-1 truncate"><Select.Value placeholder={placeholder ?? t.chooseOne} /></span>
-          <Select.Icon className={look === "box" ? "text-ink" : undefined}><ChevronDownIcon size={18} /></Select.Icon>
+          <span className="flex-1 truncate"><Select.Value placeholder={placeholder ?? t.chooseOne}>{shown}</Select.Value></span>
+          <Select.Icon className={look === "dark-pill" ? undefined : "text-ink"}><ChevronDownIcon size={18} /></Select.Icon>
         </Select.Trigger>
         <Select.Portal>
-          <Select.Content position="popper" sideOffset={4} className="z-20 max-h-(--radix-select-content-available-height) w-(--radix-select-trigger-width) overflow-hidden rounded-lg border border-lavender bg-surface p-1 text-ink">
+          <Select.Content position="popper" align="end" sideOffset={4} className="z-20 max-h-(--radix-select-content-available-height) w-(--radix-select-trigger-width) min-w-40 overflow-hidden rounded-lg border border-lavender bg-surface p-1 text-ink">
             <Select.Viewport>
               {options.map((o) => (
                 <Select.Item key={o.value} value={o.value} lang={o.lang} className="flex min-h-11 cursor-pointer items-center justify-between gap-2.5 rounded-md px-3 outline-none data-[highlighted]:bg-haze data-[state=checked]:font-semibold">
@@ -150,7 +153,7 @@ export function GoalPicker({ goals = [10, 20, 40], value, defaultValue = 20, onV
       <p id={id} className="mb-2 text-label">{t.profile.goal}</p>
       <RadioGroup.Root aria-labelledby={id} name="goal" value={value?.toString()} defaultValue={String(defaultValue)} onValueChange={(v) => onValueChange?.(Number(v))} className="grid grid-cols-3 gap-2">
         {goals.map((goal) => (
-          <RadioGroup.Item key={goal} value={String(goal)} className={`group flex min-h-16 cursor-pointer items-center gap-2 rounded-md border-2 border-choice-line bg-surface px-3 py-2.5 text-left text-[14px] leading-[1.2] data-[state=checked]:border-accent data-[state=checked]:bg-haze ${focusRing}`}>
+          <RadioGroup.Item key={goal} value={String(goal)} className={`group flex min-h-16 cursor-pointer flex-wrap content-center items-center gap-x-2 gap-y-1 rounded-md border-2 border-choice-line bg-surface px-3 py-2.5 text-left text-[14px] leading-[1.2] data-[state=checked]:border-accent data-[state=checked]:bg-haze ${focusRing}`}>
             <span className="grid size-4.5 shrink-0 place-items-center rounded-full border border-field-line bg-surface group-data-[state=checked]:border-accent">
               <RadioGroup.Indicator className="size-2.5 rounded-full bg-accent" />
             </span>

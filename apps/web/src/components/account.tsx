@@ -19,14 +19,17 @@ export type AccountPageProps = {
   question?: string;
   link?: string;
   href?: string;
+  /** Above the form, on the right, such as the languages. */
+  corner?: ReactNode;
 };
 
-export function AccountPage({ art, title, intro, children, question, link, href }: AccountPageProps) {
+export function AccountPage({ art, title, intro, children, question, link, href, corner }: AccountPageProps) {
   return (
     <div className="flex min-h-dvh flex-col text-ink wide:flex-row">
       {art}
-      <main className="flex min-w-0 flex-1 flex-col justify-center p-6 wide:p-12">
-        <div className="mx-auto flex w-full max-w-form flex-col gap-7">
+      <main className="flex min-w-0 flex-1 flex-col gap-6 p-6 wide:p-12">
+        {corner && <div className="self-end">{corner}</div>}
+        <div className="m-auto flex w-full max-w-form flex-col gap-7">
           <div className="flex items-center gap-2">
             <PlainFlower />
             <span className="font-display text-logo">Lilac</span>
