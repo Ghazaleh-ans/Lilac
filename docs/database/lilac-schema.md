@@ -18,6 +18,7 @@ erDiagram
         text image "optional"
         smallint daily_goal "10, 20 or 40"
         text time_zone "decides when a new day starts"
+        text language "optional, en, de or pt-BR"
         timestamp created_at
         timestamp updated_at
     }

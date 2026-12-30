@@ -77,10 +77,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 export type GoogleButtonProps = {
   onClick: () => void;
   /** "Sign in with Google" or "Sign up with Google". */
-  children?: ReactNode;
+  children: ReactNode;
 };
 
-export function GoogleButton({ onClick, children = "Sign in with Google" }: GoogleButtonProps) {
+export function GoogleButton({ onClick, children }: GoogleButtonProps) {
   return (
     <button type="button" onClick={onClick} className={`flex min-h-12 w-full cursor-pointer max-w-form items-center justify-center gap-3 rounded-full border border-google-line bg-surface px-3.5 font-google text-google-button text-google-text ${focusRing}`}>
       <Image src={googleG} alt="" className="size-5.5 shrink-0" />
@@ -89,7 +89,8 @@ export function GoogleButton({ onClick, children = "Sign in with Google" }: Goog
   );
 }
 
-export function OrDivider({ children = "or use your email" }: { children?: ReactNode }) {
+/** Such as "or use your email". */
+export function OrDivider({ children }: { children: ReactNode }) {
   return (
     <div className="flex max-w-form items-center gap-3 text-[14px] leading-5 text-muted">
       <Separator.Root decorative className="h-px flex-1 bg-divider" />

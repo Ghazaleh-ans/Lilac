@@ -139,7 +139,7 @@ A card rated Hard comes back the next day. That one review uses its own numbers,
 ## Rewards
 
 - **XP:** every rating earns 5 XP, whichever button you press.
-- **Daily goal:** 10, 20 or 40 cards a day, chosen at sign-up. Someone who signs up with Google gets 20. You can change it on Profile, and the new goal counts from today. The goal is separate from the decks' words a day and counts cards from all decks.
+- **Daily goal:** 10, 20 or 40 cards a day. A new account starts with 20. You can change it on Profile, and the new goal counts from today. The goal is separate from the decks' words a day and counts cards from all decks.
 - **Fewer cards than the goal:** if all your decks together have fewer cards for the day than your goal, the goal is lowered to that number for the day. With a goal of 20 and 12 cards, it's 12. It follows your cards during the day, and cards you already rated today still count after you delete them. Past days keep the goal they had.
 - **Daily flower:** each quarter of the daily goal opens one petal, and all four mean the goal is met. On a deck's page, the flower counts that deck's cards for the day instead.
 - **Streak:** rating at least one card adds the day to your streak. A day with cards where you rate none ends it. A day with no cards leaves it as it is. Home shows 0 days as soon as a day with cards was missed. If you delete the cards after a missed day, Lilac can't see that the day had cards, so the streak goes on.
@@ -196,17 +196,30 @@ XP needed to leave a level = 125 + 75 × (level − 1)
 
 - One card per line: front, back, example. You can match the columns yourself.
 - Commas, semicolons and tabs all work as separators. Accepted files are .csv, .tsv and .txt, with up to 5,000 lines and 2 MB. Older Excel files keep their ä, ö and ü.
-- A first line with column names, such as "front, back, example" or "Wort, Übersetzung", isn't a card. Lilac uses it to match the columns.
+- A first line with column names, such as "front, back, example", "Wort, Übersetzung" or "frente, verso", isn't a card. Lilac uses it to match the columns.
 - You see every line and its result before anything is saved. A line is skipped if its front or back is empty, if its front has more than 500 characters, or if the front is already in the deck or earlier in the file. The other lines are still imported, in the order of the file.
 - Importing the same file twice doesn't add its cards twice. With "New deck" in the deck list, the cards go into a new Purple deck.
 - Imported cards start as Hard, like any new card.
 
 ## Your account
 
-- **Profile:** "Hi, name" on Home opens it. It shows your name and email, your level, your days in a row, the lucky flowers you found, and how many words in all your decks are Good or Easy. You can change your name, with up to 40 characters, and your daily goal there.
+- **Profile:** "Hi, name" on Home opens it. It shows your name and email, your level, your days in a row, the lucky flowers you found, and how many words in all your decks are Good or Easy. You can change your name, with up to 40 characters, your daily goal and the language there.
 - **Confirming your email:** after you sign up, Lilac emails you a link. You can study straight away. A reminder stays at the top of the pages until you confirm, and it can send the link again.
 - **Google:** you can sign up and log in with Google instead of a password. If your email already has an account, Google is added to it, but only after that email is confirmed. Until then, Lilac asks you to log in or reset your password first. Lilac keeps you logged in, as with "Keep me logged in".
 - **A forgotten password:** Log in can email you a link to set a new one. The message is the same whether or not the email has an account.
 - **After a new password:** the old one stops working, and you're logged out on all your devices. Your email also counts as confirmed, because the link came to your mailbox.
 - **If someone else signed up with your email:** choose "Forgot your password?" on Log in and set a new password. The account is then yours, and the other person can't get in anymore. Decks they made stay in it.
 - **How long links work:** both links work for one hour. The link for a new password also works only once.
+
+## Languages
+
+Lilac speaks English, German and Brazilian Portuguese.
+
+- **Choosing one:** Profile, Log in and Sign up have a list of languages. Lilac saves the choice in your account and on the device, so it stays after you log out.
+- **Choosing on Log in or Sign up:** Lilac opens in that language after you log in, and it replaces the one in your account.
+- **Which one you see:** otherwise, the one in your account comes first, on every device. Without a login, it's the last one used on this device. If nobody chose one yet, Lilac follows the browser's list of languages, or takes English if it has none of them.
+- **An account without a language** gets the one chosen on the device where you log in.
+- **Regions don't count:** a browser in Portuguese from Portugal gets Brazilian Portuguese.
+- **Emails** are in the language of your account. If it has none, they follow the device that asked for the email.
+- **Numbers and the names of days** follow the language, as in "5,000" and "5.000".
+- **Your words stay yours:** Lilac never translates or changes decks and cards. Only its own examples, such as the example CSV file, are different in each language.

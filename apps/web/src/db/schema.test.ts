@@ -19,7 +19,7 @@ const breaks = (constraint: string, query: PromiseLike<unknown>) =>
 
 test("defaults follow the rules", async () => {
   const [lena] = await db.select().from(user);
-  assert.deepEqual([lena.dailyGoal, lena.timeZone, deck.wordsADay], [20, "UTC", 25]);
+  assert.deepEqual([lena.dailyGoal, lena.timeZone, lena.language, deck.wordsADay], [20, "UTC", null, 25]);
   const added = await db.select().from(cards).orderBy(asc(cards.addedOrder));
   assert.deepEqual(added.map((c) => [c.front, c.stage, c.dueOn]), [["neu", "hard", null], ["hart", "hard", null], ["gut", "hard", null]]);
 });
@@ -50,6 +50,7 @@ test("bad values are rejected", async () => {
   await breaks("decks_name_check", db.insert(decks).values({ userId: "lena", name: " ", color: "plum" }));
   await breaks("decks_words_a_day_check", db.update(decks).set({ wordsADay: 201 }));
   await breaks("user_daily_goal_check", db.update(user).set({ dailyGoal: 15 }));
+  await breaks("user_language_check", db.update(user).set({ language: "xx" as "de" }));
   // Postgres knows these, but JavaScript throws or reads them the other way round.
   for (const timeZone of ["+05:30", "Mars5", "Mars/Base5", "UTC+2", "Etc/GMT+99"]) {
     await breaks("user_time_zone_check", db.update(user).set({ timeZone }));

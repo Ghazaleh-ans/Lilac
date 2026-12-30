@@ -2,11 +2,12 @@
 
 import { useId, type ComponentProps, type ReactNode } from "react";
 import { Checkbox as RadixCheckbox, Label, RadioGroup, Select, Tabs, ToggleGroup } from "radix-ui";
+import type { Texts } from "../texts";
+import { useTexts } from "../texts/use-texts";
 import { fewerWords, moreWords, readWords } from "./daily-words";
 import { focusRing } from "./focus";
 import { CheckIcon, ChevronDownIcon, UploadIcon } from "./icons";
 import { stages, type Stage, type StageCounts } from "./florets";
-import { stageName } from "./flowers";
 
 const box = `w-full rounded-md border border-field-line bg-surface px-4 text-field-text ${focusRing}`;
 
@@ -37,10 +38,10 @@ export function TextField({ label, error, large = false, id, className = "", ...
 }
 
 /** What to fix in a deck's name, or undefined when it's fine. */
-export function deckNameError(name: string) {
-  if (!name.trim()) return "Give your deck a name first.";
+export function deckNameError(name: string, t: Texts) {
+  if (!name.trim()) return t.deck.noName;
   // Whole characters, as the database counts them. An emoji has a .length of 2 or more.
-  if ([...name.trim()].length > 60) return "Use at most 60 characters.";
+  if ([...name.trim()].length > 60) return t.deck.longName;
 }
 
 /** What went wrong with the whole form. A problem with one field goes in that field's error. */
@@ -66,29 +67,44 @@ export function Notice({ children, action }: NoticeProps) {
 
 export type SelectFieldProps = {
   label: string;
-  options: { value: string; label: string }[];
+  /** lang is for a label in another language than the page. */
+  options: { value: string; label: string; lang?: string }[];
   value?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
   placeholder?: string;
   name?: string;
+  /** "pill" hides the label, except for screen readers. "dark-pill" is for a dark panel, such as the one on Profile. */
+  look?: "box" | "pill" | "dark-pill";
+  /** In front of the choice, such as a globe. */
+  icon?: ReactNode;
+  /** What the closed field shows instead of the label of the choice, such as "DE" on a phone. */
+  shown?: ReactNode;
 };
 
-export function SelectField({ label, options, placeholder = "Choose one", ...props }: SelectFieldProps) {
+const selectLooks = {
+  box: `${box} h-12 font-medium`,
+  pill: `h-11 rounded-full border border-field-line bg-surface px-3.5 text-small font-semibold text-ink ${focusRing}`,
+  "dark-pill": `h-12 min-w-50 rounded-full border-2 border-outline-on-deep bg-deep-raised px-4 text-button-md text-on-deep ${focusRing}`,
+};
+
+export function SelectField({ label, options, placeholder, look = "box", icon, shown, ...props }: SelectFieldProps) {
+  const t = useTexts();
   const id = useId();
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <Label.Root htmlFor={id} className="text-label">{label}</Label.Root>
+    <div className={`flex min-w-0 flex-col gap-1.5 ${look === "dark-pill" ? "items-center text-on-deep-muted" : ""}`}>
+      <Label.Root htmlFor={id} className={look === "pill" ? "sr-only" : "text-label"}>{label}</Label.Root>
       <Select.Root {...props}>
-        <Select.Trigger id={id} className={`${box} flex h-12 cursor-pointer items-center justify-between gap-2.5 text-left font-medium`}>
-          <span className="truncate"><Select.Value placeholder={placeholder} /></span>
-          <Select.Icon className="text-ink"><ChevronDownIcon size={18} /></Select.Icon>
+        <Select.Trigger id={id} className={`flex cursor-pointer items-center justify-between gap-2.5 text-left ${selectLooks[look]}`}>
+          {icon}
+          <span className="flex-1 truncate"><Select.Value placeholder={placeholder ?? t.chooseOne}>{shown}</Select.Value></span>
+          <Select.Icon className={look === "dark-pill" ? undefined : "text-ink"}><ChevronDownIcon size={18} /></Select.Icon>
         </Select.Trigger>
         <Select.Portal>
-          <Select.Content position="popper" sideOffset={4} className="z-20 max-h-(--radix-select-content-available-height) w-(--radix-select-trigger-width) overflow-hidden rounded-lg border border-lavender bg-surface p-1 text-ink">
+          <Select.Content position="popper" align="end" sideOffset={4} className="z-20 max-h-(--radix-select-content-available-height) w-(--radix-select-trigger-width) min-w-40 overflow-hidden rounded-lg border border-lavender bg-surface p-1 text-ink">
             <Select.Viewport>
               {options.map((o) => (
-                <Select.Item key={o.value} value={o.value} className="flex min-h-11 cursor-pointer items-center justify-between gap-2.5 rounded-md px-3 outline-none data-[highlighted]:bg-haze data-[state=checked]:font-semibold">
+                <Select.Item key={o.value} value={o.value} lang={o.lang} className="flex min-h-11 cursor-pointer items-center justify-between gap-2.5 rounded-md px-3 outline-none data-[highlighted]:bg-haze data-[state=checked]:font-semibold">
                   <Select.ItemText>{o.label}</Select.ItemText>
                   <Select.ItemIndicator className="text-accent"><CheckIcon size={18} /></Select.ItemIndicator>
                 </Select.Item>
@@ -124,23 +140,23 @@ export function Checkbox({ children, onCheckedChange, ...props }: CheckboxProps)
 
 export type GoalPickerProps = {
   goals?: number[];
-  value?: number;
-  defaultValue?: number;
-  onValueChange?: (goal: number) => void;
+  value: number;
+  onValueChange: (goal: number) => void;
 };
 
-export function GoalPicker({ goals = [10, 20, 40], value, defaultValue = 20, onValueChange }: GoalPickerProps) {
+export function GoalPicker({ goals = [10, 20, 40], value, onValueChange }: GoalPickerProps) {
+  const t = useTexts();
   const id = useId();
   return (
     <div>
-      <p id={id} className="mb-2 text-label">Daily goal</p>
-      <RadioGroup.Root aria-labelledby={id} name="goal" value={value?.toString()} defaultValue={String(defaultValue)} onValueChange={(v) => onValueChange?.(Number(v))} className="grid grid-cols-3 gap-2">
+      <p id={id} className="mb-2 text-label">{t.profile.goal}</p>
+      <RadioGroup.Root aria-labelledby={id} value={String(value)} onValueChange={(v) => onValueChange(Number(v))} className="grid grid-cols-3 gap-2">
         {goals.map((goal) => (
-          <RadioGroup.Item key={goal} value={String(goal)} className={`group flex min-h-16 cursor-pointer items-center gap-2 rounded-md border-2 border-choice-line bg-surface px-3 py-2.5 text-left text-[14px] leading-[1.2] data-[state=checked]:border-accent data-[state=checked]:bg-haze ${focusRing}`}>
+          <RadioGroup.Item key={goal} value={String(goal)} className={`group flex min-h-16 cursor-pointer flex-wrap content-center items-center gap-x-2 gap-y-1 rounded-md border-2 border-choice-line bg-surface px-3 py-2.5 text-left text-[14px] leading-[1.2] data-[state=checked]:border-accent data-[state=checked]:bg-haze ${focusRing}`}>
             <span className="grid size-4.5 shrink-0 place-items-center rounded-full border border-field-line bg-surface group-data-[state=checked]:border-accent">
               <RadioGroup.Indicator className="size-2.5 rounded-full bg-accent" />
             </span>
-            <span><strong className="block text-[18px]">{goal}</strong>cards</span>
+            <span><strong className="block text-[18px]">{goal}</strong>{t.profile.goalCards}</span>
           </RadioGroup.Item>
         ))}
       </RadioGroup.Root>
@@ -152,7 +168,7 @@ export type DeckColor = "purple" | "berry" | "plum" | "indigo" | "cherry" | "vio
 export const deckColor: Record<DeckColor, string> = {
   purple: "bg-deck-purple", berry: "bg-deck-berry", plum: "bg-deck-plum", indigo: "bg-deck-indigo", cherry: "bg-deck-cherry", violet: "bg-deck-violet",
 };
-const colorNames: [DeckColor, string][] = [["purple", "Purple"], ["berry", "Berry"], ["plum", "Plum"], ["indigo", "Indigo"], ["cherry", "Cherry"], ["violet", "Violet"]];
+const colors = Object.keys(deckColor) as DeckColor[];
 
 export type DeckColorPickerProps = {
   value?: DeckColor;
@@ -161,17 +177,18 @@ export type DeckColorPickerProps = {
 };
 
 export function DeckColorPicker({ value, defaultValue = "purple", onValueChange }: DeckColorPickerProps) {
+  const t = useTexts();
   const id = useId();
   return (
     <div>
-      <p id={id} className="mb-2 text-label">Color</p>
+      <p id={id} className="mb-2 text-label">{t.deck.color}</p>
       <RadioGroup.Root aria-labelledby={id} name="color" value={value} defaultValue={defaultValue} onValueChange={(v) => onValueChange?.(v as DeckColor)} className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-2">
-        {colorNames.map(([color, name]) => (
+        {colors.map((color) => (
           <RadioGroup.Item key={color} value={color} className={`flex min-h-13 cursor-pointer items-center gap-2 rounded-swatch border-2 border-divider bg-surface px-2.5 py-1.5 text-label data-[state=checked]:border-accent data-[state=checked]:bg-haze ${focusRing}`}>
             <span className={`grid size-7 shrink-0 place-items-center rounded-full text-on-deep ${deckColor[color]}`}>
               <RadioGroup.Indicator><CheckIcon size={16} width={3} /></RadioGroup.Indicator>
             </span>
-            {name}
+            {t.deck.colors[color]}
           </RadioGroup.Item>
         ))}
       </RadioGroup.Root>
@@ -192,12 +209,13 @@ export type DailyWordsStepperProps = {
 const stepButton = `h-14 cursor-pointer rounded-lg bg-lavender text-[26px] leading-none font-bold text-ink ${focusRing}`;
 
 export function DailyWordsStepper({ value, onValueChange, error, children }: DailyWordsStepperProps) {
+  const t = useTexts();
   const id = useId();
   return (
     <div role="group" aria-labelledby={id} className="flex flex-col gap-1.5">
-      <Label.Root id={id} htmlFor={`${id}-field`} className="text-label">Words to practice each day</Label.Root>
+      <Label.Root id={id} htmlFor={`${id}-field`} className="text-label">{t.editDeck.wordsADay}</Label.Root>
       <div className="grid grid-cols-[56px_minmax(0,1fr)_56px] gap-2">
-        <button type="button" aria-label="Fewer words" className={stepButton} onClick={() => onValueChange(fewerWords(value))}>−</button>
+        <button type="button" aria-label={t.editDeck.fewer} className={stepButton} onClick={() => onValueChange(fewerWords(value))}>−</button>
         <input
           id={`${id}-field`}
           inputMode="numeric"
@@ -207,7 +225,7 @@ export function DailyWordsStepper({ value, onValueChange, error, children }: Dai
           onChange={(e) => onValueChange(readWords(e.target.value))}
           className={`h-14 w-full rounded-lg border border-field-line bg-surface text-center font-display text-[28px] font-extrabold text-ink ${focusRing}`}
         />
-        <button type="button" aria-label="More words" className={stepButton} onClick={() => onValueChange(moreWords(value))}>+</button>
+        <button type="button" aria-label={t.editDeck.more} className={stepButton} onClick={() => onValueChange(moreWords(value))}>+</button>
       </div>
       {error && <p id={`${id}-error`} role="alert" className="text-small font-semibold text-error">{error}</p>}
       {children && <p role="status" className="text-small text-pretty text-muted">{children}</p>}
@@ -248,13 +266,14 @@ export type StageFilterProps = {
 };
 
 export function StageFilter({ counts, value, onValueChange }: StageFilterProps) {
+  const t = useTexts();
   const all = counts.reduce((a, b) => a + b, 0);
-  const items: [Stage | "all", string, number][] = [["all", "All", all], ...stages.map((s, i): [Stage, string, number] => [s, stageName[s], counts[i]])];
+  const items: [Stage | "all", string, number][] = [["all", t.editDeck.all, all], ...stages.map((s, i): [Stage, string, number] => [s, t.stages[s], counts[i]])];
   return (
-    <ToggleGroup.Root type="single" aria-label="Show cards by stage" value={value} onValueChange={(v) => v && onValueChange(v as Stage | "all")} className="flex flex-wrap gap-2">
+    <ToggleGroup.Root type="single" aria-label={t.editDeck.showStage} value={value} onValueChange={(v) => v && onValueChange(v as Stage | "all")} className="flex flex-wrap gap-2">
       {items.map(([stage, name, n]) => (
         <ToggleGroup.Item key={stage} value={stage} className={`min-h-11 cursor-pointer rounded-full border-[1.5px] border-choice-line bg-surface px-4 text-small font-semibold text-ink data-[state=on]:border-accent data-[state=on]:bg-accent data-[state=on]:text-on-deep ${focusRing}`}>
-          {name} {n}
+          {name} {t.num(n)}
         </ToggleGroup.Item>
       ))}
     </ToggleGroup.Root>
@@ -264,12 +283,13 @@ export function StageFilter({ counts, value, onValueChange }: StageFilterProps) 
 export type CsvDropZoneProps = { onFile: (file: File) => void; autoFocus?: boolean };
 
 export function CsvDropZone({ onFile, autoFocus }: CsvDropZoneProps) {
+  const t = useTexts();
   return (
     <div className="relative flex min-h-[280px] flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-accent bg-mist px-6 py-8 text-center text-ink has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-focus-ring">
       <UploadIcon size={48} width={1.75} className="text-accent" />
-      <p className="font-display text-title-section">Drop your CSV here</p>
-      <p>or click to choose a file. One card per line: front, back, example.</p>
-      <input type="file" autoFocus={autoFocus} accept=".csv,.tsv,.txt,text/csv" aria-label="Choose a CSV file" className="absolute inset-0 size-full cursor-pointer opacity-0" onChange={(e) => { const file = e.target.files?.[0]; if (file) onFile(file); e.target.value = ""; }} />
+      <p className="font-display text-title-section">{t.csv.drop}</p>
+      <p>{t.csv.dropText}</p>
+      <input type="file" autoFocus={autoFocus} accept=".csv,.tsv,.txt,text/csv" aria-label={t.csv.choose} className="absolute inset-0 size-full cursor-pointer opacity-0" onChange={(e) => { const file = e.target.files?.[0]; if (file) onFile(file); e.target.value = ""; }} />
     </div>
   );
 }

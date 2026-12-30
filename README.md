@@ -6,20 +6,22 @@ Lilac is a flashcard app for learning a language, a few words a day. You say how
 
 It's named after the flower. A lilac floret has four petals, and each card in Lilac has four stages. As you learn a word, its petals open.
 
-To see the design, look at the pictures in [docs/images](docs/images). The [design file](docs/design/Lilac-flashcards.html) has every page: download it and open it in a browser. How everything works is in the [rules](docs/rules/lilac-rules.md).
+To see the design, download the [design file](docs/design/Lilac-flashcards.html), which has every page, and open it in a browser. How everything works is in the [rules](docs/rules/lilac-rules.md), and the tables are in the [database diagram](docs/database/lilac-schema.md).
 
 ## Where it stands
 
-Lilac is still being built, so most of the design isn't in the app yet.
+Every page of the design works, on phone and desktop. Lilac isn't online yet, but you can run it on your own computer.
 
 **What works now**
 
-- You can sign up, log in and log out with an email and a password, or with Google if you add your own keys. Lilac sends you links to confirm your email and to set a new password.
-- You can create a deck, find it on Home, open its page and add cards one by one or from a CSV file. You can edit and delete its cards, change the deck's name and words a day, or delete the deck. Its page shows how many cards are waiting today, the reviews of the next days and how many words you know. "Study" goes through today's cards, and each rating picks the day you see the word next. When a deck is finished for today, you see a kind message and your results. Eight cards in a row without a Hard earn a lucky flower. Home adds up the cards that are ready in all your decks, and "Start studying" there leads to a session. Every rating earns XP and counts for the daily goal and the streak. Home shows your level, today's flower, the flowers of this week and your days in a row. Your profile shows what you have reached so far, and you can change your name and daily goal there.
-- One command starts the app and its database with Docker.
-- The [database](docs/database/lilac-schema.md) is designed and tested.
+- **Your account:** sign up, log in and log out with an email and a password, or with Google if you add your own keys. Lilac sends you links to confirm your email and to set a new password.
+- **Decks and cards:** create a deck and add cards one by one or from a CSV file. You can edit and delete cards, change a deck's name and words a day, or delete the deck. Its page shows how many cards are waiting today, the reviews of the next days and how many words you know.
+- **Studying:** go through today's cards from Home or from a deck's page. Each rating picks the day you see the word next. When a deck is finished for today, you see a kind message and your results.
+- **Rewards:** every rating earns XP and counts for the daily goal and the streak. Eight cards in a row without a Hard earn a lucky flower. Home shows your level, today's flower, the flowers of this week and your days in a row.
+- **Profile:** see what you have reached so far, and change your name, daily goal and language.
+- **Languages:** Lilac speaks English, German and Brazilian Portuguese. It follows your browser until you choose one on Log in, Sign up or Profile. Your choice stays with your account and on the device, also after you log out.
 
-**What comes next** is in the [milestones](https://github.com/Ghazaleh-ans/Lilac/milestones).
+**What comes next** is putting Lilac online, then Persian and help from AI. The plan is in the [milestones](https://github.com/Ghazaleh-ans/Lilac/milestones).
 
 ## Run it yourself
 

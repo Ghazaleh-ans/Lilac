@@ -31,7 +31,7 @@ test("a front is in a deck only once, also with other spaces or another letter f
   const deck = await newDeck();
   await add(deck, "über".normalize("NFD"));
   for (const front of ["über", " über ", "über".normalize("NFD")]) {
-    assert.deepEqual(await add(deck, front), { errors: { front: "This front is already in the deck." } });
+    assert.deepEqual(await add(deck, front), { errors: { front: "taken" } });
   }
   assert.deepEqual((await saved(deck)).map((c) => c.front), ["über".normalize("NFC")]);
   assert.ok("id" in await add(await newDeck(), "über")); // Another deck can have it too.
@@ -39,17 +39,17 @@ test("a front is in a deck only once, also with other spaces or another letter f
 
 test("an empty side and a front over 500 characters are refused", async () => {
   const deck = await newDeck();
-  const missing = { errors: { form: "Fill in the front and the back first." } };
+  const missing = { errors: { form: "empty" } };
   assert.deepEqual(await add(deck, " "), missing);
   assert.deepEqual(await add(deck, "neu", " "), missing);
-  assert.deepEqual(await add(deck, "a".repeat(501)), { errors: { front: "Use at most 500 characters." } });
+  assert.deepEqual(await add(deck, "a".repeat(501)), { errors: { front: "tooLong" } });
   assert.deepEqual(await saved(deck), []);
   assert.ok("id" in await add(deck, "🌸".repeat(500)));
 });
 
 test("nobody can add cards to another person's deck, or delete them", async () => {
   const deck = await newDeck();
-  const noDeck = { errors: { form: "We can't find this deck. Choose another one." } };
+  const noDeck = { errors: { form: "noDeck" } };
   assert.deepEqual(await add(deck, "neu", "x", "", "max"), noDeck);
   assert.deepEqual(await add({ id: crypto.randomUUID() }, "neu"), noDeck);
   const card = await add(deck, "neu");
@@ -89,11 +89,11 @@ test("an edit refuses an empty side, a long front, and a front that another card
   const { list, old } = await reviewedDeck();
   const before = await list();
   const edit = (front: string, back = "x") => updateCard("lena", old.id, { front, back, example: "" }, db);
-  const missing = { form: "Fill in the front and the back first." };
+  const missing = { form: "empty" };
   assert.deepEqual(await edit(" "), missing);
   assert.deepEqual(await edit("alt", " "), missing);
-  assert.deepEqual(await edit("a".repeat(501)), { front: "Use at most 500 characters." });
-  assert.deepEqual(await edit(" neu "), { front: "This front is already in the deck." });
+  assert.deepEqual(await edit("a".repeat(501)), { front: "tooLong" });
+  assert.deepEqual(await edit(" neu "), { front: "taken" });
   assert.deepEqual(await list(), before);
   assert.equal(await edit("alt", "old"), undefined); // Its own front isn't a duplicate.
 });
@@ -114,17 +114,17 @@ test("undo is refused when the front is in the deck again, or the deck is gone",
   const { deck, old } = await reviewedDeck();
   await deleteCard("lena", old.id, db);
   await add(deck, "alt");
-  assert.deepEqual(await restoreCard("lena", old, db), { front: "This front is already in the deck." });
+  assert.deepEqual(await restoreCard("lena", old, db), { front: "taken" });
   await deleteDeck("lena", deck.id, db);
-  assert.deepEqual(await restoreCard("lena", old, db), { form: "We can't find this deck anymore." });
+  assert.deepEqual(await restoreCard("lena", old, db), { form: "deckGone" });
 });
 
 test("nobody can change another person's cards, also not with undo", async () => {
   const { list, old } = await reviewedDeck();
   const before = await list();
-  assert.deepEqual(await updateCard("max", old.id, { front: "meins", back: "mine", example: "" }, db), { form: "We can't find this card anymore." });
+  assert.deepEqual(await updateCard("max", old.id, { front: "meins", back: "mine", example: "" }, db), { form: "cardGone" });
   assert.equal(await deleteCard("max", old.id, db), undefined);
-  assert.deepEqual(await restoreCard("max", { ...old, id: crypto.randomUUID(), front: "meins" }, db), { form: "We can't find this deck anymore." });
+  assert.deepEqual(await restoreCard("max", { ...old, id: crypto.randomUUID(), front: "meins" }, db), { form: "deckGone" });
   const own = await addDeck("max", { name: "Mine", color: "plum" }, db);
   await restoreCard("max", { ...old, deckId: own, front: "meins" }, db); // Lena's card has this id.
   assert.deepEqual(await listCards("max", own, db), []);
@@ -257,7 +257,7 @@ test("an import without a good line makes no new deck, and one that fails saves 
 test("nobody can import into another person's deck, or see its fronts", async () => {
   const deck = await newDeck();
   await add(deck, "alt");
-  assert.deepEqual(await importCards("max", deck, lines("neu"), db), { errors: { form: "We can't find this deck. Choose another one." } });
+  assert.deepEqual(await importCards("max", deck, lines("neu"), db), { errors: { form: "noDeck" } });
   assert.deepEqual(await listFronts("max", deck.id, db), []);
   assert.deepEqual(await listFronts("lena", deck.id, db), ["alt"]);
 });

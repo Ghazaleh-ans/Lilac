@@ -20,8 +20,6 @@ export const shapes = {
 /** How many cards are Hard, Tricky, Good and Easy. */
 export type StageCounts = [number, number, number, number];
 
-export const cardCount = (n: number) => `${n} ${n === 1 ? "card" : "cards"}`;
-
 /** A deck's own number, from its uuid, so its lilac always looks the same. */
 export const deckSeed = (deckId: string) => parseInt(deckId.slice(0, 4), 16);
 

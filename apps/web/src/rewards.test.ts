@@ -8,7 +8,7 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import { rateCard } from "./cards.ts";
 import { cards, studyDays, user } from "./db/schema.ts";
 import { addDeck, deleteDeck, updateDeck } from "./decks.ts";
-import { updateDailyGoal, updateName } from "./profile.ts";
+import { adoptLanguage, updateDailyGoal, updateLanguage, updateName } from "./profile.ts";
 import { getHome, levelFor } from "./rewards.ts";
 
 const db = drizzle();
@@ -47,7 +47,7 @@ test("a new person has nothing yet", async () => {
   const { week, decks, ...rest } = await home(noon(10));
   assert.equal(decks.length, 1);
   assert.deepEqual(rest, { today: "2027-03-10", ready: 0, counts: [0, 0, 0, 0], level: 1, xp: 0, needed: 125, done: 0, goal: 0, lucky: 0, streak: 0 });
-  assert.deepEqual(week, ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((day) => ({ day, open: 0, lucky: false, today: day === "Wednesday" })));
+  assert.deepEqual(week, ["08", "09", "10", "11", "12", "13", "14"].map((day) => ({ day: `2027-03-${day}`, open: 0, lucky: false, today: day === "10" })));
 });
 
 test("the goal is lower with fewer cards, follows them during the day, and past days keep theirs", async () => {
@@ -102,6 +102,18 @@ test("a name is saved without the spaces around it, and an empty or long one is 
   for (const wrong of ["", "  ", "x".repeat(41)]) await assert.rejects(updateName(id, wrong, db));
   assert.equal(await saved(), "Lena Maria");
   assert.equal(await saved(other.id), "Lena");
+});
+
+test("a language is saved, and an unknown one is refused", async () => {
+  const { id } = await person();
+  const saved = async () => (await db.select({ language: user.language }).from(user).where(eq(user.id, id)))[0].language;
+  assert.equal(await saved(), null);
+  assert.equal(await adoptLanguage(id, "de", db), "de");
+  assert.equal(await saved(), "de");
+  await updateLanguage(id, "pt-BR", db);
+  assert.equal(await adoptLanguage(id, "de", db), "pt-BR"); // Never over a saved one.
+  for (const wrong of ["", "xx", "pt", "DE"]) await assert.rejects(updateLanguage(id, wrong as "de", db));
+  assert.equal(await saved(), "pt-BR");
 });
 
 test("a new card that didn't fit today can still be rated", async () => {
@@ -196,7 +208,7 @@ test("a lucky flower needs 8 rated cards today, and asking again doesn't add ano
   assert.deepEqual(await ask(all[15], 9), { lucky: true }); // The 16th card of the day. That a session asks only once is up to the study page.
   assert.deepEqual(await ask(all[16], 10), { lucky: false }); // Yesterday's cards don't count.
   assert.deepEqual(await flowers(), [2, 0]);
-  assert.deepEqual((await home(noon(10))).week.filter((d) => d.lucky).map((d) => d.day), ["Tuesday"]);
+  assert.deepEqual((await home(noon(10))).week.filter((d) => d.lucky).map((d) => d.day), ["2027-03-09"]);
   assert.equal((await home(noon(10))).lucky, 2);
 });
 

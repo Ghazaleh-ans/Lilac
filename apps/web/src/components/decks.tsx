@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { VisuallyHidden } from "radix-ui";
+import type { Texts } from "../texts";
+import { useTexts } from "../texts/use-texts";
 import { Button } from "./button";
 import { focusRing } from "./focus";
 import { FormError, TextField, deckColor, type DeckColor } from "./forms";
-import { cardCount, stages, type Stage, type StageCounts } from "./florets";
-import { LilacCluster, StagePill, stageName } from "./flowers";
+import { stages, type Stage, type StageCounts } from "./florets";
+import { LilacCluster, StagePill } from "./flowers";
 
 export type DeckCardProps = {
   name: string;
@@ -21,6 +23,7 @@ export type DeckCardProps = {
 };
 
 export function DeckCard({ name, color, href, counts, ready, seed }: DeckCardProps) {
+  const t = useTexts();
   const all = counts.reduce((a, b) => a + b, 0);
   return (
     <Link href={href} className={`flex min-w-0 items-center gap-4 rounded-2xl p-4 text-on-deep wide:flex-col wide:items-stretch wide:px-6 wide:pt-5 wide:pb-6 ${deckColor[color]} ${focusRing}`}>
@@ -28,8 +31,8 @@ export function DeckCard({ name, color, href, counts, ready, seed }: DeckCardPro
       <div className="min-w-0">
         <h3 className="mb-1.5 font-display text-title-card text-balance wrap-anywhere">{name}</h3>
         <p className="text-small text-on-deep-muted">
-          {cardCount(all)}, <strong className="text-on-deep">{all ? `${ready} ready` : "add some"}</strong>
-          {all > 0 && <VisuallyHidden.Root>: {stages.map((stage, i) => `${counts[i]} ${stageName[stage]}`).join(", ")}</VisuallyHidden.Root>}
+          {t.cards(all)}, <strong className="text-on-deep">{all ? t.home.readyInDeck(ready) : t.home.addSome}</strong>
+          {all > 0 && <VisuallyHidden.Root>: {stages.map((stage, i) => `${t.num(counts[i])} ${t.stages[stage]}`).join(", ")}</VisuallyHidden.Root>}
         </p>
       </div>
     </Link>
@@ -48,6 +51,7 @@ export type DeckPanelProps = Pick<DeckCardProps, "name" | "color" | "counts" | "
 
 /** The deck's large blossom and its name, for the deck's own page. */
 export function DeckPanel({ name, color, counts, seed, children, editHref, addHref, study }: DeckPanelProps) {
+  const t = useTexts();
   return (
     <section data-ground="dark" className={`flex flex-col gap-5 rounded-3xl p-5 text-on-deep wide:w-80 wide:shrink-0 wide:p-7 ${deckColor[color]}`}>
       <LilacCluster counts={counts} seed={seed} shape="page" className="h-[190px] w-full wide:h-[310px]" />
@@ -56,10 +60,10 @@ export function DeckPanel({ name, color, counts, seed, children, editHref, addHr
         <p className="text-on-deep-muted">{children}</p>
       </div>
       <div className="flex flex-col gap-2.5">
-        {study && <Button asChild><Link href={study.href}>Study {cardCount(study.cards)}</Link></Button>}
+        {study && <Button asChild><Link href={study.href}>{t.deck.study(study.cards)}</Link></Button>}
         <div className="grid auto-cols-fr grid-flow-col gap-2.5">
-          <Button asChild kind="outline-on-dark" size="dialog"><Link href={editHref}>Edit deck</Link></Button>
-          {addHref && <Button asChild kind="outline-on-dark" size="dialog"><Link href={addHref}>Add cards</Link></Button>}
+          <Button asChild kind="outline-on-dark" size="dialog"><Link href={editHref}>{t.deck.edit}</Link></Button>
+          {addHref && <Button asChild kind="outline-on-dark" size="dialog"><Link href={addHref}>{t.deck.addCards}</Link></Button>}
         </div>
       </div>
     </section>
@@ -83,6 +87,7 @@ export type EditableCardsProps = {
 };
 
 function useRowEdit(onSave: EditableCardsProps["onSave"]) {
+  const t = useTexts();
   const [id, setId] = useState<string | null>(null);
   // The card edited last. Its Edit button gets the focus back.
   const [last, setLast] = useState<string | null>(null);
@@ -92,7 +97,7 @@ function useRowEdit(onSave: EditableCardsProps["onSave"]) {
   const stop = () => setId(null);
   const save = async () => {
     if (!id) return;
-    const empty = (words: string) => (words.trim() ? undefined : "Fill this in first.");
+    const empty = (words: string) => (words.trim() ? undefined : t.editDeck.fillIn);
     const missing = { front: empty(draft.front), back: empty(draft.back) };
     if (missing.front || missing.back) return setErrors(missing);
     setSaving(true);
@@ -124,16 +129,17 @@ function useRowEdit(onSave: EditableCardsProps["onSave"]) {
 type RowsProps = Pick<EditableCardsProps, "cards" | "lang" | "onDelete" | "deleting"> & { edit: ReturnType<typeof useRowEdit> };
 
 function RowButtons({ card, edit, onDelete, deleting }: { card: Card } & Pick<RowsProps, "edit" | "onDelete" | "deleting">) {
+  const t = useTexts();
   // The keys make React add a new Edit button after an edit, so autoFocus works.
   return edit.id === card.id ? (
     <div key="editing" className="flex flex-wrap gap-1">
-      <Button size="sm" loading={edit.saving} onClick={edit.save}>Save</Button>
-      <Button kind="text" disabled={edit.saving} onClick={edit.stop}>Cancel</Button>
+      <Button size="sm" loading={edit.saving} onClick={edit.save}>{t.save}</Button>
+      <Button kind="text" disabled={edit.saving} onClick={edit.stop}>{t.cancel}</Button>
     </div>
   ) : (
-    <div key="reading" className="-ml-2.5 flex">
-      <Button kind="text" autoFocus={edit.last === card.id} aria-label={`Edit ${card.front}`} disabled={edit.saving} onFocus={edit.focused} onClick={() => edit.start(card)}>Edit</Button>
-      <Button kind="text-danger" aria-label={`Delete ${card.front}`} loading={deleting === card.id} onClick={() => onDelete(card.id)}>Delete</Button>
+    <div key="reading" className="-ml-2.5 flex flex-wrap">
+      <Button kind="text" autoFocus={edit.last === card.id} aria-label={t.editDeck.editCard(card.front)} disabled={edit.saving} onFocus={edit.focused} onClick={() => edit.start(card)}>{t.edit}</Button>
+      <Button kind="text-danger" aria-label={t.editDeck.deleteCard(card.front)} loading={deleting === card.id} onClick={() => onDelete(card.id)}>{t.delete}</Button>
     </div>
   );
 }
@@ -154,14 +160,15 @@ export function EditableCards({ onSave, ...props }: EditableCardsProps) {
 }
 
 function CardTable({ cards, lang, edit, ...buttons }: RowsProps) {
+  const t = useTexts();
   return (
     <table className={table}>
       <thead>
         <tr>
-          <th scope="col" className={`w-[37%] ${head}`}>Front</th>
-          <th scope="col" className={`w-[27%] ${head}`}>Back</th>
-          <th scope="col" className={`w-[16%] ${head}`}>Stage</th>
-          <th scope="col" className={`w-[20%] ${head}`}><VisuallyHidden.Root>Change</VisuallyHidden.Root></th>
+          <th scope="col" className={`w-[37%] ${head}`}>{t.front}</th>
+          <th scope="col" className={`w-[27%] ${head}`}>{t.back}</th>
+          <th scope="col" className={`w-[16%] ${head}`}>{t.stage}</th>
+          <th scope="col" className={`w-[20%] ${head}`}><VisuallyHidden.Root>{t.editDeck.change}</VisuallyHidden.Root></th>
         </tr>
       </thead>
       <tbody>
@@ -171,12 +178,12 @@ function CardTable({ cards, lang, edit, ...buttons }: RowsProps) {
             <tr key={c.id} className={now ? "align-top" : "align-middle"}>
               <th scope="row" className={`${cell} font-normal`}>
                 {now ? (
-                  <div className="flex flex-col gap-2.5"><TextField label="Front" lang={lang} autoFocus {...edit.field("front")} /><TextField label="Example" lang={lang} {...edit.field("example")} /><FormError>{edit.formError}</FormError></div>
+                  <div className="flex flex-col gap-2.5"><TextField label={t.front} lang={lang} autoFocus {...edit.field("front")} /><TextField label={t.example} lang={lang} {...edit.field("example")} /><FormError>{edit.formError}</FormError></div>
                 ) : (
                   <div lang={lang} className="leading-[1.35]"><span className="block text-row-word">{c.front}</span><span className="text-[14px] text-muted">{c.example}</span></div>
                 )}
               </th>
-              <td className={cell}>{now ? <TextField label="Back" {...edit.field("back")} /> : c.back}</td>
+              <td className={cell}>{now ? <TextField label={t.back} {...edit.field("back")} /> : c.back}</td>
               <td className={cell}><StagePill stage={c.stage} /></td>
               <td className={cell}><RowButtons card={c} edit={edit} {...buttons} /></td>
             </tr>
@@ -188,15 +195,16 @@ function CardTable({ cards, lang, edit, ...buttons }: RowsProps) {
 }
 
 function CardList({ cards, lang, edit, ...buttons }: RowsProps) {
+  const t = useTexts();
   return (
     <ul className="divide-y divide-haze overflow-hidden rounded-xl border border-lavender bg-surface text-ink">
       {cards.map((c) => (
         <li key={c.id} className="px-4 py-3">
           {edit.id === c.id ? (
             <div className="mb-3 flex flex-col gap-3">
-              <TextField label="Front" lang={lang} autoFocus {...edit.field("front")} />
-              <TextField label="Back" {...edit.field("back")} />
-              <TextField label="Example" lang={lang} {...edit.field("example")} />
+              <TextField label={t.front} lang={lang} autoFocus {...edit.field("front")} />
+              <TextField label={t.back} {...edit.field("back")} />
+              <TextField label={t.example} lang={lang} {...edit.field("example")} />
               <FormError>{edit.formError}</FormError>
             </div>
           ) : (
@@ -222,15 +230,16 @@ export type AddedCardsProps = {
 
 /** The cards from this visit to Add cards. */
 export function AddedCards({ cards, onUndo, undoing }: AddedCardsProps) {
+  const t = useTexts();
   const id = useId();
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2 text-ink">
-      <h2 id={id} className="font-bold">Added just now</h2>
+      <h2 id={id} className="font-bold">{t.addCards.addedNow}</h2>
       <ul className="divide-y divide-haze overflow-hidden rounded-lg border border-lavender bg-surface">
         {cards.map((c) => (
           <li key={c.id} className="flex items-center justify-between gap-3 py-1.5 pr-2 pl-4">
             <span className="min-w-0 wrap-anywhere"><strong>{c.front}</strong> {c.back}</span>
-            <Button kind="text" className="shrink-0" aria-label={`Undo ${c.front}`} loading={undoing === c.id} onClick={() => onUndo(c.id)}>Undo</Button>
+            <Button kind="text" className="shrink-0" aria-label={t.addCards.undoCard(c.front)} loading={undoing === c.id} onClick={() => onUndo(c.id)}>{t.undo}</Button>
           </li>
         ))}
       </ul>
@@ -239,7 +248,7 @@ export function AddedCards({ cards, onUndo, undoing }: AddedCardsProps) {
 }
 
 export type ImportTableProps = {
-  rows: { front: string; back: string; example?: string; result: keyof typeof results }[];
+  rows: { front: string; back: string; example?: string; result: keyof Texts["csv"]["results"] }[];
   onImport: () => void;
   loading?: boolean;
   /** How many cards were saved, once the import is done. */
@@ -248,9 +257,8 @@ export type ImportTableProps = {
   studyHref?: string;
 };
 
-const results = { ready: "Ready", "in-deck": "Already in deck", "no-front": "Front is empty", "no-back": "Back is empty", "too-long": "Front is too long" };
-
 export function ImportTable({ rows, onImport, loading, imported, studyHref }: ImportTableProps) {
+  const t = useTexts();
   const ready = rows.filter((r) => r.result === "ready").length;
   const skipped = rows.length - ready;
   return (
@@ -258,10 +266,10 @@ export function ImportTable({ rows, onImport, loading, imported, studyHref }: Im
       <table className={table}>
         <thead>
           <tr>
-            <th scope="col" className={head}>Front</th>
-            <th scope="col" className={head}>Back</th>
-            <th scope="col" className={`${head} hidden wide:table-cell`}>Example</th>
-            <th scope="col" className={head}>Result</th>
+            <th scope="col" className={head}>{t.front}</th>
+            <th scope="col" className={head}>{t.back}</th>
+            <th scope="col" className={`${head} hidden wide:table-cell`}>{t.example}</th>
+            <th scope="col" className={head}>{t.csv.result}</th>
           </tr>
         </thead>
         <tbody>
@@ -272,19 +280,19 @@ export function ImportTable({ rows, onImport, loading, imported, studyHref }: Im
                 <th scope="row" className={`${cell} font-bold`}>{r.front}</th>
                 <td className={cell}>{r.back}</td>
                 <td className={`${cell} hidden text-muted wide:table-cell`}>{r.example}</td>
-                <td className={`${cell} text-small font-semibold ${bad ? "text-error" : ""}`}>{results[r.result]}</td>
+                <td className={`${cell} text-small font-semibold ${bad ? "text-error" : ""}`}>{t.csv.results[r.result]}</td>
               </tr>
             );
           })}
         </tbody>
       </table>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        {imported === undefined && <Button className="max-wide:w-full" loading={loading} disabled={ready === 0} onClick={onImport}>Import {cardCount(ready)}</Button>}
+        {imported === undefined && <Button className="max-wide:w-full" loading={loading} disabled={ready === 0} onClick={onImport}>{t.csv.import(ready)}</Button>}
         <p role="status">
-          {imported === undefined ? (skipped ? `${cardCount(skipped)} will be skipped.` : "Every line is ready.")
-            : `${cardCount(imported)} added. ${imported < ready ? "The rest were already in the deck." : imported === 1 ? "It starts as Hard, so you will see it first." : "They start as Hard, so you will see them first."}`}
+          {imported === undefined ? (skipped ? t.csv.skipped(skipped) : t.csv.allReady)
+            : `${t.csv.added(imported)} ${imported < ready ? t.csv.restInDeck : t.csv.startAsHard(imported)}`}
         </p>
-        {imported && studyHref ? <Button asChild className="max-wide:w-full"><Link href={studyHref}>Study {imported === 1 ? "it" : "them"} now</Link></Button> : null}
+        {imported && studyHref ? <Button asChild className="max-wide:w-full"><Link href={studyHref}>{t.csv.studyNow(imported)}</Link></Button> : null}
       </div>
     </div>
   );
@@ -320,14 +328,15 @@ export function TodayPanel({ title, text, children, progress }: TodayPanelProps)
 export type EmptyDeckProps = { addHref?: string; importHref?: string };
 
 export function EmptyDeck({ addHref, importHref }: EmptyDeckProps) {
+  const t = useTexts();
   return (
     <section className="rounded-3xl bg-blush px-5 py-7 text-ink wide:px-12 wide:py-11">
-      <h2 className="font-display text-title-panel max-wide:text-[28px]">This deck is empty</h2>
-      <p className="mt-3 max-w-[420px] text-lead text-pretty">Add your first cards, and your status will show up here.</p>
+      <h2 className="font-display text-title-panel max-wide:text-[28px]">{t.deck.empty}</h2>
+      <p className="mt-3 max-w-[420px] text-lead text-pretty">{t.deck.emptyText}</p>
       {(addHref || importHref) && (
         <div className="mt-6 flex flex-wrap gap-2.5">
-          {addHref && <Button asChild className="max-wide:w-full"><Link href={addHref}>Add cards</Link></Button>}
-          {importHref && <Button asChild kind="outline" size="lg" className="max-wide:w-full"><Link href={importHref}>Import a CSV file</Link></Button>}
+          {addHref && <Button asChild className="max-wide:w-full"><Link href={addHref}>{t.deck.addCards}</Link></Button>}
+          {importHref && <Button asChild kind="outline" size="lg" className="max-wide:w-full"><Link href={importHref}>{t.deck.importCsv}</Link></Button>}
         </div>
       )}
     </section>

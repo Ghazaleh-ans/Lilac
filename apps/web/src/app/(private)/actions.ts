@@ -2,11 +2,18 @@
 
 import { refresh } from "next/cache";
 import type { DeckColor, Stage } from "../../components";
-import { addCard, deleteCard, importCards, listFronts, rateCard, restoreCard, updateCard, type NewCard, type SavedCard } from "../../cards";
+import { addCard, deleteCard, importCards, listFronts, rateCard, restoreCard, updateCard, type Errors, type NewCard, type SavedCard } from "../../cards";
+import { getTexts } from "../../current-language";
 import { requireUser } from "../../current-user";
 import { addDeck, deleteDeck, updateDeck } from "../../decks";
 import { updateDailyGoal, updateName } from "../../profile";
 import { getHome } from "../../rewards";
+
+/** Says in the person's language what to fix on a card. */
+async function inWords(errors: Errors) {
+  const { cardErrors } = await getTexts();
+  return { front: errors.front && cardErrors[errors.front], form: errors.form && cardErrors[errors.form] };
+}
 
 /** Gives back the new deck's address. */
 export async function createDeck(name: string, color: DeckColor) {
@@ -19,7 +26,8 @@ export async function createDeck(name: string, color: DeckColor) {
 export async function createCard(deck: { id: string } | { name: string }, card: NewCard) {
   const { id } = await requireUser();
   const added = await addCard(id, deck, card);
-  if (!("errors" in added)) refresh(); // So the deck list has a new deck, and going back shows the new number of cards.
+  if ("errors" in added) return { errors: await inWords(added.errors) };
+  refresh(); // So the deck list has a new deck, and going back shows the new number of cards.
   return added;
 }
 
@@ -32,15 +40,16 @@ export async function getFronts(deckId: string) {
 export async function createCards(deck: { id: string } | { name: string }, lines: NewCard[]) {
   const { id } = await requireUser();
   const imported = await importCards(id, deck, lines);
-  if (!("errors" in imported)) refresh(); // As for one card.
+  if ("errors" in imported) return { errors: await inWords(imported.errors) };
+  refresh(); // As for one card.
   return imported;
 }
 
 export async function saveCard(cardId: string, card: NewCard) {
   const { id } = await requireUser();
   const errors = await updateCard(id, cardId, card);
-  if (!errors) refresh();
-  return errors;
+  if (errors) return inWords(errors);
+  refresh();
 }
 
 /** Gives back the deleted card, for undoRemoveCard. */
@@ -54,8 +63,8 @@ export async function removeCard(cardId: string) {
 export async function undoRemoveCard(card: SavedCard) {
   const { id } = await requireUser();
   const errors = await restoreCard(id, card);
-  if (!errors) refresh();
-  return errors;
+  if (errors) return inWords(errors);
+  refresh();
 }
 
 /** Says if the rating earned a lucky flower, or undefined when it doesn't count: the card was rated since lastReviewedOn, or is gone. */

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { AlertDialog, Dialog } from "radix-ui";
+import { useTexts } from "../texts/use-texts";
 import { Button } from "./button";
 import { DeckColorPicker, TextField, deckColor, deckNameError, type DeckColor } from "./forms";
 import { focusRing } from "./focus";
@@ -55,18 +56,19 @@ export function ConfirmDialog({ trigger, title, children, keep, confirm, onConfi
 type CreatedDeck = { name: string; color: DeckColor; href: string };
 
 function Created({ name, color, href, focusLink = false }: CreatedDeck & { focusLink?: boolean }) {
+  const t = useTexts();
   const link = useRef<HTMLAnchorElement>(null);
   useEffect(() => { if (focusLink) link.current?.focus(); }, [focusLink]);
   return (
     <div className="flex flex-col gap-5 text-center">
       <div className={`rounded-xl p-5 ${deckColor[color]}`}><LilacCluster counts={[0, 0, 0, 0]} seed={9} className="h-[180px] w-full" /></div>
       <div role="status">
-        <Dialog.Title className="mb-2 font-display text-title-dialog">Deck created</Dialog.Title>
-        <Dialog.Description className="text-balance wrap-anywhere">“{name}” is on your home page. It&apos;s empty for now, so open it when you want to add cards.</Dialog.Description>
+        <Dialog.Title className="mb-2 font-display text-title-dialog">{t.deck.created}</Dialog.Title>
+        <Dialog.Description className="text-balance wrap-anywhere">{t.deck.createdText(name)}</Dialog.Description>
       </div>
       <div className="flex flex-wrap gap-2.5">
-        <Dialog.Close asChild><Button kind="outline" size="dialog" className="flex-[1_1_130px]">Done</Button></Dialog.Close>
-        <Button asChild size="dialog" className="flex-[1_1_130px]"><Link ref={link} href={href}>Open deck</Link></Button>
+        <Dialog.Close asChild><Button kind="outline" size="dialog" className="flex-[1_1_130px]">{t.done}</Button></Dialog.Close>
+        <Button asChild size="dialog" className="flex-[1_1_130px]"><Link ref={link} href={href}>{t.deck.open}</Link></Button>
       </div>
     </div>
   );
@@ -107,6 +109,7 @@ export function NewDeckDialog({ trigger, onCreate, onOpenAutoFocus, ...props }: 
 
 // Its own component, so each opening starts empty and a slow answer can't change a later one.
 function NewDeckContent({ onCreate, onOpenAutoFocus }: Pick<NewDeckDialogProps, "onCreate" | "onOpenAutoFocus">) {
+  const t = useTexts();
   const [name, setName] = useState("");
   const [color, setColor] = useState<DeckColor>("purple");
   const [error, setError] = useState("");
@@ -115,7 +118,7 @@ function NewDeckContent({ onCreate, onOpenAutoFocus }: Pick<NewDeckDialogProps, 
 
   async function create(event: FormEvent) {
     event.preventDefault();
-    const wrong = deckNameError(name);
+    const wrong = deckNameError(name, t);
     if (wrong) return setError(wrong);
     const deck = { name: name.trim(), color };
     setCreating(true);
@@ -123,7 +126,7 @@ function NewDeckContent({ onCreate, onOpenAutoFocus }: Pick<NewDeckDialogProps, 
       setMade({ ...deck, href: await onCreate(deck.name, deck.color) });
     } catch {
       // The deck can be saved even when the answer gets lost, and trying again would make a second one.
-      setError("We can't tell if your deck was created. Reload the page to check before you try again.");
+      setError(t.deck.unsure);
     } finally {
       setCreating(false);
     }
@@ -135,12 +138,12 @@ function NewDeckContent({ onCreate, onOpenAutoFocus }: Pick<NewDeckDialogProps, 
         <Created {...made} focusLink />
       ) : (
         <form onSubmit={create} noValidate className="flex flex-col gap-5">
-          <Dialog.Title className="font-display text-title-dialog">New deck</Dialog.Title>
-          <TextField label="Deck name" large placeholder="French verbs" value={name} error={error} onChange={(e) => { setName(e.target.value); setError(""); }} />
+          <Dialog.Title className="font-display text-title-dialog">{t.deck.new}</Dialog.Title>
+          <TextField label={t.deck.name} large placeholder={t.deck.nameExample} value={name} error={error} onChange={(e) => { setName(e.target.value); setError(""); }} />
           <DeckColorPicker value={color} onValueChange={setColor} />
           <div className="mt-1 flex flex-wrap gap-2.5">
-            <Dialog.Close asChild><Button kind="outline" size="dialog" className="flex-[1_1_130px]">Cancel</Button></Dialog.Close>
-            <Button type="submit" size="dialog" className="flex-[1_1_130px]" loading={creating}>Create deck</Button>
+            <Dialog.Close asChild><Button kind="outline" size="dialog" className="flex-[1_1_130px]">{t.cancel}</Button></Dialog.Close>
+            <Button type="submit" size="dialog" className="flex-[1_1_130px]" loading={creating}>{t.deck.create}</Button>
           </div>
         </form>
       )}
@@ -155,27 +158,28 @@ export type StartStudyingProps = {
 
 /** Starts the only deck's session straight away, and asks which one when there are more. Leave it out without any. */
 export function StartStudying({ decks }: StartStudyingProps) {
+  const t = useTexts();
   const look = { size: "xl", className: "max-wide:w-full" } as const;
-  if (decks.length === 1) return <Button asChild {...look}><Link href={decks[0].href}>Start studying</Link></Button>;
+  if (decks.length === 1) return <Button asChild {...look}><Link href={decks[0].href}>{t.home.startStudying}</Link></Button>;
   return (
     <Dialog.Root>
-      <Dialog.Trigger asChild><Button {...look}>Start studying</Button></Dialog.Trigger>
+      <Dialog.Trigger asChild><Button {...look}>{t.home.startStudying}</Button></Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className={scrim}>
           {/* Radix skips links and would focus Cancel, so this focuses the first deck. */}
           <Dialog.Content aria-describedby={undefined} onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).querySelector("a")?.focus(); }} className={`${sheet} max-w-dialog gap-5 p-6 wide:p-8`}>
-            <Dialog.Title className="font-display text-title-dialog">Choose a deck</Dialog.Title>
+            <Dialog.Title className="font-display text-title-dialog">{t.home.chooseDeck}</Dialog.Title>
             <ul className="flex flex-col gap-2.5">
               {decks.map((deck) => (
                 <li key={deck.href}>
                   <Link href={deck.href} className={`flex min-h-15 items-center justify-between gap-4 rounded-lg px-5 py-3 text-on-deep ${deckColor[deck.color]} ${focusRing}`}>
                     <span className="min-w-0 font-display text-title-card wrap-anywhere">{deck.name}</span>{" "}
-                    <span className="shrink-0 text-small text-on-deep-muted">{deck.ready} ready</span>
+                    <span className="shrink-0 text-small text-on-deep-muted">{t.home.readyInDeck(deck.ready)}</span>
                   </Link>
                 </li>
               ))}
             </ul>
-            <Dialog.Close asChild><Button kind="outline" size="dialog">Cancel</Button></Dialog.Close>
+            <Dialog.Close asChild><Button kind="outline" size="dialog">{t.cancel}</Button></Dialog.Close>
           </Dialog.Content>
         </Dialog.Overlay>
       </Dialog.Portal>
