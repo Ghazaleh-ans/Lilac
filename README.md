@@ -6,7 +6,7 @@ Lilac is a flashcard app for learning a language, a few words a day. You say how
 
 It's named after the flower. A lilac floret has four petals, and each card in Lilac has four stages. As you learn a word, its petals open.
 
-To see the design, look at the pictures in [docs/images](docs/images). The [design file](docs/design/Lilac-flashcards.html) has every page: download it and open it in a browser. How everything works is in the [rules](docs/rules/lilac-rules.md).
+To see the design, download the [design file](docs/design/Lilac-flashcards.html), which has every page, and open it in a browser. How everything works is in the [rules](docs/rules/lilac-rules.md).
 
 ## Where it stands
 
