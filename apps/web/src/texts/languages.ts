@@ -8,6 +8,9 @@ export const languageNames: Record<Language, string> = { en: "English", de: "Deu
 /** Keeps the choice on this device, for the pages without a login. */
 export const languageCookie = "language";
 
+/** Marks a choice made without a login. The next login saves it in the account, over the language there. */
+export const newChoiceCookie = "language-chosen";
+
 /** The language for someone whose account has none: the one chosen on this device, or else the browser's first one that Lilac has. */
 export function languageOf(headers: Headers): Language {
   const chosen = headers.get("cookie")?.match(/(?:^|;\s*)language=([^;]*)/)?.[1];

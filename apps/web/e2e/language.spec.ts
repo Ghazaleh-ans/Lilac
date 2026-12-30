@@ -11,7 +11,7 @@ async function choose(page: Page, label: string, language: string) {
 
 const html = (page: Page) => page.locator("html");
 
-test("a language chosen before signing up is in the emails, stays after logging out, and is on another device", async ({ page, browser }) => {
+test("a language chosen on Log in is in the emails, stays after logging out, is on another device, and replaces the one in the account", async ({ page, browser }) => {
   const ownAddress = () => ({ "x-forwarded-for": `10.${randomInt(256)}.${randomInt(256)}.${randomInt(256)}` });
   await page.context().setExtraHTTPHeaders(ownAddress());
   const email = `${randomUUID()}@example.com`;
@@ -50,6 +50,27 @@ test("a language chosen before signing up is in the emails, stays after logging 
   await expect.poll(async () => (await other.context().cookies()).find((c) => c.name === "language")?.value).toBe("de");
   await other.getByRole("button", { name: "Abmelden" }).click();
   await expect(other.getByRole("heading", { name: "Willkommen zurück" })).toBeVisible();
+
+  // The account has German. Choosing English on Log in replaces it.
+  const mark = async () => (await other.context().cookies()).some((c) => c.name === "language-chosen");
+  await choose(other, "Sprache", "English");
+  await expect(other.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  expect(await mark()).toBe(true);
+  await other.getByLabel("Email").fill(email);
+  await other.getByLabel("Password").fill("lilac-petal");
+  await other.getByRole("button", { name: "Log in" }).click();
+  await expect(other.getByRole("button", { name: "Log out" })).toBeVisible();
+  await expect.poll(mark).toBe(false); // Saved, so a later choice on another device counts here again.
+  await expect(other.getByRole("button", { name: "Log out" })).toBeVisible();
+  await other.reload();
+  await expect(html(other)).toHaveAttribute("lang", "en");
+
+  // The first device still has German from before, but nobody chose it for this login.
+  await page.getByLabel("E-Mail").fill(email);
+  await page.getByLabel("Passwort").fill("lilac-petal");
+  await page.getByRole("button", { name: "Anmelden" }).click();
+  await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
+  await expect(html(page)).toHaveAttribute("lang", "en");
 });
 
 test("the language changes on Profile, with the days, and decks and cards stay as they are", async ({ page }) => {
