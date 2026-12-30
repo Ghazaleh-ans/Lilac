@@ -145,7 +145,7 @@ export const ptBR: Texts = {
       "A flor de hoje com todas as quatro pétalas abertas",
     ],
     ofFour: (open) => `${open} de quatro pétalas`,
-    goal: (goal) => `cartões hoje. A cada ${goal % 4 ? "quarto da meta" : num(goal / 4)}, uma pétala se abre.`,
+    goal: (goal) => `${plural(goal, "cartão", "cartões")} hoje. A cada ${goal % 4 ? "quarto da meta" : num(goal / 4)}, uma pétala se abre.`,
     lucky: "Flor da sorte com cinco pétalas",
   },
   progress: {
@@ -164,7 +164,7 @@ export const ptBR: Texts = {
     lucky: (n) => count(n, "flor da sorte", "flores da sorte"),
     luckyFound: "até agora",
     words: (known, all) => `${num(known)} de ${count(all, "palavra", "palavras")}`,
-    wordsKnown: "em Bom ou Fácil",
+    wordsKnown: () => "em Bom ou Fácil",
   },
   profile: {
     details: "Seus dados",
@@ -200,7 +200,7 @@ export const ptBR: Texts = {
     size: (n, wordsADay) => `${cards(n)}, ${count(wordsADay, "palavra", "palavras")} por dia`,
     noCards: "Ainda sem cartões",
     status: "Seu andamento",
-    practiced: "palavras praticadas hoje",
+    practiced: (all) => plural(all, "palavra praticada hoje", "palavras praticadas hoje"),
     empty: "Este baralho está vazio",
     emptyText: "Adicione seus primeiros cartões e seu andamento vai aparecer aqui.",
     importCsv: "Importar um arquivo CSV",
@@ -335,7 +335,7 @@ die Voraussetzung,o requisito,Das ist eine Voraussetzung.
     luckyText: "Os lilases têm quatro pétalas. Uma flor rara tem cinco, e ela aparece quando você passa por 8 cartões seguidos sem nenhum Difícil.",
     cards: (n) => (n === 1 ? "Como ficou seu cartão" : `Como ficaram seus ${cards(n)}`),
     xpLeft: (xp, level) => `, ${plural(xp, "falta", "faltam")} ${num(xp)} para o nível ${num(level)}`,
-    goal: ["nenhuma pétala está aberta", "uma pétala está aberta", "duas pétalas estão abertas", "três pétalas estão abertas", "todas as quatro pétalas estão abertas"].map((petals) => ` cartões hoje, então ${petals}`),
+    goal: ["nenhuma pétala está aberta", "uma pétala está aberta", "duas pétalas estão abertas", "três pétalas estão abertas", "todas as quatro pétalas estão abertas"].map((petals) => (goal) => ` ${plural(goal, "cartão", "cartões")} hoje, então ${petals}`),
     backToDecks: "Voltar para os baralhos",
   },
   problem: {

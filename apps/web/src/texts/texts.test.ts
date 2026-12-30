@@ -29,6 +29,18 @@ test("counts follow the language", () => {
   assert.equal(numbersIn("pt-BR").plural(1_000_000, "one", "other"), "other"); // Portuguese has a third form for this.
 });
 
+test("a total of one gets the singular", () => {
+  const { de, "pt-BR": pt } = texts;
+  assert.deepEqual([1, 2].map(de.deck.practiced), ["Wort heute geübt", "Wörtern heute geübt"]);
+  assert.deepEqual([1, 2].map(pt.deck.practiced), ["palavra praticada hoje", "palavras praticadas hoje"]);
+  assert.deepEqual([de.progress.known(1, 1), de.progress.known(1, 5), de.progress.known(2, 5)], ["1 von 1 Wort ist Gut oder Leicht", "1 von 5 Wörtern ist Gut oder Leicht", "2 von 5 Wörtern sind Gut oder Leicht"]);
+  assert.deepEqual([1, 2].map(de.progress.wordsKnown), ["ist Gut oder Leicht", "sind Gut oder Leicht"]);
+  assert.match(de.flowers.goal(1), /^Karte heute/);
+  assert.match(de.results.goal[4](1), /^ Karte heute/);
+  assert.match(pt.flowers.goal(1), /^cartão hoje/);
+  assert.match(pt.results.goal[4](1), /^ cartão hoje/);
+});
+
 test("the names of the days follow the language", () => {
   assert.deepEqual(languages.map((language) => weekday(language, "2027-01-31", "long")), ["Sunday", "Sonntag", "domingo"]);
 });

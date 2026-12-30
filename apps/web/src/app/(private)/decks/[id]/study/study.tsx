@@ -137,7 +137,7 @@ function Results({ cards, progress, lucky }: { cards: Stage[]; progress: Progres
           <SessionResult asTitle={!lucky} counts={stages.map((stage) => cards.filter((c) => c === stage).length) as StageCounts} />
           <ul className="flex flex-col gap-2 text-[17px]">
             <li><strong>+{t.progress.xp(cards.length * 5)}</strong>{t.results.xpLeft(needed - xp, level + 1)}</li>
-            {goal > 0 && <li><strong>{t.of(done, goal)}</strong>{t.results.goal[dailyPetals(done, goal)]}</li>}
+            {goal > 0 && <li><strong>{t.of(done, goal)}</strong>{t.results.goal[dailyPetals(done, goal)](goal)}</li>}
             <li><strong>{t.days(streak)}</strong> {t.progress.inARow(streak)}</li>
           </ul>
         </div>

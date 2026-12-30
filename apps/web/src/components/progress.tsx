@@ -111,7 +111,7 @@ export function ProfileStats({ streak, lucky, known, words }: ProfileStatsProps)
         </svg>
       ),
       big: t.progress.words(known, words),
-      rest: t.progress.wordsKnown,
+      rest: t.progress.wordsKnown(known),
     },
   ];
   return (

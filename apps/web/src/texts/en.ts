@@ -162,7 +162,7 @@ export const en = {
     lucky: (n: number) => count(n, "lucky flower", "lucky flowers"),
     luckyFound: "found so far",
     words: (known: number, all: number) => `${num(known)} of ${num(all)} words`,
-    wordsKnown: "are Good or Easy",
+    wordsKnown: (() => "are Good or Easy") as (known: number) => string,
   },
   profile: {
     details: "Your details",
@@ -198,7 +198,7 @@ export const en = {
     size: (n: number, wordsADay: number) => `${cards(n)}, ${count(wordsADay, "word", "words")} a day`,
     noCards: "No cards yet",
     status: "Your status",
-    practiced: "words practiced today",
+    practiced: (() => "words practiced today") as (all: number) => string,
     empty: "This deck is empty",
     emptyText: "Add your first cards, and your status will show up here.",
     importCsv: "Import a CSV file",
@@ -339,7 +339,7 @@ die Voraussetzung,the requirement,Das ist eine Voraussetzung.
     // Each line goes on after the number in bold.
     xpLeft: (xp: number, level: number) => `, ${num(xp)} to go until level ${num(level)}`,
     // From no open petal to all four.
-    goal: ["no petals are", "one petal is", "two petals are", "three petals are", "all four petals are"].map((petals) => ` cards today, so ${petals} open`),
+    goal: ["no petals are", "one petal is", "two petals are", "three petals are", "all four petals are"].map((petals) => (() => ` cards today, so ${petals} open`) as (goal: number) => string),
     backToDecks: "Back to decks",
   },
   problem: {

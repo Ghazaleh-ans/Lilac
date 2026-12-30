@@ -26,7 +26,7 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
             <StageBar counts={deck.counts} />
             <div className="flex flex-wrap gap-5">
               <section aria-label={t.today} className="flex flex-[1_1_260px] flex-col justify-center gap-4 rounded-3xl bg-blush p-6 text-ink">
-                {practiced + ready > 0 && <DailyFlower done={practiced} goal={practiced + ready} size={104}>{t.deck.practiced}</DailyFlower>}
+                {practiced + ready > 0 && <DailyFlower done={practiced} goal={practiced + ready} size={104}>{t.deck.practiced(practiced + ready)}</DailyFlower>}
                 {!ready && <p className="font-display text-title-card">{t.home.finished}</p>}
               </section>
               <div className="min-w-0 flex-[1.4_1_320px]">
