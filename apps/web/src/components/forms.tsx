@@ -140,18 +140,17 @@ export function Checkbox({ children, onCheckedChange, ...props }: CheckboxProps)
 
 export type GoalPickerProps = {
   goals?: number[];
-  value?: number;
-  defaultValue?: number;
-  onValueChange?: (goal: number) => void;
+  value: number;
+  onValueChange: (goal: number) => void;
 };
 
-export function GoalPicker({ goals = [10, 20, 40], value, defaultValue = 20, onValueChange }: GoalPickerProps) {
+export function GoalPicker({ goals = [10, 20, 40], value, onValueChange }: GoalPickerProps) {
   const t = useTexts();
   const id = useId();
   return (
     <div>
       <p id={id} className="mb-2 text-label">{t.profile.goal}</p>
-      <RadioGroup.Root aria-labelledby={id} name="goal" value={value?.toString()} defaultValue={String(defaultValue)} onValueChange={(v) => onValueChange?.(Number(v))} className="grid grid-cols-3 gap-2">
+      <RadioGroup.Root aria-labelledby={id} value={String(value)} onValueChange={(v) => onValueChange(Number(v))} className="grid grid-cols-3 gap-2">
         {goals.map((goal) => (
           <RadioGroup.Item key={goal} value={String(goal)} className={`group flex min-h-16 cursor-pointer flex-wrap content-center items-center gap-x-2 gap-y-1 rounded-md border-2 border-choice-line bg-surface px-3 py-2.5 text-left text-[14px] leading-[1.2] data-[state=checked]:border-accent data-[state=checked]:bg-haze ${focusRing}`}>
             <span className="grid size-4.5 shrink-0 place-items-center rounded-full border border-field-line bg-surface group-data-[state=checked]:border-accent">

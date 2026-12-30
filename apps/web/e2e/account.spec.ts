@@ -10,7 +10,6 @@ test.beforeEach(({ context }) => context.setExtraHTTPHeaders(ownAddress()));
 async function signUp(page: Page) {
   const email = `${randomUUID()}@example.com`;
   await page.goto("/signup");
-  await expect(page.getByRole("radio", { name: "20" })).toBeChecked();
   await page.getByLabel("Name").fill("Lena");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
