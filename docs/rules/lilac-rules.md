@@ -209,7 +209,9 @@ XP needed to leave a level = 125 + 75 × (level − 1)
 - **A forgotten password:** Log in can email you a link to set a new one. The message is the same whether or not the email has an account.
 - **After a new password:** the old one stops working, and you're logged out on all your devices. Your email also counts as confirmed, because the link came to your mailbox.
 - **If someone else signed up with your email:** choose "Forgot your password?" on Log in and set a new password. The account is then yours, and the other person can't get in anymore. Decks they made stay in it.
-- **How long links work:** both links work for one hour. The link for a new password also works only once.
+- **Deleting your account:** "Delete account" on Profile deletes your name and email, your logins, decks, cards, XP, streak and lucky flowers, and logs you out on all your devices. The app asks first, and it can't be undone. You can sign up with the same email again, and you start empty.
+- **Checking that it's you:** Lilac asks for your password before it deletes the account. If you only use Google and have no password, it emails you a link instead. Open it where you're logged in, and Lilac asks once more.
+- **How long links work:** all links work for one hour. The links for a new password and for deleting your account also work only once.
 
 ## Languages
 

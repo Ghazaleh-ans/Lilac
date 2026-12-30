@@ -25,6 +25,8 @@ export type ConfirmDialogProps = OpenProps & {
   title: string;
   /** Exactly what will happen. */
   children: ReactNode;
+  /** What the person has to fill in first, such as their password. */
+  field?: ReactNode;
   /** The safe button, such as "Keep deck". */
   keep: string;
   /** The button that does it, such as "Delete deck". */
@@ -33,7 +35,7 @@ export type ConfirmDialogProps = OpenProps & {
   loading?: boolean;
 };
 
-export function ConfirmDialog({ trigger, title, children, keep, confirm, onConfirm, loading, onOpenAutoFocus, ...props }: ConfirmDialogProps) {
+export function ConfirmDialog({ trigger, title, children, field, keep, confirm, onConfirm, loading, onOpenAutoFocus, ...props }: ConfirmDialogProps) {
   return (
     <AlertDialog.Root {...props}>
       {trigger && <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger>}
@@ -42,10 +44,14 @@ export function ConfirmDialog({ trigger, title, children, keep, confirm, onConfi
           <AlertDialog.Content onOpenAutoFocus={onOpenAutoFocus} className={`${sheet} max-w-[440px] gap-3.5 p-7`}>
             <AlertDialog.Title className="font-display text-title-section text-balance wrap-anywhere">{title}</AlertDialog.Title>
             <AlertDialog.Description className="text-pretty">{children}</AlertDialog.Description>
-            <div className="mt-2.5 flex flex-wrap gap-2.5">
-              <AlertDialog.Cancel asChild><Button kind="outline" size="dialog" className="flex-[1_1_150px]">{keep}</Button></AlertDialog.Cancel>
-              <Button kind="danger" size="dialog" className="flex-[1_1_150px]" loading={loading} onClick={onConfirm}>{confirm}</Button>
-            </div>
+            {/* React also sends the event to a form around the trigger, such as the one in Edit deck. */}
+            <form noValidate onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); onConfirm(); }} className="flex flex-col gap-3.5">
+              {field}
+              <div className="mt-2.5 flex flex-wrap gap-2.5">
+                <AlertDialog.Cancel asChild><Button kind="outline" size="dialog" className="flex-[1_1_150px]">{keep}</Button></AlertDialog.Cancel>
+                <Button type="submit" kind="danger" size="dialog" className="flex-[1_1_150px]" loading={loading}>{confirm}</Button>
+              </div>
+            </form>
           </AlertDialog.Content>
         </AlertDialog.Overlay>
       </AlertDialog.Portal>

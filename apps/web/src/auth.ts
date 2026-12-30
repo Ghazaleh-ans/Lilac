@@ -1,6 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { createAuthMiddleware } from "better-auth/api";
+import { createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import * as z from "zod";
 import { db } from "./db/index.ts";
@@ -37,7 +38,8 @@ export const createAuth = (database: Parameters<typeof drizzleAdapter>[0], send 
       backgroundTasks: { handler: () => {} },
     },
     // Other people's requests must never keep someone from logging out.
-    rateLimit: { customRules: { "/sign-out": false } },
+    // Deleting an account checks a password, so it gets the same limit as the login.
+    rateLimit: { customRules: { "/sign-out": false, "/delete-user": { window: 10, max: 3 } } },
     // The emails leave out the name: anyone can sign up with someone else's address and write anything there.
     emailAndPassword: {
       enabled: true,
@@ -70,14 +72,35 @@ export const createAuth = (database: Parameters<typeof drizzleAdapter>[0], send 
     // A year with "Keep me logged in", counted again from each day they open the app.
     session: { expiresIn: 60 * 60 * 24 * 365 },
     hooks: {
-      // Better Auth reports a logout as done even if the database kept the login. Deleting it here first shows the error.
       before: createAuthMiddleware(async (ctx) => {
+        // Better Auth emails the link even with the right password. With a token as well, it checks the password and then deletes straight away.
+        if (ctx.path === "/delete-user" && ctx.body?.password) {
+          const login = await getSessionFromCtx(ctx);
+          if (!login) return;
+          const token = randomUUID();
+          await ctx.context.internalAdapter.createVerificationValue({ identifier: `delete-account-${token}`, value: login.user.id, expiresAt: new Date(Date.now() + 60_000) });
+          return { context: { body: { token } } };
+        }
+        // Better Auth reports a logout as done even if the database kept the login. Deleting it here first shows the error.
         if (ctx.path !== "/sign-out") return;
         const token = await ctx.getSignedCookie(ctx.context.authCookies.sessionToken.name, ctx.context.secret);
         if (token) await ctx.context.internalAdapter.deleteSession(token);
       }),
     },
     user: {
+      deleteUser: {
+        enabled: true,
+        deleteTokenExpiresIn: 60 * 60,
+        // For someone without a password. Opening the link deletes nothing yet: Profile asks first.
+        sendDeleteAccountVerification: async ({ user, url, token }, request) => {
+          const { subject, text } = emailsFor(user, request).delete;
+          await send(user.email, subject, text(new URL(`/profile?delete=${token}`, url).href));
+        },
+        // Everything else goes with the user. The open links have no foreign key, only the person's id as their value.
+        beforeDelete: async ({ id }) => {
+          await database.delete(schema.verification).where(eq(schema.verification.value, id));
+        },
+      },
       additionalFields: {
         dailyGoal: { type: "number", defaultValue: 20, validator: { input: z.literal([10, 20, 40]) } },
         timeZone: { type: "string", defaultValue: "UTC", validator: { input: z.string().refine(isTimeZone, "Unknown time zone") } },

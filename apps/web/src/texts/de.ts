@@ -113,6 +113,10 @@ export const de: Texts = {
       subject: "E-Mail-Adresse für Lilac bestätigen",
       text: (url) => `Öffne diesen Link, um zu bestätigen, dass das deine E-Mail-Adresse ist:\n\n${url}\n\nEr gilt eine Stunde. Wenn du dich nicht bei Lilac registriert hast, öffne ihn nicht.\n`,
     },
+    delete: {
+      subject: "Dein Lilac-Konto löschen",
+      text: (url) => `Öffne diesen Link dort, wo du bei Lilac angemeldet bist, um dein Konto zu löschen:\n\n${url}\n\nLilac fragt noch einmal nach, bevor etwas gelöscht wird. Der Link funktioniert einmal und gilt eine Stunde. Wenn du ihn nicht angefordert hast, ignoriere diese E-Mail. Dein Konto bleibt dann, wie es ist.\n`,
+    },
   },
 
   home: {
@@ -176,6 +180,18 @@ export const de: Texts = {
     goal: "Tagesziel",
     goalCards: "Karten",
     goalSaved: "Tagesziel gespeichert. Es gilt ab heute.",
+  },
+  deleteAccount: {
+    delete: "Konto löschen",
+    ask: "Dein Konto löschen?",
+    whatGoes: "Deine Stapel, Karten, XP, Tage in Folge und Glücksblüten werden gelöscht, und du wirst auf allen Geräten abgemeldet. Du kannst das nicht rückgängig machen.",
+    linkFirst: "Zuerst senden wir dir einen Link per E-Mail, um zu prüfen, dass du es bist.",
+    keep: "Konto behalten",
+    sendLink: "Link senden",
+    linkSent: "Bald kommt ein Link, mit dem du dein Konto löschen kannst. Öffne ihn dort, wo du bei Lilac angemeldet bist. Wenn nichts ankommt, sieh im Spam-Ordner nach oder versuche es noch einmal.",
+    wrongPassword: "Dieses Passwort ist falsch. Wenn du es vergessen hast, melde dich ab und wähle „Passwort vergessen?“ auf der Anmeldeseite.",
+    linkBroken: "Dieser Link funktioniert nicht mehr. Deshalb müssen wir noch einmal prüfen, dass du es bist.",
+    unsure: "Wir wissen nicht, ob dein Konto gelöscht wurde. Lade die Seite neu und sieh nach, bevor du es noch einmal versuchst.",
   },
 
   deck: {

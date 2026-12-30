@@ -2,11 +2,11 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { createAuth } from "./auth.ts";
-import { account, user } from "./db/schema.ts";
+import { account, cards, decks, session, studyDays, user, verification } from "./db/schema.ts";
 import { de } from "./texts/de.ts";
 import { en } from "./texts/en.ts";
 import { ptBR } from "./texts/pt-br.ts";
@@ -168,7 +168,7 @@ const useGoogle = async (person: { sub: string; email: string }, answer = "code=
   const google = mock.method(globalThis, "fetch", async () => Response.json({ access_token: "token", id_token: idToken }));
   const back = await auth.handler(new Request(`http://localhost:3000/api/auth/callback/google?${answer}&state=${state}`, { headers: cookie(headers) }));
   google.mock.restore();
-  return { page: back.headers.get("location"), person: (await auth.api.getSession({ headers: cookie(back.headers) }))?.user };
+  return { headers: cookie(back.headers), page: back.headers.get("location"), person: (await auth.api.getSession({ headers: cookie(back.headers) }))?.user };
 };
 const waysToLogIn = async (email: string) =>
   (await db.select({ way: account.providerId }).from(account).innerJoin(user, eq(user.id, account.userId)).where(eq(user.email, email))).map((a) => a.way).sort();
@@ -187,7 +187,8 @@ test("signing up with Google sets the goal to 20, and the next login finds the s
 test("Google is added to an account only after its email is confirmed", async () => {
   const eva = { sub: "google-eva", email: "eva@example.com" };
   await signUp(eva.email, { dailyGoal: 40 });
-  assert.deepEqual(await useGoogle(eva), { page: "/login?error=account_not_linked", person: undefined });
+  const refused = await useGoogle(eva);
+  assert.deepEqual([refused.page, refused.person], ["/login?error=account_not_linked", undefined]);
   assert.deepEqual(await waysToLogIn(eva.email), ["credential"]);
 
   await open(newestLink(eva.email));
@@ -210,7 +211,74 @@ test("without the Google keys, a reset link gives an account made with Google a 
 
 test("cancelling at Google, or coming back too late, leads to Log in", async () => {
   const max = { sub: "google-max", email: "nobody@example.com" };
-  assert.deepEqual(await useGoogle(max, "error=access_denied"), { page: "/login?error=access_denied", person: undefined });
+  const cancelled = await useGoogle(max, "error=access_denied");
+  assert.deepEqual([cancelled.page, cancelled.person], ["/login?error=access_denied", undefined]);
   assert.match((await open("http://localhost:3000/api/auth/callback/google?code=ok&state=old"))!, /^\/login\?error=/);
   assert.deepEqual(await waysToLogIn(max.email), []);
+});
+
+// How many rows each table has about this person.
+const rowsOf = async (id: string) => [
+  await db.$count(user, eq(user.id, id)),
+  await db.$count(session, eq(session.userId, id)),
+  await db.$count(account, eq(account.userId, id)),
+  await db.$count(verification, eq(verification.value, id)),
+  await db.$count(decks, eq(decks.userId, id)),
+  await db.$count(cards, inArray(cards.deckId, db.select({ id: decks.id }).from(decks).where(eq(decks.userId, id)))),
+  await db.$count(studyDays, eq(studyDays.userId, id)),
+];
+// Someone with a row in every table and logins on two devices.
+const fillAccount = async (email: string) => {
+  const { headers, response } = await signUp(email);
+  const { id } = response.user;
+  const phone = await auth.api.signInEmail({ body: { email, password: "lilac-petal" }, returnHeaders: true });
+  await auth.api.requestPasswordReset({ body: { email, redirectTo: "/reset-password" } });
+  const [deck] = await db.insert(decks).values({ userId: id, name: "German", color: "purple" }).returning();
+  await db.insert(cards).values({ deckId: deck.id, front: "Haus", back: "house" });
+  await db.insert(studyDays).values({ userId: id, day: "2027-01-01", cardsRated: 1, goal: 1, streak: 1 });
+  return { id, laptop: cookie(headers), phone: cookie(phone.headers) };
+};
+
+test("deleting an account needs the password, removes everything about that person and leaves the others alone", async () => {
+  const email = "uma@example.com";
+  const uma = await fillAccount(email);
+  const tom = await fillAccount("tom@example.com");
+  const all = [1, 2, 1, 1, 1, 1, 1];
+  assert.deepEqual([await rowsOf(uma.id), await rowsOf(tom.id)], [all, all]);
+
+  await assert.rejects(auth.api.deleteUser({ body: { password: "wrong-petal" }, headers: uma.laptop }), { statusCode: 400 });
+  await assert.rejects(auth.api.deleteUser({ body: { password: "lilac-petal" } }), { statusCode: 401 });
+  // Without a password, even a new login only gets the link by email.
+  await auth.api.deleteUser({ body: {}, headers: uma.laptop });
+  assert.equal(await db.$count(user, eq(user.id, uma.id)), 1);
+  assert.ok(await auth.api.getSession({ headers: uma.phone }));
+
+  await auth.api.deleteUser({ body: { password: "lilac-petal" }, headers: uma.laptop });
+  assert.deepEqual([await rowsOf(uma.id), await rowsOf(tom.id)], [[0, 0, 0, 0, 0, 0, 0], all]);
+  for (const device of [uma.laptop, uma.phone]) assert.equal(await auth.api.getSession({ headers: device }), null);
+  await assert.rejects(auth.api.signInEmail({ body: { email, password: "lilac-petal" } }), { statusCode: 401 });
+
+  const again = (await signUp(email)).response.user.id;
+  assert.deepEqual(await rowsOf(again), [1, 1, 1, 0, 0, 0, 0]);
+});
+
+test("someone who only uses Google deletes the account with a link, which works only for them and for one hour", async () => {
+  const { person, headers } = await useGoogle({ sub: "google-kim", email: "kim@example.com" });
+  const ask = async () => {
+    await auth.api.deleteUser({ body: {}, headers });
+    const link = new URL(newestLink("kim@example.com"));
+    assert.equal(link.origin + link.pathname, "http://localhost:3000/profile");
+    return link.searchParams.get("delete")!;
+  };
+  await assert.rejects(auth.api.deleteUser({ body: { password: "lilac-petal" }, headers }), { statusCode: 400 });
+  let old = "";
+  await anHourAgo(async () => { old = await ask(); });
+  await assert.rejects(auth.api.deleteUser({ body: { token: old }, headers }), { statusCode: 404 });
+  const token = await ask();
+  await assert.rejects(auth.api.deleteUser({ body: { token }, headers: lena }), { statusCode: 404 });
+  assert.equal(await db.$count(user, eq(user.id, person!.id)), 1);
+
+  await auth.api.deleteUser({ body: { token: await ask() }, headers });
+  assert.deepEqual(await rowsOf(person!.id), [0, 0, 0, 0, 0, 0, 0]);
+  assert.equal(await db.$count(user, eq(user.email, "lena@example.com")), 1);
 });
