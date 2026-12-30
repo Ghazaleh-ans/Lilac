@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { fa } from "../src/texts/fa.ts";
+import { isolate } from "../src/texts/languages.ts";
 import { openHome } from "./open-home";
 
 test.use({ timezoneId: "UTC" }); // The zone a new account starts with.
@@ -31,7 +32,7 @@ test("a language chosen on Log in is in the emails, stays after logging out, is 
   await page.getByLabel("Passwort").fill("lilac-petal");
   const saved = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/"); // The account gets the device's language.
   await page.getByRole("button", { name: "Konto erstellen" }).click();
-  await expect(page.getByText("Hi, Lena")).toBeVisible();
+  await expect(page.getByText(`Hi, ${isolate("Lena")}`)).toBeVisible();
   await expect(page.getByRole("complementary", { name: "E-Mail-Adresse bestätigen" })).toContainText(email);
   await saved;
   await expect(async () => {
@@ -47,7 +48,7 @@ test("a language chosen on Log in is in the emails, stays after logging out, is 
   await other.getByLabel("Email").fill(email);
   await other.getByLabel("Password").fill("lilac-petal");
   await other.getByRole("button", { name: "Log in" }).click();
-  await expect(other.getByText("Hi, Lena")).toBeVisible();
+  await expect(other.getByText(`Hi, ${isolate("Lena")}`)).toBeVisible();
   await expect.poll(async () => (await other.context().cookies()).find((c) => c.name === "language")?.value).toBe("de");
   await other.getByRole("button", { name: "Abmelden" }).click();
   await expect(other.getByRole("heading", { name: "Willkommen zurück" })).toBeVisible();
@@ -178,7 +179,16 @@ test("add and study a German and Persian card with Lilac in Persian, and then in
 
   await page.goto(`${deck}/edit`);
   await expectPage(page, "rtl");
-  await page.getByRole("textbox", { name: fa.editDeck.wordsADay }).fill("۴۲");
+  const words = page.getByRole("textbox", { name: fa.editDeck.wordsADay });
+  await words.fill("۱۰");
+  await words.press("ArrowLeft"); // To the start, and then after the first digit.
+  await words.press("ArrowLeft");
+  await words.press("ArrowRight");
+  await words.press("5");
+  await expect(words).toHaveValue("۱۵۰");
+  await words.press("Backspace"); // The caret stayed after the digit that was typed.
+  await expect(words).toHaveValue("۱۰");
+  await words.fill("۴۲");
   await page.getByRole("button", { name: fa.done }).click();
   await expect(page.getByText("۲ کارت، ۴۲ کلمه در روز")).toBeVisible();
   await expectPage(page, "rtl");
@@ -219,7 +229,7 @@ test("Persian is on Log in as FA on a phone, and stays after logging out, and it
   await page.getByLabel(fa.email).fill(email);
   await page.getByLabel(fa.password).fill("lilac-petal");
   await page.getByRole("button", { name: fa.account.signup }).click();
-  await expect(page.getByText(fa.home.hi("Lena"))).toBeVisible();
+  await expect(page.getByText(fa.home.hi(isolate("Lena")))).toBeVisible();
   await expect(async () => {
     const mailpit = "http://localhost:8025/api/v1";
     const { messages } = await (await page.request.get(`${mailpit}/search?query=${encodeURIComponent(`to:"${email}"`)}`)).json();

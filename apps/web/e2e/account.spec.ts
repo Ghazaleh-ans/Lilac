@@ -1,5 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
+import { isolate } from "../src/texts/languages.ts";
 
 const password = "lilac-petal";
 
@@ -14,7 +15,7 @@ async function signUp(page: Page) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByText("Hi, Lena")).toBeVisible();
+  await expect(page.getByText(`Hi, ${isolate("Lena")}`)).toBeVisible();
   return email;
 }
 
@@ -65,7 +66,7 @@ test("sign up, log out and log in", async ({ page }) => {
   await page.getByLabel("Password").fill(password);
   await page.getByLabel("Keep me logged in").check();
   await page.getByRole("button", { name: "Log in" }).click();
-  await expect(page.getByText("Hi, Lena")).toBeVisible();
+  await expect(page.getByText(`Hi, ${isolate("Lena")}`)).toBeVisible();
   const daysLeft = ((await loginCookie(page))!.expires - Date.now() / 1000) / 86400;
   expect(Math.round(daysLeft)).toBe(365);
 });
@@ -143,7 +144,7 @@ test("confirm an email with the link, and the reminder goes away", async ({ page
   await page.goto(await emailedLink(page, email, "Confirm your email"));
   await expect(page.getByRole("heading", { name: "Your email is confirmed" })).toBeVisible();
   await page.getByRole("link", { name: "Open Lilac" }).click();
-  await expect(page.getByText("Hi, Lena")).toBeVisible();
+  await expect(page.getByText(`Hi, ${isolate("Lena")}`)).toBeVisible();
   await expect(reminder).toBeHidden();
 
   // A broken link can belong to another account, so it's never shown as confirmed.
@@ -179,7 +180,7 @@ test("set a new password with the link, which logs out the other devices and con
   await logIn(phone, email, password);
   await expect(phone.getByText("The email or password is wrong.")).toBeVisible();
   await logIn(phone, email, "new-petal");
-  await expect(phone.getByText("Hi, Lena")).toBeVisible();
+  await expect(phone.getByText(`Hi, ${isolate("Lena")}`)).toBeVisible();
   await expect(phone.getByRole("complementary", { name: "Confirm your email" })).toBeHidden();
 
   await page.goto(link);

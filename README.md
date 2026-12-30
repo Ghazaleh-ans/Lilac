@@ -35,6 +35,12 @@ docker compose up
 
 Then open <http://localhost:3000>. Your data is still there after `docker compose down`. After you get new code, run `docker compose up --build`. If it says that `BETTER_AUTH_SECRET` is missing, run the second command above first.
 
+If your Lilac is from before it spoke Persian, a deck can have the same front twice, once with the Arabic "ي" or "ك" and once with the Persian "ی" or "ک". The new version doesn't start with those. Find them before you get the new code, and delete one of each in the app:
+
+```bash
+docker compose exec postgres psql -U lilac -c "select decks.name, array_agg(front) from cards join decks on decks.id = deck_id group by decks.id, translate(front, 'يك', 'یک') having count(*) > 1"
+```
+
 The settings are in `.env`. The second command adds `BETTER_AUTH_SECRET`, a random text that protects the logins. Keep it private, and don't change it later, because that logs everyone out. If port 3000 or 5432 is already in use, change `APP_PORT` or `POSTGRES_PORT` there. With another `APP_PORT`, open that port in the browser instead of 3000.
 
 Lilac doesn't send real emails until you tell it how. [Mailpit](https://mailpit.axllent.org) catches them, and you can read them at <http://localhost:8025>. To send real ones, set `SMTP_URL` and `EMAIL_FROM` in `.env` with the details from your email provider.

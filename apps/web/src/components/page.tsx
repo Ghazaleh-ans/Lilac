@@ -30,7 +30,7 @@ export function AppHeader({ name, level, xp, needed, profileHref, children }: Ap
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <PlainFlower />
         <span className="font-display text-logo">Lilac</span>
-        <Link href={profileHref} aria-label={t.home.openProfile(name)} className={`${link} ms-1 min-w-0 wide:ms-3`}><span className="truncate">{t.home.hi(name)}</span></Link>
+        <Link href={profileHref} aria-label={t.home.openProfile(name)} className={`${link} ms-1 min-w-0 wide:ms-3`}><span className="truncate">{t.home.hi(isolate(name))}</span></Link>
       </div>
       <LevelBar level={level} xp={xp} needed={needed} />
       {children}

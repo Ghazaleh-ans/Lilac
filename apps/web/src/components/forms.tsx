@@ -224,7 +224,13 @@ export function DailyWordsStepper({ value, onValueChange, error, children }: Dai
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
           value={value ? t.num(value) : ""}
-          onChange={(e) => onValueChange(readWords(e.target.value))}
+          onChange={({ target }) => {
+            const words = readWords(target.value);
+            const caret = target.selectionStart;
+            target.value = words ? t.num(words) : ""; // Here and not by React, which would put the caret at the end.
+            target.setSelectionRange(caret, caret);
+            onValueChange(words);
+          }}
           className={`h-14 w-full rounded-lg border border-field-line bg-surface text-center font-display text-[28px] font-extrabold text-ink ${focusRing}`}
         />
         <button type="button" aria-label={t.editDeck.more} className={stepButton} onClick={() => onValueChange(moreWords(value))}>+</button>
