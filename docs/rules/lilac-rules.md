@@ -186,7 +186,7 @@ XP needed to leave a level = 125 + 75 × (level − 1)
 ### Cards
 
 - A card needs a front and a back. The example is optional. The front can have up to 500 characters.
-- Each front is in a deck only once. Spaces around it don't count, and it doesn't matter in which of its two letter forms an "ü" is typed.
+- Each front is in a deck only once. Spaces around it don't count, and it doesn't matter in which of its two letter forms an "ü" is typed. The Arabic "ي" and "ك" count as the Persian "ی" and "ک", because they look almost the same. A card keeps the ones you typed.
 - Add cards lists the cards you just added, and "Undo" removes one. "New deck" in its deck list makes a deck with your first card in it. That deck is Purple.
 - While studying, the front shows only the word. The example appears with the answer.
 - You can edit and delete cards in Edit deck. An edited card follows the same rules as a new one, and keeps its stage and its next review.
@@ -196,7 +196,7 @@ XP needed to leave a level = 125 + 75 × (level − 1)
 
 - One card per line: front, back, example. You can match the columns yourself.
 - Commas, semicolons and tabs all work as separators. Accepted files are .csv, .tsv and .txt, with up to 5,000 lines and 2 MB. Older Excel files keep their ä, ö and ü.
-- A first line with column names, such as "front, back, example", "Wort, Übersetzung" or "frente, verso", isn't a card. Lilac uses it to match the columns.
+- A first line with column names, such as "front, back, example", "Wort, Übersetzung", "frente, verso" or "رو, پشت", isn't a card. Lilac uses it to match the columns.
 - You see every line and its result before anything is saved. A line is skipped if its front or back is empty, if its front has more than 500 characters, or if the front is already in the deck or earlier in the file. The other lines are still imported, in the order of the file.
 - Importing the same file twice doesn't add its cards twice. With "New deck" in the deck list, the cards go into a new Purple deck.
 - Imported cards start as Hard, like any new card.
@@ -213,7 +213,7 @@ XP needed to leave a level = 125 + 75 × (level − 1)
 
 ## Languages
 
-Lilac speaks English, German and Brazilian Portuguese.
+Lilac speaks English, German, Brazilian Portuguese and Persian.
 
 - **Choosing one:** Profile, Log in and Sign up have a list of languages. Lilac saves the choice in your account and on the device, so it stays after you log out.
 - **Choosing on Log in or Sign up:** Lilac opens in that language after you log in, and it replaces the one in your account.
@@ -221,5 +221,8 @@ Lilac speaks English, German and Brazilian Portuguese.
 - **An account without a language** gets the one chosen on the device where you log in.
 - **Regions don't count:** a browser in Portuguese from Portugal gets Brazilian Portuguese.
 - **Emails** are in the language of your account. If it has none, they follow the device that asked for the email.
-- **Numbers and the names of days** follow the language, as in "5,000" and "5.000".
+- **Numbers and the names of days** follow the language, as in "5,000", "5.000" and "۵٬۰۰۰". In Persian, the words a day can be typed in Persian or Latin digits.
+- **Calendar:** Lilac shows no dates, only the names of days, so Persian needs no calendar of its own yet. "This week" goes from Monday to Sunday in every language. Persian shows the first letter of each day there and in "Reviews coming up", because its short names are too long for a phone.
+- **From right to left:** in Persian, every page and email is laid out from right to left. Arrows that point back turn around. The flowers and the logo don't.
+- **Your own text keeps its direction:** each front, back, example and deck name follows its own letters, in every language of Lilac. A card can have German on the front and Persian on the back.
 - **Your words stay yours:** Lilac never translates or changes decks and cards. Only its own examples, such as the example CSV file, are different in each language.

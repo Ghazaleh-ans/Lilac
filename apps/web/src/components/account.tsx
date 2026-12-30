@@ -19,7 +19,7 @@ export type AccountPageProps = {
   question?: string;
   link?: string;
   href?: string;
-  /** Above the form, on the right, such as the languages. */
+  /** Above the form, at the end of the line, such as the languages. */
   corner?: ReactNode;
 };
 

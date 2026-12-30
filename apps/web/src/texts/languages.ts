@@ -1,9 +1,14 @@
 // The languages of Lilac's own texts, and how it picks one. The rules are in "Languages" in docs/rules/lilac-rules.md.
-export const languages = ["en", "de", "pt-BR"] as const;
+export const languages = ["en", "de", "pt-BR", "fa"] as const;
 export type Language = (typeof languages)[number];
 
 /** Each in its own language, so people find theirs. */
-export const languageNames: Record<Language, string> = { en: "English", de: "Deutsch", "pt-BR": "Português" };
+export const languageNames: Record<Language, string> = { en: "English", de: "Deutsch", "pt-BR": "Português", fa: "فارسی" };
+
+export const directionOf = (language: Language) => (language === "fa" ? "rtl" : "ltr");
+
+/** For something a person wrote, inside one of Lilac's sentences: these invisible characters keep its direction apart. An element has <bdi> or dir="auto". */
+export const isolate = (text: string) => `\u2068${text}\u2069`;
 
 /** Keeps the choice on this device, for the pages without a login. */
 export const languageCookie = "language";
@@ -23,9 +28,9 @@ export function languageOf(headers: Headers): Language {
   return languages.find((language) => language === chosen) ?? known.find(Boolean) ?? "en";
 }
 
-/** The name of a day like 2027-01-31, such as "Sun" or "Sunday". */
+/** The name of a day like 2027-01-31, such as "Sun" or "Sunday". Persian's short names are the long ones, which don't fit on a phone, so it gets the letters of its calendars. */
 export const weekday = (language: Language, day: string | number, length: "short" | "long") =>
-  new Date(day).toLocaleDateString(language, { weekday: length, timeZone: "UTC" });
+  new Date(day).toLocaleDateString(language, { weekday: language === "fa" && length === "short" ? "narrow" : length, timeZone: "UTC" });
 
 /** Writes numbers and picks the word that goes with them, as this language does. */
 export function numbersIn(language: Language) {

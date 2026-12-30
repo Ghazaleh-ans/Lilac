@@ -7,7 +7,7 @@ import { db } from "./db/index.ts";
 import * as schema from "./db/schema.ts";
 import { sendEmail } from "./email.ts";
 import { texts } from "./texts/index.ts";
-import { languageOf, languages, type Language } from "./texts/languages.ts";
+import { directionOf, languageOf, languages, type Language } from "./texts/languages.ts";
 
 // Intl knows which names exist, but also takes some that the database refuses, such as +05:30 and europe/paris.
 const isTimeZone = (name: string) => {
@@ -21,7 +21,11 @@ const isTimeZone = (name: string) => {
 
 // In the person's language. Someone who never chose one gets the language of the device that asked for the email.
 // Better Auth's type leaves out Lilac's own fields.
-const emailsFor = (person: { id: string; language?: Language | null }, request?: Request) => texts[person.language ?? languageOf(request?.headers ?? new Headers())].emails;
+const writeEmail = (kind: "reset" | "confirm", person: { id: string; language?: Language | null }, url: string, request?: Request) => {
+  const language = person.language ?? languageOf(request?.headers ?? new Headers());
+  const { subject, text } = texts[language].emails[kind];
+  return [subject, text(url), directionOf(language)] as const;
+};
 
 /** The tests use it with their own database and mailbox. The app uses `auth`. */
 export const createAuth = (database: Parameters<typeof drizzleAdapter>[0], send = sendEmail) => {
@@ -44,8 +48,7 @@ export const createAuth = (database: Parameters<typeof drizzleAdapter>[0], send 
       minPasswordLength: 8,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url }, request) => {
-        const { subject, text } = emailsFor(user, request).reset;
-        await send(user.email, subject, text(url));
+        await send(user.email, ...writeEmail("reset", user, url, request));
       },
       // Only the owner of the mailbox gets the link. The decks stay, because this can also be the person who signed up.
       onPasswordReset: async ({ user }) => {
@@ -57,8 +60,7 @@ export const createAuth = (database: Parameters<typeof drizzleAdapter>[0], send 
     emailVerification: {
       sendOnSignUp: true,
       sendVerificationEmail: async ({ user, url }, request) => {
-        const { subject, text } = emailsFor(user, request).confirm;
-        await send(user.email, subject, text(url));
+        await send(user.email, ...writeEmail("confirm", user, url, request));
       },
     },
     // Without the keys, the pages hide their Google buttons.

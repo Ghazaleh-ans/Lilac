@@ -29,10 +29,10 @@ export function DeckCard({ name, color, href, counts, ready, seed }: DeckCardPro
     <Link href={href} className={`flex min-w-0 items-center gap-4 rounded-2xl p-4 text-on-deep wide:flex-col wide:items-stretch wide:px-6 wide:pt-5 wide:pb-6 ${deckColor[color]} ${focusRing}`}>
       <LilacCluster counts={counts} seed={seed} className="h-[109px] w-[104px] wide:h-[210px] wide:w-full" />
       <div className="min-w-0">
-        <h3 className="mb-1.5 font-display text-title-card text-balance wrap-anywhere">{name}</h3>
+        <h3 className="mb-1.5 font-display text-title-card text-balance wrap-anywhere"><bdi>{name}</bdi></h3>
         <p className="text-small text-on-deep-muted">
-          {t.cards(all)}, <strong className="text-on-deep">{all ? t.home.readyInDeck(ready) : t.home.addSome}</strong>
-          {all > 0 && <VisuallyHidden.Root>: {stages.map((stage, i) => `${t.num(counts[i])} ${t.stages[stage]}`).join(", ")}</VisuallyHidden.Root>}
+          {t.cards(all)}{t.comma}<strong className="text-on-deep">{all ? t.home.readyInDeck(ready) : t.home.addSome}</strong>
+          {all > 0 && <VisuallyHidden.Root>: {stages.map((stage, i) => `${t.num(counts[i])} ${t.stages[stage]}`).join(t.comma)}</VisuallyHidden.Root>}
         </p>
       </div>
     </Link>
@@ -56,7 +56,7 @@ export function DeckPanel({ name, color, counts, seed, children, editHref, addHr
     <section data-ground="dark" className={`flex flex-col gap-5 rounded-3xl p-5 text-on-deep wide:w-80 wide:shrink-0 wide:p-7 ${deckColor[color]}`}>
       <LilacCluster counts={counts} seed={seed} shape="page" className="h-[190px] w-full wide:h-[310px]" />
       <div className="flex flex-col gap-1.5">
-        <h1 className="font-display text-title-dialog text-balance wrap-anywhere">{name}</h1>
+        <h1 className="font-display text-title-dialog text-balance wrap-anywhere"><bdi>{name}</bdi></h1>
         <p className="text-on-deep-muted">{children}</p>
       </div>
       <div className="flex flex-col gap-2.5">
@@ -137,16 +137,17 @@ function RowButtons({ card, edit, onDelete, deleting }: { card: Card } & Pick<Ro
       <Button kind="text" disabled={edit.saving} onClick={edit.stop}>{t.cancel}</Button>
     </div>
   ) : (
-    <div key="reading" className="-ml-2.5 flex flex-wrap">
+    <div key="reading" className="-ms-2.5 flex flex-wrap">
       <Button kind="text" autoFocus={edit.last === card.id} aria-label={t.editDeck.editCard(card.front)} disabled={edit.saving} onFocus={edit.focused} onClick={() => edit.start(card)}>{t.edit}</Button>
       <Button kind="text-danger" aria-label={t.editDeck.deleteCard(card.front)} loading={deleting === card.id} onClick={() => onDelete(card.id)}>{t.delete}</Button>
     </div>
   );
 }
 
-const table = "w-full table-fixed border-separate border-spacing-0 overflow-clip rounded-xl border border-lavender bg-surface text-left text-ink";
-const head = "px-3 wide:px-4 py-3 text-label text-muted";
-const cell = "border-t border-haze px-3 wide:px-4 py-2.5 wrap-anywhere";
+const table = "w-full table-fixed border-separate border-spacing-0 overflow-clip rounded-xl border border-lavender bg-surface text-ink";
+// text-start here and not on the table, because browsers center a <th> that only inherits it.
+const head = "text-start px-3 wide:px-4 py-3 text-label text-muted";
+const cell = "text-start border-t border-haze px-3 wide:px-4 py-2.5 wrap-anywhere";
 
 /** A table where there is room for one, and a list where there isn't. They share the row being edited. */
 export function EditableCards({ onSave, ...props }: EditableCardsProps) {
@@ -180,10 +181,10 @@ function CardTable({ cards, lang, edit, ...buttons }: RowsProps) {
                 {now ? (
                   <div className="flex flex-col gap-2.5"><TextField label={t.front} lang={lang} autoFocus {...edit.field("front")} /><TextField label={t.example} lang={lang} {...edit.field("example")} /><FormError>{edit.formError}</FormError></div>
                 ) : (
-                  <div lang={lang} className="leading-[1.35]"><span className="block text-row-word">{c.front}</span><span className="text-[14px] text-muted">{c.example}</span></div>
+                  <div lang={lang} className="leading-[1.35]"><span className="block text-row-word"><bdi>{c.front}</bdi></span><bdi className="text-[14px] text-muted">{c.example}</bdi></div>
                 )}
               </th>
-              <td className={cell}>{now ? <TextField label={t.back} {...edit.field("back")} /> : c.back}</td>
+              <td className={cell}>{now ? <TextField label={t.back} {...edit.field("back")} /> : <bdi>{c.back}</bdi>}</td>
               <td className={cell}><StagePill stage={c.stage} /></td>
               <td className={cell}><RowButtons card={c} edit={edit} {...buttons} /></td>
             </tr>
@@ -209,7 +210,7 @@ function CardList({ cards, lang, edit, ...buttons }: RowsProps) {
             </div>
           ) : (
             <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0 leading-[1.35] wrap-anywhere"><span lang={lang} className="block text-row-word">{c.front}</span>{c.back}{c.example && <span lang={lang} className="block text-[14px] text-muted">{c.example}</span>}</div>
+              <div className="min-w-0 leading-[1.35] wrap-anywhere"><span lang={lang} className="block text-row-word"><bdi>{c.front}</bdi></span><bdi>{c.back}</bdi>{c.example && <span lang={lang} className="block text-[14px] text-muted"><bdi>{c.example}</bdi></span>}</div>
               <StagePill stage={c.stage} />
             </div>
           )}
@@ -237,8 +238,8 @@ export function AddedCards({ cards, onUndo, undoing }: AddedCardsProps) {
       <h2 id={id} className="font-bold">{t.addCards.addedNow}</h2>
       <ul className="divide-y divide-haze overflow-hidden rounded-lg border border-lavender bg-surface">
         {cards.map((c) => (
-          <li key={c.id} className="flex items-center justify-between gap-3 py-1.5 pr-2 pl-4">
-            <span className="min-w-0 wrap-anywhere"><strong>{c.front}</strong> {c.back}</span>
+          <li key={c.id} className="flex items-center justify-between gap-3 py-1.5 ps-4 pe-2">
+            <span className="min-w-0 wrap-anywhere"><strong><bdi>{c.front}</bdi></strong> <bdi>{c.back}</bdi></span>
             <Button kind="text" className="shrink-0" aria-label={t.addCards.undoCard(c.front)} loading={undoing === c.id} onClick={() => onUndo(c.id)}>{t.undo}</Button>
           </li>
         ))}
@@ -277,9 +278,9 @@ export function ImportTable({ rows, onImport, loading, imported, studyHref }: Im
             const bad = r.result !== "ready" && r.result !== "in-deck";
             return (
               <tr key={i} className={bad ? "bg-error-soft" : r.result === "in-deck" ? "bg-skipped text-muted" : ""}>
-                <th scope="row" className={`${cell} font-bold`}>{r.front}</th>
-                <td className={cell}>{r.back}</td>
-                <td className={`${cell} hidden text-muted wide:table-cell`}>{r.example}</td>
+                <th scope="row" className={`${cell} font-bold`}><bdi>{r.front}</bdi></th>
+                <td className={cell}><bdi>{r.back}</bdi></td>
+                <td className={`${cell} hidden text-muted wide:table-cell`}><bdi>{r.example}</bdi></td>
                 <td className={`${cell} text-small font-semibold ${bad ? "text-error" : ""}`}>{t.csv.results[r.result]}</td>
               </tr>
             );

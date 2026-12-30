@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { isolate } from "../src/texts/languages.ts";
 import { openHome } from "./open-home";
 
 test.use({ timezoneId: "UTC" }); // The zone a new account starts with, so the days in the tests are the same everywhere.
@@ -9,7 +10,7 @@ test("create a deck and open it, and nobody else can", async ({ page, browser })
   await page.getByLabel("Deck name").fill("French verbs");
   await page.getByRole("radio", { name: "Cherry" }).click();
   await page.getByRole("button", { name: "Create deck" }).click();
-  await expect(page.getByRole("dialog", { name: "Deck created" })).toContainText("“French verbs” is on your home page.");
+  await expect(page.getByRole("dialog", { name: "Deck created" })).toContainText(`“${isolate("French verbs")}” is on your home page.`);
   await page.getByRole("button", { name: "Done" }).click();
   await page.getByRole("link", { name: "French verbs 0 cards, add some" }).click();
   await expect(page.getByRole("heading", { name: "French verbs" })).toBeVisible();
@@ -234,12 +235,12 @@ test("edit, delete and undo a card, with only the keyboard", async ({ page }) =>
   for (const words of ["the front door", "Die Haustür ist offen."]) await expect(section.getByText(words).filter({ visible: true })).toBeVisible();
 
   await section.getByRole("button", { name: "Delete die Haustür" }).press("Enter");
-  await expect(section.getByText("Deleted “die Haustür”.")).toBeVisible();
+  await expect(section.getByText(`Deleted “${isolate("die Haustür")}”.`)).toBeVisible();
   await expect(edit("die Haustür")).toBeHidden();
   await expect(section.getByRole("radio", { name: "All 1" })).toBeChecked();
   await expect(section.getByRole("button", { name: "Undo" })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(section.getByText("Deleted “die Haustür”.")).toBeHidden();
+  await expect(section.getByText(`Deleted “${isolate("die Haustür")}”.`)).toBeHidden();
   await expect(section.getByRole("button", { name: /^Edit / })).toHaveText(["Edit", "Edit"]);
   await expect(section.getByRole("button", { name: /^Edit / }).first()).toHaveAccessibleName("Edit die Haustür"); // Its old place.
 
@@ -334,7 +335,7 @@ test("rename a deck, change its words a day, and delete it", async ({ page }) =>
   await expect(words).toHaveValue("42");
 
   const ask = page.getByRole("button", { name: "Delete this deck" });
-  const question = page.getByRole("alertdialog", { name: "Delete “Italian verbs”?" });
+  const question = page.getByRole("alertdialog", { name: `Delete “${isolate("Italian verbs")}”?` });
   await ask.click();
   await expect(question).toContainText("It has no cards yet. You can't undo this.");
   await expect(page.getByRole("button", { name: "Keep deck" })).toBeFocused();
@@ -344,7 +345,7 @@ test("rename a deck, change its words a day, and delete it", async ({ page }) =>
   await ask.press("Enter");
   await page.getByRole("button", { name: "Delete deck" }).click();
   await expect(page.getByRole("heading", { name: "Deck deleted" })).toBeVisible();
-  await expect(page.getByText("“Italian verbs” is gone.")).toBeVisible();
+  await expect(page.getByText(`“${isolate("Italian verbs")}” is gone.`)).toBeVisible();
   await expect(page.getByRole("link", { name: "Back to your decks" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Your decks" })).toBeVisible();

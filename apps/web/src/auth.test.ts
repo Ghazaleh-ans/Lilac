@@ -7,16 +7,18 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { createAuth } from "./auth.ts";
 import { account, user } from "./db/schema.ts";
+import { rtlHtml } from "./email.ts";
 import { de } from "./texts/de.ts";
 import { en } from "./texts/en.ts";
+import { fa } from "./texts/fa.ts";
 import { ptBR } from "./texts/pt-br.ts";
 
 process.env.BETTER_AUTH_URL = "http://localhost:3000"; // The links in the emails start with it.
 process.env.GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_SECRET = "only-for-tests";
 const db = drizzle();
 await migrate(db, { migrationsFolder: fileURLToPath(new URL("../drizzle", import.meta.url)) });
-const mailbox: { to: string; subject: string; url: string }[] = [];
-const send = async (to: string, subject: string, text: string) => mailbox.push({ to, subject, url: text.match(/http\S+/)![0] });
+const mailbox: { to: string; subject: string; url: string; direction?: string }[] = [];
+const send = async (to: string, subject: string, text: string, direction?: string) => mailbox.push({ to, subject, url: text.match(/http\S+/)![0], direction });
 const auth = createAuth(db, send);
 
 const signUp = (email: string, more: { dailyGoal?: number; timeZone?: string } = {}) =>
@@ -71,6 +73,14 @@ test("emails are in the person's language, or in the one of the device until the
   assert.equal(await ask("request-password-reset", { email }, { "accept-language": "de", cookie: "a=b; language=en" }), en.emails.reset.subject);
   await db.update(user).set({ language: "pt-BR" }).where(eq(user.email, email));
   assert.equal(await ask("request-password-reset", { email }, { "accept-language": "de", cookie: "language=en" }), ptBR.emails.reset.subject);
+  assert.equal(mailbox.at(-1)!.direction, "ltr");
+  await db.update(user).set({ language: "fa" }).where(eq(user.email, email));
+  assert.equal(await ask("request-password-reset", { email }, {}), fa.emails.reset.subject);
+  assert.equal(mailbox.at(-1)!.direction, "rtl");
+});
+
+test("the HTML of a Persian email goes from right to left, and its link stays whole", () => {
+  assert.equal(rtlHtml('<سلام>\n\nhttp://a.b/c?d=1&e="2\n'), '<div dir="rtl">&lt;سلام><br><br><a href="http://a.b/c?d=1&amp;e=&quot;2" dir="ltr">http://a.b/c?d=1&amp;e=&quot;2</a><br></div>');
 });
 
 test("only the app itself changes the language, so an unknown one can't get in", async () => {

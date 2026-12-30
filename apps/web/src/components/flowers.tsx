@@ -43,7 +43,7 @@ export type StagePillProps = {
 export function StagePill({ stage, count }: StagePillProps) {
   const t = useTexts();
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-deep py-1 pr-3.5 pl-2 text-label whitespace-nowrap text-on-deep">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-deep py-1 ps-2 pe-3.5 text-label whitespace-nowrap text-on-deep">
       <StageFlower stage={stage} />
       {count !== undefined && `${t.num(count)} `}{t.stages[stage]}
     </span>

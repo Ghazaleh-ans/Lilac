@@ -42,6 +42,10 @@ test("a first line with column names isn't a card, and says which column is whic
   assert.deepEqual(parseCsv("Wort,word"), { lines: [["Wort", "word"]], columns: ["", ""], sides: [0, 1, -1] });
 });
 
+test("Persian names of columns are known, also with the Arabic ي and ك, and a zero-width non-joiner stays", () => {
+  assert.deepEqual(parseCsv("كلمه,معني,مثال\nمی\u200cروم,ich gehe,"), { lines: [["می\u200cروم", "ich gehe", ""]], columns: ["كلمه", "معني", "مثال"], sides: [0, 1, 2] });
+});
+
 test("empty lines are left out", () => {
   assert.deepEqual(lines("\n\nja,yes\n \n,,\nnein,no\n\n"), [["ja", "yes"], ["nein", "no"]]);
 });
@@ -62,4 +66,5 @@ test("each line gets its result, and only the first of two equal fronts is ready
   assert.deepEqual(results([["ja", "yes"], [" ", "no"], ["nein", ""], ["a".repeat(501), "x"], ["🌸".repeat(500), "x"]]), ["ready", "no-front", "no-back", "too-long", "ready"]);
   assert.deepEqual(results([["über", ""], ["über", "over"], [" über ".normalize("NFD"), "above"]]), ["no-back", "ready", "in-deck"]);
   assert.deepEqual(results([["ja", "yes"], ["nein", "no"]], ["ja"]), ["in-deck", "ready"]);
+  assert.deepEqual(results([["یک", "one"], ["كتاب", "book"], ["کتاب", "book"]], ["يك"]), ["in-deck", "ready", "in-deck"]); // Arabic and Persian letters.
 });

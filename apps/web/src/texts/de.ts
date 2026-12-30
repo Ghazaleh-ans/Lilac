@@ -13,6 +13,7 @@ export const de: Texts = {
   cards,
   days,
   num,
+  comma: ", ",
   of: (part, all) => `${num(part)} von ${num(all)}`,
   stages: { hard: "Schwer", tricky: "Knifflig", good: "Gut", easy: "Leicht" },
   front: "Vorderseite",
@@ -333,6 +334,7 @@ d'ailleurs,übrigens,"D'ailleurs, j'arriverai plus tard."
   results: {
     lucky: "Du hast eine Glücksblüte gefunden",
     luckyText: "Flieder hat vier Blütenblätter. Ganz selten wachsen fünf, und so eine Blüte findest du, wenn du 8 Karten in Folge ohne ein Schwer schaffst.",
+    earned: (xp) => `+${num(xp)} XP`,
     cards: (n) => (n === 1 ? "So ist deine Karte ausgegangen" : `So sind deine ${cards(n)} ausgegangen`),
     xpLeft: (xp, level) => `, noch ${num(xp)} bis Level ${num(level)}`,
     goal: ["ist noch kein Blütenblatt offen", "ist ein Blütenblatt offen", "sind zwei Blütenblätter offen", "sind drei Blütenblätter offen", "sind alle vier Blütenblätter offen"].map((petals) => (goal) => ` ${plural(goal, "Karte", "Karten")} heute, damit ${petals}`),

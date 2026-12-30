@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { bloomMessage } from "../src/components/bloom.ts";
 import { en } from "../src/texts/en.ts";
+import { isolate } from "../src/texts/languages.ts";
 import { openHome } from "./open-home";
 
 test.use({ timezoneId: "UTC" }); // The zone a new account starts with.
@@ -139,7 +140,7 @@ test("study a deck to the end with only the keyboard", async ({ page }) => {
   await page.keyboard.press("Enter");
   const results = page.getByRole("button", { name: "See your results" });
   await expect(results).toBeFocused();
-  await expect(results).toHaveAccessibleDescription(/German is finished for today/);
+  await expect(results).toHaveAccessibleDescription(new RegExp(`${isolate("German")} is finished for today`));
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "How your 2 cards ended up" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Back to decks" })).toBeFocused();
@@ -168,7 +169,7 @@ test("a finished deck shows the message of the day and the results, with the num
   await page.getByRole("link", { name: /German/ }).click();
   await page.getByRole("link", { name: "Study 3 cards" }).click();
   await rateAll(page, ["Good", "Hard", "Good"]);
-  await expect(page.getByText("German is finished for today")).toBeVisible();
+  await expect(page.getByText(`${isolate("German")} is finished for today`)).toBeVisible();
   const [title, text] = bloomMessage(new Date().toISOString().slice(0, 10), en);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
   await expect(page.getByText(text)).toBeVisible();

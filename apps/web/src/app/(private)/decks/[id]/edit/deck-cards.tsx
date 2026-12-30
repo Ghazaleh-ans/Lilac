@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import type { NewCard, SavedCard } from "../../../../../cards";
 import { Button, EditableCards, FormError, Notice, StageFilter, stages, type StageCounts, type StageFilterProps } from "../../../../../components";
+import { isolate } from "../../../../../texts/languages";
 import { useTexts } from "../../../../../texts/use-texts";
 import { removeCard, saveCard, undoRemoveCard } from "../../../actions";
 
@@ -73,7 +74,7 @@ export function DeckCards({ deckId, cards }: DeckCardsProps) {
         {error && <div className="rounded-md bg-error-soft px-4 py-3"><FormError>{error}</FormError></div>}
         {deleted && (
           <Notice key={deleted.id} action={<Button kind="text" autoFocus loading={undoing} onClick={() => undo(deleted)}>{t.undo}</Button>}>
-            {t.editDeck.cardDeleted(deleted.front)}
+            {t.editDeck.cardDeleted(isolate(deleted.front))}
           </Notice>
         )}
       </div>
