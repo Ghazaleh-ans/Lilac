@@ -14,22 +14,24 @@ export type ShareLevelProps = {
 export function ShareLevel({ level, streak, link }: ShareLevelProps) {
   const t = useTexts();
   const [note, setNote] = useState<"copied" | "notCopied" | "screenshot">();
+  // A moment after the last message is gone, so a screen reader says the same one again.
+  const say = (next: typeof note) => void setTimeout(() => setNote(next), 100);
   const text = t.share.text(level, streak);
   const url = encodeURIComponent(link);
   async function shareOnInstagram() {
     setNote(undefined);
-    if (!navigator.share) return setNote("screenshot");
+    if (!navigator.share) return say("screenshot");
     await navigator.share({ text, url: link }).catch((error: Error) => {
-      if (error.name !== "AbortError") setNote("screenshot"); // AbortError: the person closed the menu.
+      if (error.name !== "AbortError") say("screenshot"); // AbortError: the person closed the menu.
     });
   }
   async function copy() {
-    setNote(undefined); // So a screen reader says the same message again.
+    setNote(undefined);
     try {
       await navigator.clipboard.writeText(link); // Over plain http there is no clipboard, which throws too.
-      setNote("copied");
+      say("copied");
     } catch {
-      setNote("notCopied");
+      say("notCopied");
     }
   }
   const network = (name: string, href: string, icon: ReactNode) => (

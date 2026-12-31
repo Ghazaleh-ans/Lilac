@@ -311,6 +311,7 @@ test("a new level can be shared, and nothing reaches a network before that", asy
   await shareMenu("AbortError"); // The person closed it.
   await instagram.click();
   await expect(page).toHaveTitle(JSON.stringify({ text: "I just reached level 2 on Lilac.", url: baseURL }));
+  await page.waitForTimeout(300); // A message would come after 100 ms.
   await expect(note).toBeEmpty();
   for (const error of ["NotAllowedError", undefined]) {
     await share.getByRole("button", { name: "Copy link" }).click();
@@ -318,6 +319,20 @@ test("a new level can be shared, and nothing reaches a network before that", asy
     await shareMenu(error);
     await instagram.click();
     await expect(note).toHaveText("Take a screenshot of your card, then post it from the Instagram app.");
+  }
+
+  // Over plain http there is no clipboard. A screen reader says a message again only if the page was without it.
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+  for (const [button, message] of [[instagram, "Take a screenshot of your card, then post it from the Instagram app."], [share.getByRole("button", { name: "Copy link" }), "Could not copy the link"]] as const) {
+    await button.click();
+    await expect(note).toHaveText(message);
+    const said = await note.evaluateHandle((element) => {
+      const texts: string[] = [];
+      new MutationObserver(() => texts.push(element.textContent)).observe(element, { childList: true, characterData: true, subtree: true });
+      return texts;
+    });
+    await button.click();
+    await expect.poll(() => said.jsonValue()).toEqual(["", message]);
   }
 });
 
