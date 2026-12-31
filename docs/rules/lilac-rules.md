@@ -156,6 +156,7 @@ XP needed to leave a level = 125 + 75 × (level − 1)
 
 - **A new level:** a session that reaches its last card and reached a new level ends with a page for it, after the results. If it reached two levels, the page shows the higher one. A level you reach in a session that you leave early isn't celebrated later.
 - **The card on it:** your name, the level, your days in a row, the lucky flowers you found and how many words in all your decks are Good or Easy. The numbers are the same as on Profile.
+- **Sharing it:** the page has buttons for LinkedIn, Instagram, Facebook and X, and one that copies a link. The link is always Lilac's own address, with nothing about you in it. LinkedIn and Facebook get only the link. X and the share menu of your device, which the Instagram button opens, also get a sentence in your language with your level and, from the second day, your days in a row. Without a share menu, Lilac tells you to take a screenshot of the card. Nothing goes to any of them before you press a button.
 - **"Keep studying":** it works like "Start studying" on Home. When no cards are ready, it isn't there.
 
 | Level | XP needed | Cards | Total XP since the start |

@@ -16,11 +16,13 @@ type StudyProps = {
   name: string;
   /** The one the server uses, so the buttons show the same days. */
   timeZone: string;
+  /** Lilac's own, from the settings. In development there is none. */
+  address?: string;
 };
 
 type Progress = Awaited<ReturnType<typeof getProgress>>;
 
-export function Study({ deck, name, timeZone }: StudyProps) {
+export function Study({ deck, name, timeZone, address }: StudyProps) {
   const t = useTexts();
   const [cards, setCards] = useState(deck.cards); // The cards it started with, also when the page refreshes after a rating.
   const [finished, setFinished] = useState(0);
@@ -44,7 +46,7 @@ export function Study({ deck, name, timeZone }: StudyProps) {
     if (celebrating) {
       const { decks, level, streak, lucky } = progress;
       return (
-        <LevelUp name={name} level={level} streak={streak} lucky={lucky} known={decks.reduce((sum, { counts }) => sum + counts[2] + counts[3], 0)}>
+        <LevelUp name={name} level={level} streak={streak} lucky={lucky} known={decks.reduce((sum, { counts }) => sum + counts[2] + counts[3], 0)} link={address || location.origin}>
           <StartStudying again decks={decks} />
           <Button asChild kind="on-action" className="flex-[1_1_180px]"><Link href="/">{t.results.backToDecks}</Link></Button>
         </LevelUp>

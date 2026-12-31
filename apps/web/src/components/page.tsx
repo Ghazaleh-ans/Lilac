@@ -12,6 +12,7 @@ import { TextField } from "./forms";
 import { PlainFlower, flower, petals } from "./flowers";
 import { burst, fallingOnDesktop, fallingOnPhone, ring } from "./level-up";
 import { LevelBar } from "./progress";
+import { ShareLevel } from "./share";
 
 /** Also for letters outside the Latin alphabet. */
 const initial = (name: string) => Array.from(name)[0]?.toUpperCase();
@@ -190,12 +191,14 @@ export type LevelUpProps = {
   lucky: number;
   /** How many words are Good or Easy. */
   known: number;
-  /** The buttons. */
+  /** Lilac's own address, for sharing. */
+  link: string;
+  /** The buttons under the ones for sharing. */
   children: ReactNode;
 };
 
 /** The page for a new level. Its card has everything on it that a picture of it needs. */
-export function LevelUp({ name, level, streak, lucky, known, children }: LevelUpProps) {
+export function LevelUp({ name, level, streak, lucky, known, link, children }: LevelUpProps) {
   const t = useTexts();
   const numbers = [[streak, t.levelUp.days(streak)], [lucky, t.levelUp.lucky(lucky)], [known, t.levelUp.known(known)]] as const;
   return (
@@ -275,6 +278,7 @@ export function LevelUp({ name, level, streak, lucky, known, children }: LevelUp
           <h1 ref={focusFromTop} tabIndex={-1} className={`font-display text-display-lucky text-balance max-wide:text-[42px] ${focusRing}`}>{t.levelUp.reached(level)}</h1>
           <p className="text-lead text-pretty">{t.levelUp.text}</p>
         </div>
+        <ShareLevel level={level} streak={streak} link={link} />
         <div className="flex flex-wrap gap-3">{children}</div>
       </div>
     </main>

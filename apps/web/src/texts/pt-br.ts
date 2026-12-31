@@ -359,12 +359,21 @@ die Voraussetzung,o requisito,Das ist eine Voraussetzung.
   },
   levelUp: {
     reached: (level) => `Você chegou ao nível ${num(level)}`,
-    text: "Cada cartão que você estudou abriu uma pétala, e agora a flor está toda aberta.",
+    text: "Cada cartão que você estudou abriu uma pétala, e agora a flor está toda aberta. Compartilhe com quem torce por você.",
     onLilac: "alcançado no Lilac",
     days: (n) => plural(n, "dia seguido", "dias seguidos"),
     lucky: (n) => plural(n, "flor da sorte", "flores da sorte"),
     known: (n) => plural(n, "palavra bem aprendida", "palavras bem aprendidas"),
     keepStudying: "Continuar estudando",
+  },
+  share: {
+    title: "Compartilhe seu nível",
+    on: (network) => `Compartilhar no ${network}`,
+    text: (level, streak) => `Acabei de chegar ao nível ${num(level)} no Lilac${streak > 1 ? `, com ${days(streak)} seguidos de prática` : ""}.`,
+    copyLink: "Copiar link",
+    copied: "Link copiado",
+    notCopied: "Não foi possível copiar o link",
+    screenshot: "Tire um print do seu cartão e depois poste pelo app do Instagram.",
   },
   problem: {
     notFound: "Página não encontrada",

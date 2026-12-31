@@ -25,6 +25,7 @@ const sizes = {
   xl: "min-h-15 px-11 text-button-xl",
   dialog: "min-h-13 px-3 text-button-md",
   text: "min-h-11 px-2.5 text-button-sm font-semibold",
+  icon: "size-12",
 };
 
 const usualSize: Record<keyof typeof kinds, keyof typeof sizes> = {
@@ -35,7 +36,7 @@ export type ButtonProps = ComponentPropsWithoutRef<"button"> & {
   /** What the button is for. */
   kind?: "main" | "second" | "outline" | "outline-on-dark" | "danger" | "danger-outline" | "on-action" | "text" | "text-danger";
   /** Each kind has its usual size, so set this only for the exceptions. */
-  size?: "sm" | "md" | "lg" | "xl" | "dialog" | "text";
+  size?: "sm" | "md" | "lg" | "xl" | "dialog" | "text" | "icon";
 } & (
   | {
       /** Shows a spinner and turns the button off. */

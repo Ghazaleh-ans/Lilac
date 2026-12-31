@@ -354,12 +354,21 @@ die Voraussetzung,پیش‌شرط,Das ist eine Voraussetzung.
   },
   levelUp: {
     reached: (level) => `به سطح ${num(level)} رسیدی`,
-    text: "هر کارتی که تمرین کردی یک گلبرگ را باز کرد، و حالا همهٔ گل باز شده است.",
+    text: "هر کارتی که تمرین کردی یک گلبرگ را باز کرد، و حالا همهٔ گل باز شده است. آن را با کسانی که تشویقت می‌کنند به اشتراک بگذار.",
     onLilac: "در Lilac",
     days: () => "روز پشت سر هم",
     lucky: () => "گل شانس",
     known: () => "کلمه‌ای که خوب بلدی",
     keepStudying: "ادامهٔ تمرین",
+  },
+  share: {
+    title: "سطحت را به اشتراک بگذار",
+    on: (network) => `اشتراک‌گذاری در ${network}`,
+    text: (level, streak) => `همین حالا در Lilac به سطح ${num(level)} رسیدم${streak > 1 ? `، با ${days(streak)} تمرین پشت سر هم` : ""}.`,
+    copyLink: "کپی کردن لینک",
+    copied: "لینک کپی شد",
+    notCopied: "لینک کپی نشد",
+    screenshot: "از کارتت اسکرین‌شات بگیر و بعد آن را از برنامهٔ Instagram پست کن.",
   },
   problem: {
     notFound: "صفحه پیدا نشد",
