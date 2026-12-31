@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { getStudyCards } from "../../../../../cards";
-import { Bloom, Button, Flashcard, LuckyFlower, Notice, RatingButtons, SessionResult, SessionTrack, StudyHeader, bloomMessage, dailyPetals, stages, studyWordId, type Stage, type StageCounts } from "../../../../../components";
+import { Bloom, Button, Flashcard, LevelUp, LuckyFlower, Notice, RatingButtons, SessionResult, SessionTrack, StartStudying, StudyHeader, bloomMessage, dailyPetals, focusFromTop, reachedLevel, stages, studyWordId, type Stage, type StageCounts } from "../../../../../components";
 import { hasLuckyRun } from "../../../../../lucky-flower";
 import { nextReview } from "../../../../../schedule";
 import { isolate } from "../../../../../texts/languages";
@@ -12,13 +12,15 @@ import { getProgress, saveRating } from "../../../actions";
 
 type StudyProps = {
   deck: NonNullable<Awaited<ReturnType<typeof getStudyCards>>>;
+  /** The person's, for the card of a new level. */
+  name: string;
   /** The one the server uses, so the buttons show the same days. */
   timeZone: string;
 };
 
 type Progress = Awaited<ReturnType<typeof getProgress>>;
 
-export function Study({ deck, timeZone }: StudyProps) {
+export function Study({ deck, name, timeZone }: StudyProps) {
   const t = useTexts();
   const [cards, setCards] = useState(deck.cards); // The cards it started with, also when the page refreshes after a rating.
   const [finished, setFinished] = useState(0);
@@ -29,6 +31,7 @@ export function Study({ deck, timeZone }: StudyProps) {
   const [lucky, setLucky] = useState(false); // One lucky flower at most in a session.
   const [progress, setProgress] = useState<Progress>(); // Only after the last card.
   const [seen, setSeen] = useState(false); // The message, before the results.
+  const [celebrating, setCelebrating] = useState(false); // The new level, after the results.
   const deckHref = `/decks/${deck.id}`;
   const card = cards[finished];
   if (!card) {
@@ -38,7 +41,16 @@ export function Study({ deck, timeZone }: StudyProps) {
       const [title, text] = bloomMessage(progress.today, t);
       return <main><Bloom deck={deck.name} title={title} onResults={() => setSeen(true)}>{text}</Bloom></main>;
     }
-    return <Results cards={cards.map((c) => c.stage)} progress={progress} lucky={lucky} />;
+    if (celebrating) {
+      const { decks, level, streak, lucky } = progress;
+      return (
+        <LevelUp name={name} level={level} streak={streak} lucky={lucky} known={decks.reduce((sum, { counts }) => sum + counts[2] + counts[3], 0)}>
+          <StartStudying again decks={decks} />
+          <Button asChild kind="on-action" className="flex-[1_1_180px]"><Link href="/">{t.results.backToDecks}</Link></Button>
+        </LevelUp>
+      );
+    }
+    return <Results cards={cards.map((c) => c.stage)} progress={progress} lucky={lucky} onNext={reachedLevel(progress.xp, cards.length) ? () => setCelebrating(true) : undefined} />;
   }
 
   // Apart from the ratings, which are already saved when this fails.
@@ -99,12 +111,6 @@ export function Study({ deck, timeZone }: StudyProps) {
   );
 }
 
-// Outside the components, so React calls it only when the page appears. On a small phone the link is below the screen, but the page starts at its top.
-const focus = (link: HTMLAnchorElement | null) => {
-  link?.focus({ preventScroll: true });
-  if (link) scrollTo(0, 0);
-};
-
 /** For a session without any card to rate, and with onRetry for one whose results didn't load. */
 function SessionOver({ name, deckHref, onRetry, loading }: { name: string; deckHref: string; onRetry?: () => void; loading: boolean }) {
   const t = useTexts();
@@ -116,12 +122,13 @@ function SessionOver({ name, deckHref, onRetry, loading }: { name: string; deckH
         {onRetry && <p>{t.study.noResults}</p>}
       </div>
       {onRetry && <Button autoFocus className="mt-2" loading={loading} onClick={onRetry}>{t.tryAgain}</Button>}
-      <Button asChild kind={onRetry ? "outline" : "main"} className="mt-2"><Link ref={onRetry ? undefined : focus} href={deckHref}>{t.study.backToDeck}</Link></Button>
+      <Button asChild kind={onRetry ? "outline" : "main"} className="mt-2"><Link ref={onRetry ? undefined : focusFromTop} href={deckHref}>{t.study.backToDeck}</Link></Button>
     </main>
   );
 }
 
-function Results({ cards, progress, lucky }: { cards: Stage[]; progress: Progress; lucky: boolean }) {
+/** With onNext, a new level follows. */
+function Results({ cards, progress, lucky, onNext }: { cards: Stage[]; progress: Progress; lucky: boolean; onNext?: () => void }) {
   const t = useTexts();
   const { level, xp, needed, done, goal, streak } = progress;
   return (
@@ -142,7 +149,11 @@ function Results({ cards, progress, lucky }: { cards: Stage[]; progress: Progres
             <li><strong>{t.days(streak)}</strong> {t.progress.inARow(streak)}</li>
           </ul>
         </div>
-        <Button asChild kind="on-action"><Link ref={focus} aria-describedby="results" href="/">{t.results.backToDecks}</Link></Button>
+        {onNext ? (
+          <Button ref={focusFromTop} kind="on-action" aria-describedby="results" onClick={onNext}>{t.results.next}</Button>
+        ) : (
+          <Button asChild kind="on-action"><Link ref={focusFromTop} aria-describedby="results" href="/">{t.results.backToDecks}</Link></Button>
+        )}
       </div>
     </main>
   );

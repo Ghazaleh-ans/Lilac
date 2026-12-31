@@ -6,6 +6,7 @@ import { asc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { rateCard } from "./cards.ts";
+import { reachedLevel } from "./components/level-up.ts";
 import { cards, studyDays, user } from "./db/schema.ts";
 import { addDeck, deleteDeck, updateDeck } from "./decks.ts";
 import { adoptLanguage, updateDailyGoal, updateLanguage, updateName } from "./profile.ts";
@@ -40,6 +41,17 @@ test("every row of the levels table", () => {
     assert.deepEqual(levelFor(total / 5), { level: level + 1, xp: 0, needed: needed + 75 });
   }
   assert.deepEqual(levelFor(0), { level: 1, xp: 0, needed: 125 });
+});
+
+test("a session reached a level only if the level started during it", () => {
+  /** The level that a session celebrates, after the cards rated before it. */
+  const celebrated = (session: number, before = 0) => {
+    const { level, xp } = levelFor(before + session);
+    return reachedLevel(xp, session) ? level : undefined;
+  };
+  assert.deepEqual([24, 25, 64, 65].map((n) => celebrated(n)), [undefined, 2, 2, 3]);
+  assert.equal(celebrated(1, 24), 2);
+  assert.equal(celebrated(5, 25), undefined); // The session before it reached level 2.
 });
 
 test("a new person has nothing yet", async () => {

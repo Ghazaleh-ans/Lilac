@@ -146,13 +146,17 @@ A card rated Hard comes back the next day. That one review uses its own numbers,
 - **This week:** Home shows a flower for each day from Monday to Sunday, with the petals that the day opened. A day with a lucky flower shows five petals.
 - **Lucky flower:** 8 cards in a row without a Hard, in one session, earns a five-petal flower. A session earns one lucky flower at most, and you keep it if you leave after the 8th card. A day needs 8 rated cards for each lucky flower, so if midnight comes during the run, you get the flower only after 8 rated cards on the new day, in the same session.
 - **Finishing a deck for the day:** when you rate the last card and the deck has none left for today, you see one of five messages. It's the same for all decks, and the next day has another one.
-- **Results:** a session that reaches its last card ends with your results: the lucky flower if you found one, how its cards ended up, the XP you earned, the XP left until the next level, today's goal and your days in a row. Leaving earlier shows neither the message nor the results.
+- **Results:** a session that reaches its last card ends with your results: the lucky flower if you found one, how its cards ended up, the XP you earned, the XP left until the next level, today's goal and your days in a row. If the session reached a new level, [its page](#levels) follows. Leaving earlier shows none of these.
 
 ### Levels
 
 Everyone starts at level 1. Going from level 1 to 2 takes 125 XP, and each level after that takes 75 XP more than the one before.
 
 XP needed to leave a level = 125 + 75 × (level − 1)
+
+- **A new level:** a session that reaches its last card and reached a new level ends with a page for it, after the results. If it reached two levels, the page shows the higher one. A level you reach in a session that you leave early isn't celebrated later.
+- **The card on it:** your name, the level, your days in a row, the lucky flowers you found and how many words in all your decks are Good or Easy. The numbers are the same as on Profile.
+- **"Keep studying":** it works like "Start studying" on Home. When no cards are ready, it isn't there.
 
 | Level | XP needed | Cards | Total XP since the start |
 |---|---:|---:|---:|

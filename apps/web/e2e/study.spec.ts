@@ -221,6 +221,83 @@ test("a session that ends while the deck has another card shows the results with
   await expect(page.getByRole("listitem").nth(1)).toHaveText("1 of 2 cards today, so two petals are open");
 });
 
+/** From Home, imports new cards into a new deck and starts its session. */
+async function importAndStudy(page: Page, count: number) {
+  await createDeck(page, "German", []);
+  await page.getByRole("link", { name: "Import a CSV file" }).click();
+  const lines = Array.from({ length: count }, (_, i) => `Wort ${i + 1},word ${i + 1}`).join("\n");
+  await page.getByLabel("Choose a CSV file").setInputFiles({ name: "words.csv", mimeType: "text/csv", buffer: Buffer.from(lines) });
+  await page.getByRole("button", { name: `Import ${count} cards` }).click();
+  await page.getByRole("link", { name: "Study them now" }).click();
+}
+
+/** From Home, rates 25 cards of a new deck. Ends on the results. */
+async function finish25(page: Page) {
+  await importAndStudy(page, 25);
+  await rateAll(page, [...Array(5).fill("Hard"), ...Array(20).fill("Good")]);
+  await page.getByRole("button", { name: "See your results" }).click();
+  await expect(page.getByRole("listitem").first()).toHaveText("+125 XP, 200 to go until level 3");
+  await expect(page.getByRole("link", { name: "Back to decks" })).toHaveCount(0);
+}
+
+test("a session that reaches a level ends with its page, with the numbers of Profile", async ({ page }) => {
+  await openHome(page);
+  await finish25(page);
+  await expect(page.getByRole("button", { name: "Next" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  const title = page.getByRole("heading", { name: "You reached level 2" });
+  await expect(title).toBeFocused(); // So a screen reader says it.
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await expect(page.getByText("Level 2", { exact: true })).toBeInViewport();
+  await expect(page.getByText("Lena")).toBeVisible();
+  await expect(page.getByRole("listitem")).toHaveText(["1 day in a row", "1 lucky flower", "20 words known well"]);
+  await expect(page.getByText("Keep studying")).toHaveCount(0); // No deck has ready cards.
+  await page.getByRole("link", { name: "Back to decks" }).click();
+  await expect(page.getByRole("heading", { name: "Finished for today" })).toBeVisible();
+
+  await page.goto("/profile");
+  const progress = page.getByRole("region", { name: "Streak, lucky flowers and words" });
+  await expect(progress).toContainText("1 day");
+  await expect(progress).toContainText("1 lucky flower");
+  await expect(progress).toContainText("20 of 25 words");
+});
+
+test("Keep studying on Level up starts another deck, and no flower moves with reduce motion", async ({ page }) => {
+  await openHome(page);
+  await createDeck(page, "French", [{ front: "la porte", back: "the door" }]);
+  await page.getByRole("link", { name: "All decks" }).click();
+  await finish25(page);
+  await page.getByRole("button", { name: "Next" }).click();
+  const moving = () => page.locator("svg *").evaluateAll((parts) => parts.filter((part) => getComputedStyle(part).animationName !== "none").length);
+  expect(await moving()).toBeGreaterThan(50);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await moving()).toBe(0);
+  await page.getByRole("link", { name: "Keep studying" }).click();
+  await expect(page.getByRole("article")).toHaveText("Hard1 card leftla porte");
+});
+
+test("Keep studying on Level up starts the same deck again when it has another card", async ({ page }) => {
+  await openDeck(page, [door]);
+  await page.getByRole("link", { name: "Study 1 card" }).click();
+  await rateAll(page, ["Good"]);
+  await page.getByRole("button", { name: "See your results" }).click();
+  await page.getByRole("link", { name: "Back to decks" }).click(); // 5 XP reach no level.
+  await importAndStudy(page, 24);
+  await expect(page.getByRole("article")).toBeVisible();
+  const other = await page.context().newPage();
+  await other.goto(page.url().replace(/study$/, "add"));
+  await other.getByLabel("Front").fill("das Tor");
+  await other.getByLabel("Back", { exact: true }).fill("the gate");
+  await other.keyboard.press("Enter");
+  await expect(other.getByRole("button", { name: "Undo das Tor" })).toBeVisible();
+  await other.close(); // A page in the background is slow.
+  await rateAll(page, Array(24).fill("Good"));
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByRole("heading", { name: "You reached level 2" })).toBeVisible();
+  await page.getByRole("link", { name: "Keep studying" }).click();
+  await expect(page.getByRole("article")).toHaveText("Hard1 card leftdas Tor");
+});
+
 test("the flowers around the message open, but don't move with reduce motion", async ({ page }) => {
   const moving = () => page.locator("svg g").evaluateAll((flowers) => flowers.filter((f) => getComputedStyle(f).animationName !== "none").length);
   await openDeck(page, [door]);

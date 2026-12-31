@@ -360,6 +360,18 @@ die Voraussetzung,the requirement,Das ist eine Voraussetzung.
     // From no open petal to all four.
     goal: ["no petals are", "one petal is", "two petals are", "three petals are", "all four petals are"].map((petals) => (() => ` cards today, so ${petals} open`) as (goal: number) => string),
     backToDecks: "Back to decks",
+    next: "Next",
+  },
+  levelUp: {
+    reached: (level: number) => `You reached level ${num(level)}`,
+    text: "Every card you studied opened a petal, and now the whole flower is out.",
+    // Under "Level 7" on the card.
+    onLilac: "reached on Lilac",
+    // Each one stands under its number.
+    days: (n: number) => plural(n, "day in a row", "days in a row"),
+    lucky: (n: number) => plural(n, "lucky flower", "lucky flowers"),
+    known: (n: number) => plural(n, "word known well", "words known well"),
+    keepStudying: "Keep studying",
   },
   problem: {
     notFound: "Page not found",

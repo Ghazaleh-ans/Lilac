@@ -355,6 +355,16 @@ d'ailleurs,übrigens,"D'ailleurs, j'arriverai plus tard."
     xpLeft: (xp, level) => `, noch ${num(xp)} bis Level ${num(level)}`,
     goal: ["ist noch kein Blütenblatt offen", "ist ein Blütenblatt offen", "sind zwei Blütenblätter offen", "sind drei Blütenblätter offen", "sind alle vier Blütenblätter offen"].map((petals) => (goal) => ` ${plural(goal, "Karte", "Karten")} heute, damit ${petals}`),
     backToDecks: "Zurück zu den Stapeln",
+    next: "Weiter",
+  },
+  levelUp: {
+    reached: (level) => `Du hast Level ${num(level)} erreicht`,
+    text: "Jede Karte, die du gelernt hast, hat ein Blütenblatt geöffnet, und jetzt ist die ganze Blüte offen.",
+    onLilac: "auf Lilac erreicht",
+    days: (n) => plural(n, "Tag in Folge", "Tage in Folge"),
+    lucky: (n) => plural(n, "Glücksblüte", "Glücksblüten"),
+    known: (n) => plural(n, "Wort, das sitzt", "Wörter, die sitzen"),
+    keepStudying: "Weiterlernen",
   },
   problem: {
     notFound: "Seite nicht gefunden",
