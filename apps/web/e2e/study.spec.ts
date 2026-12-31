@@ -262,6 +262,65 @@ test("a session that reaches a level ends with its page, with the numbers of Pro
   await expect(progress).toContainText("20 of 25 words");
 });
 
+test("a new level can be shared, and nothing reaches a network before that", async ({ page, context, baseURL }) => {
+  const outside: string[] = [];
+  await context.route((url) => url.origin !== baseURL, (route) => {
+    outside.push(route.request().url());
+    return route.fulfill({ body: "" });
+  });
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await openHome(page);
+  await finish25(page);
+  await page.getByRole("button", { name: "Next" }).click();
+  const share = page.getByRole("region", { name: "Share your level" });
+  const note = share.getByRole("status");
+  await expect(share.getByRole("link")).toHaveCount(3);
+  await page.waitForLoadState("networkidle");
+  expect(outside).toEqual([]);
+
+  const link = encodeURIComponent(baseURL!);
+  const text = encodeURIComponent("I just reached level 2 on Lilac.");
+  for (const [network, address] of [
+    ["LinkedIn", `https://www.linkedin.com/sharing/share-offsite/?url=${link}`],
+    ["Facebook", `https://www.facebook.com/sharer/sharer.php?u=${link}`],
+    ["X", `https://x.com/intent/tweet?text=${text}&url=${link}`],
+  ]) {
+    const opened = page.waitForEvent("popup");
+    await share.getByRole("link", { name: `Share on ${network}`, exact: true }).click();
+    const tab = await opened;
+    await expect(tab).toHaveURL(address);
+    await tab.close();
+  }
+
+  await share.getByRole("button", { name: "Copy link" }).click();
+  await expect(note).toHaveText("Link copied");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(baseURL);
+  await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error("blocked")); });
+  await share.getByRole("button", { name: "Copy link" }).click();
+  await expect(note).toHaveText("Could not copy the link");
+
+  const instagram = share.getByRole("button", { name: "Share on Instagram" });
+  /** Plays a device whose share menu ends with this error, or has none. */
+  const shareMenu = (error?: string) => page.evaluate((error) => {
+    const menu = async (data: ShareData) => {
+      document.title = JSON.stringify(data);
+      throw new DOMException("", error);
+    };
+    Object.defineProperty(navigator, "share", { configurable: true, value: error && menu });
+  }, error);
+  await shareMenu("AbortError"); // The person closed it.
+  await instagram.click();
+  await expect(page).toHaveTitle(JSON.stringify({ text: "I just reached level 2 on Lilac.", url: baseURL }));
+  await expect(note).toBeEmpty();
+  for (const error of ["NotAllowedError", undefined]) {
+    await share.getByRole("button", { name: "Copy link" }).click();
+    await expect(note).toHaveText("Could not copy the link");
+    await shareMenu(error);
+    await instagram.click();
+    await expect(note).toHaveText("Take a screenshot of your card, then post it from the Instagram app.");
+  }
+});
+
 test("Keep studying on Level up starts another deck, and no flower moves with reduce motion", async ({ page }) => {
   await openHome(page);
   await createDeck(page, "French", [{ front: "la porte", back: "the door" }]);

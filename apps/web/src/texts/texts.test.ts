@@ -49,6 +49,16 @@ test("a total of one gets the singular", () => {
   assert.match(pt.results.goal[4](1), /^ cartão hoje/);
 });
 
+test("a shared level names the days in a row from the second one", () => {
+  assert.deepEqual([1, 2].map((days) => texts.en.share.text(7, days)), ["I just reached level 7 on Lilac.", "I just reached level 7 on Lilac, with 2 days of practice in a row."]);
+  assert.deepEqual(languages.map((language) => texts[language].share.text(7, 12)), [
+    "I just reached level 7 on Lilac, with 12 days of practice in a row.",
+    "Ich habe gerade Level 7 auf Lilac erreicht und 12 Tage in Folge gelernt.",
+    "Acabei de chegar ao nível 7 no Lilac, com 12 dias seguidos de prática.",
+    "همین حالا در Lilac به سطح ۷ رسیدم، با ۱۲ روز تمرین پشت سر هم.",
+  ]);
+});
+
 test("the names of the days follow the language", () => {
   assert.deepEqual(languages.map((language) => weekday(language, "2027-01-31", "long")), ["Sunday", "Sonntag", "domingo", "یکشنبه"]);
   assert.deepEqual(languages.map((language) => weekday(language, "2027-01-31", "short")), ["Sun", "So", "dom.", "ی"]);

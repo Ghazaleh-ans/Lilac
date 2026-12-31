@@ -364,7 +364,7 @@ die Voraussetzung,the requirement,Das ist eine Voraussetzung.
   },
   levelUp: {
     reached: (level: number) => `You reached level ${num(level)}`,
-    text: "Every card you studied opened a petal, and now the whole flower is out.",
+    text: "Every card you studied opened a petal, and now the whole flower is out. Share it with the people cheering you on.",
     // Under "Level 7" on the card.
     onLilac: "reached on Lilac",
     // Each one stands under its number.
@@ -372,6 +372,16 @@ die Voraussetzung,the requirement,Das ist eine Voraussetzung.
     lucky: (n: number) => plural(n, "lucky flower", "lucky flowers"),
     known: (n: number) => plural(n, "word known well", "words known well"),
     keepStudying: "Keep studying",
+  },
+  share: {
+    title: "Share your level",
+    on: (network: string) => `Share on ${network}`,
+    // The post itself. The first day isn't "in a row" yet.
+    text: (level: number, streak: number) => `I just reached level ${num(level)} on Lilac${streak > 1 ? `, with ${days(streak)} of practice in a row` : ""}.`,
+    copyLink: "Copy link",
+    copied: "Link copied",
+    notCopied: "Could not copy the link",
+    screenshot: "Take a screenshot of your card, then post it from the Instagram app.",
   },
   problem: {
     notFound: "Page not found",

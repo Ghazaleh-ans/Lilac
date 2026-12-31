@@ -359,12 +359,21 @@ d'ailleurs,übrigens,"D'ailleurs, j'arriverai plus tard."
   },
   levelUp: {
     reached: (level) => `Du hast Level ${num(level)} erreicht`,
-    text: "Jede Karte, die du gelernt hast, hat ein Blütenblatt geöffnet, und jetzt ist die ganze Blüte offen.",
+    text: "Jede Karte, die du gelernt hast, hat ein Blütenblatt geöffnet, und jetzt ist die ganze Blüte offen. Teile es mit allen, die dich anfeuern.",
     onLilac: "auf Lilac erreicht",
     days: (n) => plural(n, "Tag in Folge", "Tage in Folge"),
     lucky: (n) => plural(n, "Glücksblüte", "Glücksblüten"),
     known: (n) => plural(n, "Wort, das sitzt", "Wörter, die sitzen"),
     keepStudying: "Weiterlernen",
+  },
+  share: {
+    title: "Teile dein Level",
+    on: (network) => `Auf ${network} teilen`,
+    text: (level, streak) => `Ich habe gerade Level ${num(level)} auf Lilac erreicht${streak > 1 ? ` und ${days(streak)} in Folge gelernt` : ""}.`,
+    copyLink: "Link kopieren",
+    copied: "Link kopiert",
+    notCopied: "Der Link konnte nicht kopiert werden",
+    screenshot: "Mach einen Screenshot von deiner Karte und poste ihn dann in der Instagram-App.",
   },
   problem: {
     notFound: "Seite nicht gefunden",
