@@ -1,8 +1,8 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { de } from "../src/texts/de.ts";
 import { fa } from "../src/texts/fa.ts";
-import { isolate } from "../src/texts/languages.ts";
-import { openHome } from "./open-home";
+import { accountMenu, openHome } from "./open-home";
 
 test.use({ timezoneId: "UTC" }); // The zone a new account starts with.
 
@@ -32,7 +32,7 @@ test("a language chosen on Log in is in the emails, stays after logging out, is 
   await page.getByLabel("Passwort").fill("lilac-petal");
   const saved = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/"); // The account gets the device's language.
   await page.getByRole("button", { name: "Konto erstellen" }).click();
-  await expect(page.getByText(`Hi, ${isolate("Lena")}`)).toBeVisible();
+  await expect(page.getByRole("button", { name: de.home.accountMenu("Lena") })).toBeVisible();
   await expect(page.getByRole("complementary", { name: "E-Mail-Adresse bestätigen" })).toContainText(email);
   await saved;
   await expect(async () => {
@@ -40,7 +40,8 @@ test("a language chosen on Log in is in the emails, stays after logging out, is 
     expect(messages[0].Subject).toBe("E-Mail-Adresse für Lilac bestätigen");
   }).toPass({ timeout: 10_000 });
 
-  await page.getByRole("button", { name: "Abmelden" }).click();
+  await page.getByRole("button", { name: de.home.accountMenu("Lena") }).click();
+  await page.getByRole("menuitem", { name: "Abmelden" }).click();
   await expect(page.getByRole("heading", { name: "Willkommen zurück" })).toBeVisible();
 
   const other = await (await browser.newContext({ extraHTTPHeaders: ownAddress() })).newPage();
@@ -48,9 +49,10 @@ test("a language chosen on Log in is in the emails, stays after logging out, is 
   await other.getByLabel("Email").fill(email);
   await other.getByLabel("Password").fill("lilac-petal");
   await other.getByRole("button", { name: "Log in" }).click();
-  await expect(other.getByText(`Hi, ${isolate("Lena")}`)).toBeVisible();
+  await expect(other.getByRole("button", { name: de.home.accountMenu("Lena") })).toBeVisible();
   await expect.poll(async () => (await other.context().cookies()).find((c) => c.name === "language")?.value).toBe("de");
-  await other.getByRole("button", { name: "Abmelden" }).click();
+  await other.getByRole("button", { name: de.home.accountMenu("Lena") }).click();
+  await other.getByRole("menuitem", { name: "Abmelden" }).click();
   await expect(other.getByRole("heading", { name: "Willkommen zurück" })).toBeVisible();
 
   // The account has German. Choosing English on Log in replaces it.
@@ -61,9 +63,9 @@ test("a language chosen on Log in is in the emails, stays after logging out, is 
   await other.getByLabel("Email").fill(email);
   await other.getByLabel("Password").fill("lilac-petal");
   await other.getByRole("button", { name: "Log in" }).click();
-  await expect(other.getByRole("button", { name: "Log out" })).toBeVisible();
+  await expect(accountMenu(other)).toBeVisible();
   await expect.poll(mark).toBe(false); // Saved, so a later choice on another device counts here again.
-  await expect(other.getByRole("button", { name: "Log out" })).toBeVisible();
+  await expect(accountMenu(other)).toBeVisible();
   await other.reload();
   await expect(html(other)).toHaveAttribute("lang", "en");
 
@@ -71,7 +73,7 @@ test("a language chosen on Log in is in the emails, stays after logging out, is 
   await page.getByLabel("E-Mail").fill(email);
   await page.getByLabel("Passwort").fill("lilac-petal");
   await page.getByRole("button", { name: "Anmelden" }).click();
-  await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
+  await expect(accountMenu(page)).toBeVisible();
   await expect(html(page)).toHaveAttribute("lang", "en");
 });
 
@@ -229,7 +231,13 @@ test("Persian is on Log in as FA on a phone, and stays after logging out, and it
   await page.getByLabel(fa.email).fill(email);
   await page.getByLabel(fa.password).fill("lilac-petal");
   await page.getByRole("button", { name: fa.account.signup }).click();
-  await expect(page.getByText(fa.home.hi(isolate("Lena")))).toBeVisible();
+  const menu = page.getByRole("button", { name: fa.home.accountMenu("Lena") });
+  // The button and the menu are on the left.
+  const { x } = (await menu.boundingBox())!;
+  expect(x).toBeLessThan(100);
+  await menu.click();
+  expect((await page.getByRole("menu").boundingBox())!.x).toBeCloseTo(x, 0);
+  await page.keyboard.press("Escape");
   await expect(async () => {
     const mailpit = "http://localhost:8025/api/v1";
     const { messages } = await (await page.request.get(`${mailpit}/search?query=${encodeURIComponent(`to:"${email}"`)}`)).json();
@@ -237,7 +245,8 @@ test("Persian is on Log in as FA on a phone, and stays after logging out, and it
     const { HTML } = await (await page.request.get(`${mailpit}/message/${messages[0].ID}`)).json();
     expect(HTML).toMatch(/^<div dir="rtl">.*<a href="http[^"]+" dir="ltr">/);
   }).toPass({ timeout: 10_000 });
-  await page.getByRole("button", { name: fa.home.logOut }).click();
+  await menu.click();
+  await page.getByRole("menuitem", { name: fa.home.logOut }).click();
   await expect(page.getByRole("heading", { name: fa.account.welcome })).toBeVisible();
   await expectPage(page, "rtl");
 });

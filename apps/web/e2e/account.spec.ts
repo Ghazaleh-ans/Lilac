@@ -2,7 +2,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 import { env } from "../playwright.config";
-import { isolate } from "../src/texts/languages.ts";
+import { accountMenu } from "./open-home";
 
 const password = "lilac-petal";
 
@@ -16,12 +16,13 @@ async function signUp(page: Page, email = `${randomUUID()}@example.com`) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByText(`Hi, ${isolate("Lena")}`)).toBeVisible();
+  await expect(accountMenu(page)).toBeVisible();
   return email;
 }
 
 async function logOut(page: Page) {
-  await page.getByRole("button", { name: "Log out" }).click();
+  await accountMenu(page).click();
+  await page.getByRole("menuitem", { name: "Log out" }).click();
   await expect(page).toHaveURL("/login");
 }
 
@@ -67,7 +68,7 @@ test("sign up, log out and log in", async ({ page }) => {
   await page.getByLabel("Password").fill(password);
   await page.getByLabel("Keep me logged in").check();
   await page.getByRole("button", { name: "Log in" }).click();
-  await expect(page.getByText(`Hi, ${isolate("Lena")}`)).toBeVisible();
+  await expect(accountMenu(page)).toBeVisible();
   const daysLeft = ((await loginCookie(page))!.expires - Date.now() / 1000) / 86400;
   expect(Math.round(daysLeft)).toBe(365);
 });
@@ -145,7 +146,7 @@ test("confirm an email with the link, and the reminder goes away", async ({ page
   await page.goto(await emailedLink(page, email, "Confirm your email"));
   await expect(page.getByRole("heading", { name: "Your email is confirmed" })).toBeVisible();
   await page.getByRole("link", { name: "Open Lilac" }).click();
-  await expect(page.getByText(`Hi, ${isolate("Lena")}`)).toBeVisible();
+  await expect(accountMenu(page)).toBeVisible();
   await expect(reminder).toBeHidden();
 
   // A broken link can belong to another account, so it's never shown as confirmed.
@@ -181,7 +182,7 @@ test("set a new password with the link, which logs out the other devices and con
   await logIn(phone, email, password);
   await expect(phone.getByText("The email or password is wrong.")).toBeVisible();
   await logIn(phone, email, "new-petal");
-  await expect(phone.getByText(`Hi, ${isolate("Lena")}`)).toBeVisible();
+  await expect(accountMenu(phone)).toBeVisible();
   await expect(phone.getByRole("complementary", { name: "Confirm your email" })).toBeHidden();
 
   await page.goto(link);
@@ -193,7 +194,7 @@ test("set a new password with the link, which logs out the other devices and con
   await phone.goto(link);
   await expect(phone.getByText("log out first")).toBeVisible();
   await phone.getByRole("link", { name: "Open Lilac" }).click();
-  await expect(phone.getByRole("button", { name: "Log out" })).toBeVisible();
+  await logOut(phone);
 });
 
 test("delete the account with the password, and the old login stops working", async ({ page, browser }) => {
@@ -201,9 +202,10 @@ test("delete the account with the password, and the old login stops working", as
   const phone = await (await browser.newContext({ extraHTTPHeaders: ownAddress() })).newPage();
   await phone.goto("/login");
   await logIn(phone, email, password);
-  await expect(phone.getByText(`Hi, ${isolate("Lena")}`)).toBeVisible();
+  await expect(accountMenu(phone)).toBeVisible();
 
-  await page.getByRole("link", { name: "Hi, Lena" }).click();
+  await accountMenu(page).click();
+  await page.getByRole("menuitem", { name: "Profile" }).click();
   const open = page.getByRole("button", { name: "Delete account" });
   await open.click();
   const dialog = page.getByRole("alertdialog", { name: "Delete your account?" });

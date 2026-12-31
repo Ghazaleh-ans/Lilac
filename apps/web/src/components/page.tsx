@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { DropdownMenu } from "radix-ui";
 import { isolate } from "../texts/languages";
 import { useTexts } from "../texts/use-texts";
 import { bloom } from "./bloom";
@@ -11,30 +12,55 @@ import { TextField } from "./forms";
 import { PlainFlower, flower, petals } from "./flowers";
 import { LevelBar } from "./progress";
 
-const link = `inline-flex min-h-11 items-center rounded-sm font-semibold text-link underline ${focusRing}`;
+/** Also for letters outside the Latin alphabet. */
+const initial = (name: string) => Array.from(name)[0]?.toUpperCase();
 
 export type AppHeaderProps = {
-  name: string;
   level: number;
   xp: number;
   needed: number;
-  profileHref: string;
-  /** The button that logs out. */
+  /** The account menu. */
   children: ReactNode;
 };
 
-export function AppHeader({ name, level, xp, needed, profileHref, children }: AppHeaderProps) {
-  const t = useTexts();
+export function AppHeader({ level, xp, needed, children }: AppHeaderProps) {
   return (
     <header className="flex flex-wrap items-center gap-x-3.5 text-ink wide:gap-x-6">
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <PlainFlower />
         <span className="font-display text-logo">Lilac</span>
-        <Link href={profileHref} aria-label={t.home.openProfile(name)} className={`${link} ms-1 min-w-0 wide:ms-3`}><span className="truncate">{t.home.hi(isolate(name))}</span></Link>
       </div>
       <LevelBar level={level} xp={xp} needed={needed} />
       {children}
     </header>
+  );
+}
+
+const menuItem = "flex min-h-11 cursor-pointer items-center rounded-md px-3.5 font-semibold outline-none data-[highlighted]:bg-haze";
+
+export type AccountMenuProps = {
+  name: string;
+  profileHref: string;
+  onLogOut: () => void;
+  loggingOut?: boolean;
+};
+
+export function AccountMenu({ name, profileHref, onLogOut, loggingOut }: AccountMenuProps) {
+  const t = useTexts();
+  return (
+    <DropdownMenu.Root>
+      {/* Not turned off while logging out, so it keeps the focus if that fails. */}
+      <DropdownMenu.Trigger aria-label={t.home.accountMenu(name)} aria-busy={loggingOut || undefined} className={`grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-accent font-display text-[19px] font-extrabold text-on-deep aria-busy:animate-pulse ${focusRing}`}>
+        {initial(name)}
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content align="end" sideOffset={8} className="z-20 w-50 rounded-lg border border-lavender bg-surface p-1.5 text-ink">
+          <DropdownMenu.Label dir="auto" className="w-fit max-w-full truncate px-3.5 pt-2 pb-1.5 text-[14px] text-muted">{name}</DropdownMenu.Label>
+          <DropdownMenu.Item asChild className={menuItem}><Link href={profileHref}>{t.home.profile}</Link></DropdownMenu.Item>
+          <DropdownMenu.Item disabled={loggingOut} onSelect={onLogOut} className={`${menuItem} text-error`}>{t.home.logOut}</DropdownMenu.Item>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
   );
 }
 
@@ -75,7 +101,7 @@ export function ProfileCard({ name, email, onSave, children }: ProfileCardProps)
       <svg viewBox="-19 -19 38 38" aria-hidden="true" className="size-37 wide:size-50">
         {petals.map((d, i) => <path key={d} d={d} className={colors[i]} />)}
         <circle r="5.5" className="fill-eye" />
-        <text y="2.3" textAnchor="middle" className="fill-ink font-display text-[6.5px] font-extrabold">{Array.from(name)[0]?.toUpperCase()}</text>
+        <text y="2.3" textAnchor="middle" className="fill-ink font-display text-[6.5px] font-extrabold">{initial(name)}</text>
       </svg>
       {draft === null ? (
         <>
