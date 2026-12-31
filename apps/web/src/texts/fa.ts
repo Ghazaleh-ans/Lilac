@@ -123,8 +123,8 @@ export const fa: Texts = {
 
   home: {
     title: "خانه",
-    hi: (name) => `سلام ${name}`,
-    openProfile: (name) => `سلام ${name}، باز کردن نمایه`,
+    accountMenu: (name) => `${name}، منوی حساب`,
+    profile: "نمایه",
     logOut: "خروج",
     logOutFailed: "هنوز از حسابت خارج نشده‌ای. اتصالت را بررسی کن و دوباره امتحان کن.",
     ready: (n) => `${cards(n)} برایت آماده است`,

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openHome } from "./open-home";
+import { accountMenu, openHome } from "./open-home";
 
 test.use({ timezoneId: "UTC" }); // The zone a new account starts with.
 
@@ -25,7 +25,8 @@ test("the profile has the numbers of Home and the deck, and changes the name and
   await page.getByRole("link", { name: "All decks" }).click();
   await expect(page.getByText("2 of 20")).toBeVisible();
 
-  await page.getByRole("link", { name: "Hi, Lena" }).click();
+  await accountMenu(page).click();
+  await page.getByRole("menuitem", { name: "Profile" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Lena" })).toBeVisible();
   await expect(page.getByText("@example.com").last()).toBeVisible();
   await expect(page.getByRole("region", { name: "Level" })).toContainText("Level 1115 XP to level 2");
@@ -76,8 +77,60 @@ test("the profile has the numbers of Home and the deck, and changes the name and
   await expect(page.getByText("Daily goal saved.")).toBeVisible();
   await expect(page.getByRole("radio", { name: "10" })).toBeChecked();
   await page.getByRole("link", { name: "Home" }).click();
-  await expect(page.getByRole("link", { name: "Hi, Lena Maria" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Lena Maria, account menu" })).toBeVisible();
   await expect(page.getByText("2 of 10")).toBeVisible();
   await page.reload();
   await expect(page.getByText("2 of 10")).toBeVisible();
+});
+
+test("the account menu works with only the keyboard, and closes with a click outside", async ({ page }) => {
+  await openHome(page);
+  const button = accountMenu(page);
+  const menu = page.getByRole("menu");
+  const profile = page.getByRole("menuitem", { name: "Profile" });
+  const logOut = page.getByRole("menuitem", { name: "Log out" });
+  await button.click();
+  await expect(menu).toContainText("Lena");
+  await page.mouse.click(5, 300);
+  await expect(menu).toBeHidden();
+
+  await button.press("Enter");
+  await expect(profile).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(logOut).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(profile).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(button).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(profile).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/profile");
+  await page.goBack();
+
+  await page.route("**/api/auth/sign-out", (route) => route.abort(), { times: 1 });
+  await button.press("Enter");
+  await expect(profile).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(logOut).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("You're still logged in. Check your connection and try again.")).toBeVisible();
+  await expect(button).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(profile).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(logOut).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/login");
+});
+
+test("a long name is cut off in the account menu", async ({ page }) => {
+  const name = "Wolfeschlegelsteinhausenbergerdorffwelch"; // 40 characters, the longest one.
+  await openHome(page, name);
+  await page.getByRole("button", { name: `${name}, account menu` }).click();
+  const shown = page.getByRole("menu").getByText(name);
+  await expect(shown).toBeVisible();
+  expect(await shown.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });

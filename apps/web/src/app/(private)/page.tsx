@@ -4,7 +4,7 @@ import { requireUser } from "../../current-user";
 import { getHome } from "../../rewards";
 import { weekday } from "../../texts/languages";
 import { createDeck } from "./actions";
-import { LogOutButton } from "./log-out-button";
+import { LogOutMenu } from "./log-out-menu";
 
 export default async function HomePage() {
   const { id, name } = await requireUser();
@@ -26,7 +26,7 @@ export default async function HomePage() {
   );
   return (
     <main className="mx-auto flex max-w-app flex-col gap-8 px-4 pt-6 pb-8 wide:px-10 wide:pb-12">
-      <AppHeader name={name} level={level} xp={xp} needed={needed} profileHref="/profile"><LogOutButton /></AppHeader>
+      <AppHeader level={level} xp={xp} needed={needed}><LogOutMenu name={name} /></AppHeader>
       {ready ? (
         <TodayPanel progress={progress} title={t.home.ready(ready)} text={t.home.readyText}>
           <div className="flex flex-wrap gap-2">

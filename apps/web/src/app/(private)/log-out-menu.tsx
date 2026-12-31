@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { authClient } from "../../auth-client";
-import { Button, FormError } from "../../components";
+import { AccountMenu, FormError } from "../../components";
 import { useTexts } from "../../texts/use-texts";
 
-export function LogOutButton() {
+export function LogOutMenu({ name }: { name: string }) {
   const t = useTexts();
   const [state, setState] = useState<"ready" | "sending" | "failed">("ready");
   async function logOut() {
@@ -17,7 +17,7 @@ export function LogOutButton() {
   }
   return (
     <>
-      <Button kind="text" className="-me-2.5 shrink-0 underline" loading={state === "sending"} onClick={logOut}>{t.home.logOut}</Button>
+      <AccountMenu name={name} profileHref="/profile" loggingOut={state === "sending"} onLogOut={logOut} />
       <div className="basis-full"><FormError>{state === "failed" && t.home.logOutFailed}</FormError></div>
     </>
   );

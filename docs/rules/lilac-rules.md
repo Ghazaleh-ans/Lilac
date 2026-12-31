@@ -207,7 +207,8 @@ XP needed to leave a level = 125 + 75 × (level − 1)
 
 ## Your account
 
-- **Profile:** "Hi, name" on Home opens it. It shows your name and email, your level, your days in a row, the lucky flowers you found, and how many words in all your decks are Good or Easy. You can change your name, with up to 40 characters, your daily goal and the language there.
+- **The account menu:** the round button with the first letter of your name on Home opens it. It has Profile and Log out. If logging out fails, Lilac says that you're still logged in.
+- **Profile:** the account menu opens it. It shows your name and email, your level, your days in a row, the lucky flowers you found, and how many words in all your decks are Good or Easy. You can change your name, with up to 40 characters, your daily goal and the language there.
 - **Confirming your email:** after you sign up, Lilac emails you a link. You can study straight away. A reminder stays at the top of the pages until you confirm, and it can send the link again.
 - **Google:** you can sign up and log in with Google instead of a password. If your email already has an account, Google is added to it, but only after that email is confirmed. Until then, Lilac asks you to log in or reset your password first. Lilac keeps you logged in, as with "Keep me logged in".
 - **A forgotten password:** Log in can email you a link to set a new one. The message is the same whether or not the email has an account.

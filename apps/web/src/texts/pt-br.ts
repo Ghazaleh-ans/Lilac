@@ -122,8 +122,8 @@ export const ptBR: Texts = {
 
   home: {
     title: "Início",
-    hi: (name) => `Olá, ${name}`,
-    openProfile: (name) => `Olá, ${name}, abrir seu perfil`,
+    accountMenu: (name) => `${name}, menu da conta`,
+    profile: "Perfil",
     logOut: "Sair",
     logOutFailed: "Você ainda está na sua conta. Verifique sua conexão e tente de novo.",
     ready: (n) => `${cards(n)} ${plural(n, "está pronto", "estão prontos")} para você`,

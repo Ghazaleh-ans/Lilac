@@ -122,8 +122,8 @@ export const de: Texts = {
 
   home: {
     title: "Start",
-    hi: (name) => `Hi, ${name}`,
-    openProfile: (name) => `Hi, ${name}, dein Profil öffnen`,
+    accountMenu: (name) => `${name}, Kontomenü`,
+    profile: "Profil",
     logOut: "Abmelden",
     logOutFailed: "Du bist noch angemeldet. Prüfe deine Verbindung und versuche es noch einmal.",
     ready: (n) => `${cards(n)} ${plural(n, "ist", "sind")} bereit für dich`,

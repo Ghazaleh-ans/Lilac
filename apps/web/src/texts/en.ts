@@ -125,8 +125,8 @@ export const en = {
 
   home: {
     title: "Home",
-    hi: (name: string) => `Hi, ${name}`,
-    openProfile: (name: string) => `Hi, ${name}, open your profile`,
+    accountMenu: (name: string) => `${name}, account menu`,
+    profile: "Profile",
     logOut: "Log out",
     logOutFailed: "You're still logged in. Check your connection and try again.",
     ready: (n: number) => `${cards(n)} ${plural(n, "is", "are")} ready for you`,
