@@ -159,30 +159,37 @@ function NewDeckContent({ onCreate, onOpenAutoFocus }: Pick<NewDeckDialogProps, 
 }
 
 export type StartStudyingProps = {
-  /** The decks with cards ready today, each with the address of its session. */
-  decks: { name: string; color: DeckColor; ready: number; href: string }[];
+  /** All decks. It uses only the ones with cards ready today. */
+  decks: { id: string; name: string; color: DeckColor; ready: number }[];
+  /** Says "Keep studying", for the end of a session. */
+  again?: boolean;
 };
 
-/** Starts the only deck's session straight away, and asks which one when there are more. Leave it out without any. */
-export function StartStudying({ decks }: StartStudyingProps) {
+/** Starts the only ready deck's session straight away, and asks which one when there are more. Without any it shows nothing. */
+export function StartStudying({ decks, again }: StartStudyingProps) {
   const t = useTexts();
-  const look = { size: "xl", className: "max-wide:w-full" } as const;
-  if (decks.length === 1) return <Button asChild {...look}><Link href={decks[0].href}>{t.home.startStudying}</Link></Button>;
+  const ready = decks.filter((deck) => deck.ready).map((deck) => ({ ...deck, href: `/decks/${deck.id}/study` }));
+  const look = again ? { size: "lg", className: "flex-[1_1_180px]" } as const : { size: "xl", className: "max-wide:w-full" } as const;
+  const label = again ? t.levelUp.keepStudying : t.home.startStudying;
+  // The deck can be the one whose session just ended. A <Link> to the same address would keep that session.
+  const Start = again ? "a" : Link;
+  if (!ready.length) return null;
+  if (ready.length === 1) return <Button asChild {...look}><Start href={ready[0].href}>{label}</Start></Button>;
   return (
     <Dialog.Root>
-      <Dialog.Trigger asChild><Button {...look}>{t.home.startStudying}</Button></Dialog.Trigger>
+      <Dialog.Trigger asChild><Button {...look}>{label}</Button></Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className={scrim}>
           {/* Radix skips links and would focus Cancel, so this focuses the first deck. */}
           <Dialog.Content aria-describedby={undefined} onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).querySelector("a")?.focus(); }} className={`${sheet} max-w-dialog gap-5 p-6 wide:p-8`}>
             <Dialog.Title className="font-display text-title-dialog">{t.home.chooseDeck}</Dialog.Title>
             <ul className="flex flex-col gap-2.5">
-              {decks.map((deck) => (
-                <li key={deck.href}>
-                  <Link href={deck.href} className={`flex min-h-15 items-center justify-between gap-4 rounded-lg px-5 py-3 text-on-deep ${deckColor[deck.color]} ${focusRing}`}>
+              {ready.map((deck) => (
+                <li key={deck.id}>
+                  <Start href={deck.href} className={`flex min-h-15 items-center justify-between gap-4 rounded-lg px-5 py-3 text-on-deep ${deckColor[deck.color]} ${focusRing}`}>
                     <span className="min-w-0 font-display text-title-card wrap-anywhere"><bdi>{deck.name}</bdi></span>{" "}
                     <span className="shrink-0 text-small text-on-deep-muted">{t.home.readyInDeck(deck.ready)}</span>
-                  </Link>
+                  </Start>
                 </li>
               ))}
             </ul>

@@ -355,6 +355,16 @@ die Voraussetzung,o requisito,Das ist eine Voraussetzung.
     xpLeft: (xp, level) => `, ${plural(xp, "falta", "faltam")} ${num(xp)} para o nível ${num(level)}`,
     goal: ["nenhuma pétala está aberta", "uma pétala está aberta", "duas pétalas estão abertas", "três pétalas estão abertas", "todas as quatro pétalas estão abertas"].map((petals) => (goal) => ` ${plural(goal, "cartão", "cartões")} hoje, então ${petals}`),
     backToDecks: "Voltar para os baralhos",
+    next: "Avançar",
+  },
+  levelUp: {
+    reached: (level) => `Você chegou ao nível ${num(level)}`,
+    text: "Cada cartão que você estudou abriu uma pétala, e agora a flor está toda aberta.",
+    onLilac: "alcançado no Lilac",
+    days: (n) => plural(n, "dia seguido", "dias seguidos"),
+    lucky: (n) => plural(n, "flor da sorte", "flores da sorte"),
+    known: (n) => plural(n, "palavra bem aprendida", "palavras bem aprendidas"),
+    keepStudying: "Continuar estudando",
   },
   problem: {
     notFound: "Página não encontrada",

@@ -3,6 +3,8 @@ export * from "./florets";
 export * from "./flowers";
 export * from "./forms";
 export { bloomMessage } from "./bloom";
+export { focusFromTop } from "./focus";
+export { reachedLevel } from "./level-up";
 export { dailyWordsError } from "./daily-words";
 export * from "./study";
 export * from "./progress";

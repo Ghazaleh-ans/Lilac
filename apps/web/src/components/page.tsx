@@ -6,9 +6,10 @@ import { isolate } from "../texts/languages";
 import { useTexts } from "../texts/use-texts";
 import { bloom } from "./bloom";
 import { Button } from "./button";
-import { focusRing } from "./focus";
+import { focusFromTop, focusRing } from "./focus";
 import { TextField } from "./forms";
 import { PlainFlower, flower, petals } from "./flowers";
+import { burst, fallingOnDesktop, fallingOnPhone, ring } from "./level-up";
 import { LevelBar } from "./progress";
 
 const link = `inline-flex min-h-11 items-center rounded-sm font-semibold text-link underline ${focusRing}`;
@@ -149,5 +150,107 @@ export function Bloom({ deck, title, children, onResults, className = "min-h-dvh
         <Button size="xl" autoFocus aria-describedby={message} onClick={onResults}>{t.study.seeResults}</Button>
       </div>
     </section>
+  );
+}
+
+// How each petal of the large flower grows out of its middle, clockwise from the top.
+const grow = ["origin-bottom fill-stage-hard", "origin-left fill-stage-tricky", "origin-top fill-stage-good", "origin-right fill-stage-easy"];
+const fromMiddle = "origin-center [transform-box:fill-box]";
+
+export type LevelUpProps = {
+  name: string;
+  level: number;
+  streak: number;
+  lucky: number;
+  /** How many words are Good or Easy. */
+  known: number;
+  /** The buttons. */
+  children: ReactNode;
+};
+
+/** The page for a new level. Its card has everything on it that a picture of it needs. */
+export function LevelUp({ name, level, streak, lucky, known, children }: LevelUpProps) {
+  const t = useTexts();
+  const numbers = [[streak, t.levelUp.days(streak)], [lucky, t.levelUp.lucky(lucky)], [known, t.levelUp.known(known)]] as const;
+  return (
+    <main className="relative flex min-h-dvh flex-col items-center justify-center gap-7 overflow-hidden bg-blush px-4 pt-6 pb-8 text-ink wide:flex-row wide:gap-18 wide:px-14 wide:py-10 motion-reduce:[&_*]:animate-none">
+      {[{ ...fallingOnPhone, only: "wide:hidden" }, { ...fallingOnDesktop, only: "max-wide:hidden" }].map(({ w, h, flowers, only }) => (
+        <svg key={only} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" className={`pointer-events-none absolute inset-0 size-full ${only}`}>
+          {flowers.map((f, i) => (
+            <g key={i} transform={f.move} opacity={f.opacity}>
+              <g className="animate-fall" style={f.fall}>
+                <g className={`animate-sway ${fromMiddle}`} style={f.sway}>
+                  <g transform={f.turn}>
+                    <path d={f.petal ? petals[0] : flower} className={f.color} />
+                    {!f.petal && <circle r="2.8" className="fill-eye" />}
+                  </g>
+                </g>
+              </g>
+            </g>
+          ))}
+        </svg>
+      ))}
+      <section className="relative flex aspect-4/5 w-full max-w-[520px] flex-col justify-between gap-4 overflow-clip rounded-[32px] bg-deep p-5 text-on-deep wide:flex-1 wide:p-9">
+        <svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true" className="pointer-events-none absolute inset-0 size-full">
+          {burst.map((f, i) => (
+            <g key={i} transform={f.move} opacity={f.opacity}>
+              <g className="animate-burst" style={f.fly}>
+                <g className={`animate-bloom ${fromMiddle}`} style={{ animationDuration: f.fly.animationDuration, animationDelay: f.fly.animationDelay }}>
+                  <g transform={f.turn}>
+                    <path d={flower} className={f.color} />
+                    <circle r="2.8" className="fill-eye" />
+                  </g>
+                </g>
+              </g>
+            </g>
+          ))}
+        </svg>
+        <div className="relative flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <PlainFlower size={28} className="fill-stage-good" />
+            <span className="font-display text-[22px] font-extrabold tracking-[-0.02em]">Lilac</span>
+          </div>
+          <span dir="auto" className="min-w-0 truncate font-semibold text-on-deep-muted">{name}</span>
+        </div>
+        <div className="relative flex flex-col items-center gap-1 text-center">
+          <svg viewBox="-50 -50 100 100" aria-hidden="true" className="size-30 wide:size-[min(220px,18vw)]">
+            <g className="animate-ring">
+              {ring.map((f) => (
+                <g key={f.move} transform={f.move}>
+                  <g className={`animate-open ${fromMiddle}`} style={{ animationDelay: f.wait }}>
+                    <path d={flower} className={f.color} />
+                    <circle r="3" className="fill-eye" />
+                  </g>
+                </g>
+              ))}
+            </g>
+            <g transform="scale(1.55)">
+              <g className={`animate-breathe ${fromMiddle}`}>
+                {petals.map((d, i) => <path key={d} d={d} className={`animate-petal [transform-box:fill-box] ${grow[i]}`} style={{ animationDelay: `${200 + i * 220}ms` }} />)}
+                <circle r="3" className={`animate-open fill-eye ${fromMiddle}`} />
+              </g>
+            </g>
+          </svg>
+          <p className="font-display text-[52px] leading-none rtl:leading-tight font-extrabold tracking-[-0.03em] wide:text-[min(88px,7vw)]">{t.progress.level(level)}</p>
+          <p className="font-semibold text-on-deep-muted wide:text-[19px]">{t.levelUp.onLilac}</p>
+        </div>
+        <ul className="relative grid grid-cols-3 gap-2 border-t border-deep-current pt-3.5 text-center leading-[1.2]">
+          {numbers.map(([n, label]) => (
+            <li key={label} className="flex min-w-0 flex-col gap-0.5">
+              <strong className="font-display text-[24px] font-extrabold wide:text-[32px]">{t.num(n)}</strong>{" "}
+              <span className="text-[14px] text-on-deep-muted">{label}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <div className="relative flex w-full max-w-[520px] min-w-0 flex-col gap-6 wide:flex-1">
+        <div className="flex flex-col gap-3">
+          {/* It gets the focus, so a screen reader says the new level. */}
+          <h1 ref={focusFromTop} tabIndex={-1} className={`font-display text-display-lucky text-balance max-wide:text-[42px] ${focusRing}`}>{t.levelUp.reached(level)}</h1>
+          <p className="text-lead text-pretty">{t.levelUp.text}</p>
+        </div>
+        <div className="flex flex-wrap gap-3">{children}</div>
+      </div>
+    </main>
   );
 }

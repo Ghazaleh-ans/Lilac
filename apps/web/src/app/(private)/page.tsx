@@ -32,7 +32,7 @@ export default async function HomePage() {
           <div className="flex flex-wrap gap-2">
             {stages.map((stage, i) => <StagePill key={stage} stage={stage} count={counts[i]} />)}
           </div>
-          <StartStudying decks={decks.filter((deck) => deck.ready).map(({ name, color, ready, id }) => ({ name, color, ready, href: `/decks/${id}/study` }))} />
+          <StartStudying decks={decks} />
         </TodayPanel>
       ) : !decks.length ? (
         <TodayPanel progress={progress} title={t.home.noDecks} text={t.home.noDecksText} />

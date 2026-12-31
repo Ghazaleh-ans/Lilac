@@ -350,6 +350,16 @@ die Voraussetzung,پیش‌شرط,Das ist eine Voraussetzung.
     xpLeft: (xp, level) => `، ${num(xp)} امتیاز دیگر تا سطح ${num(level)}`,
     goal: ["هنوز هیچ گلبرگی باز نیست", "یک گلبرگ باز است", "دو گلبرگ باز است", "سه گلبرگ باز است", "هر چهار گلبرگ باز است"].map((petals) => () => ` کارت امروز، پس ${petals}`),
     backToDecks: "برگشت به دسته‌ها",
+    next: "بعدی",
+  },
+  levelUp: {
+    reached: (level) => `به سطح ${num(level)} رسیدی`,
+    text: "هر کارتی که تمرین کردی یک گلبرگ را باز کرد، و حالا همهٔ گل باز شده است.",
+    onLilac: "در Lilac",
+    days: () => "روز پشت سر هم",
+    lucky: () => "گل شانس",
+    known: () => "کلمه‌ای که خوب بلدی",
+    keepStudying: "ادامهٔ تمرین",
   },
   problem: {
     notFound: "صفحه پیدا نشد",
